@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Cormorant+Garamond:wght@600&display=swap">
 <style>
-/* 레이아웃: 판 하나, 가로 줄 단위 — PRODUCTION·PROJECT·DATE / TEST·SCENE / [CAMERA] BODY·LENS·FPS·WB / [EXPOSURE] ISO MODE·EI·ANGLE·APERTURE·ND·± / [MOVE] RIG·STAB / NOTES */
+/* 레이아웃: 판 하나, 가로 줄 단위 — PRODUCTION·PROJECT·DATE / TEST·SCENE / [CAMERA] BODY·LENS·FILTER·FPS·WB / [EXPOSURE] ISO MODE·EI·ANGLE·APERTURE·ND·± / [MOVE] RIG·STAB / NOTES */
 :root{
   --ground:#000; --board:#0b0b0b; --rule:#f2f2f2; --ink:#f7f7f5; --label:#9a9a96; --faint:#3c3c3a; --sheet:#161616;
   --f-kr:'IBM Plex Sans KR','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
@@ -38,21 +38,24 @@ body.shoot .tb button:not(#bShoot){display:none}
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;background:var(--rule);border:3px solid var(--rule)}
 .r{display:grid;gap:2px;min-height:0}
 .r.grow{flex:1}
-.r.notesrow{flex:0 0 clamp(120px,22vh,200px)}
-.gl2{background:var(--rule);color:var(--board);display:flex;align-items:center;padding:0 10px;font-family:var(--f-num);font-size:max(12px,calc(var(--u)*1.25));font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.r.sm{flex:.75}
+.r.notesrow{flex:1.35}
+.gl2{background:var(--board);color:var(--ink);display:flex;align-items:center;padding:0 10px;font-family:var(--f-num);font-size:max(12px,calc(var(--u)*1.25));font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .c{background:var(--board);border:0;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;min-width:0;cursor:pointer}
 .c.static{cursor:default}
 .c .k{font-family:var(--f-num);font-size:max(12px,calc(var(--u)*1.2));font-weight:600;letter-spacing:.14em;color:var(--label);text-transform:uppercase}
 .c .v{font-size:max(22px,calc(var(--u)*4.4));font-weight:700;line-height:1.08;letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
 .c .v.num{font-family:var(--f-num);font-weight:600;letter-spacing:-.02em}
 .c .v.empty{color:var(--faint)}
-.c.prod .v{font-size:max(22px,calc(var(--u)*3.4))}
-.icf{font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:600;font-size:max(15px,calc(var(--u)*2.2));letter-spacing:.24em;line-height:1.15}
+.c.prod .v{font-size:max(20px,calc(var(--u)*2.6))}
+.r.top .c{padding-block:5px}
+.r.sm .c .v{font-size:max(18px,calc(var(--u)*3.2))}
+.icf{font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:600;font-size:max(14px,calc(var(--u)*1.8));letter-spacing:.24em;line-height:1.15}
 .dt{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;white-space:nowrap}
-.c.date .v{font-size:max(22px,calc(var(--u)*3.4))}
+.c.date .v{font-size:max(20px,calc(var(--u)*2.6))}
 .dt i{display:inline-block;width:1.4em;border-bottom:2px solid var(--label);height:.9em}
 .dt b{font-weight:600}
-.c.test .v{font-size:max(26px,calc(var(--u)*5.2))}
+.c.test .v{font-size:max(22px,calc(var(--u)*3.6))}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 
 .notes{position:relative;cursor:default;touch-action:none;padding:0}
@@ -94,7 +97,7 @@ body.shoot .notes .clr{display:none}
 <div class="sheet" id="sheet" hidden>
   <h3 id="shT"></h3>
   <div class="chips" id="shC"></div>
-  <div class="row"><input id="shI" type="text" placeholder="직접 입력" autocomplete="off"><button id="shOk" type="button">넣기</button></div>
+  <div class="row"><input id="shI" type="text" placeholder="Custom" autocomplete="off"><button id="shOk" type="button">SET</button></div>
 </div>
 
 <script>
@@ -102,15 +105,15 @@ const d=new Date(),p2=n=>String(n).padStart(2,'0');
 const YEAR=`${d.getFullYear()}.`;
 // 줄마다 [묶음 이름(없으면 null), 높이 늘림 여부, 칸 목록]  칸 = [id, 라벨, 너비(fr), 숫자글꼴, 선택지, 고정칸]
 const ROWS=[
- [null,0,[['prodco','Production',2,0,null,1],['prod','Project',1,0,null,1],['date','Date',1,1,null,1]]],
- [null,0,[['test','Test',3,0,['FX5 듀얼 게인','FX5 vs 알렉사 미니','인물 키 노출','니시 50 vs 헬리오스 58','폴스 컬러 비교','핸드헬드 리깅','스테빌라이저 · 차량','회전목마 스텝 프린팅','배우 카메라 테스트']],['scene','Scene',1,1,['S#11','S#18','S#19','S#27','S#47','S#79','S#87','S#89']]]],
- ['Camera',1,[['cam','Body',1,1,['FX5','ALEXA MINI']],['lens','Lens',1.4,0,['니시 50mm','헬리오스 58mm']],['fps','FPS',1,1,['23.976','24','25','48']],['wb','WB',1,1,['3200K','4300K','5600K']]]],
- ['Exposure',1,[['mode','ISO Mode',1.3,0,['듀얼 게인','로우','미들','하이','베이스']],['ei','EI',1,1,['800','1600','3200','4000','12800']],['shut','Angle',1,1,['180°','172.8°','360°','2F','3F','4F','5F','6F']],['stop','Aperture',1,1,['f/2.0','f/2.8','f/4','f/5.6','f/8']],['nd','ND',1,1,['—','0.3','0.6','0.9','1.2','1.5','1.8','2.1']],['exp','+/− Stop',1,0,['+3','+2','+1','정노출','-1','-2','-3']]]],
- ['Move',1,[['rig','Rig',1,0,['삼각대','핸드헬드','짐벌','차걸이','어깨 패드','숄더 리그','이지리그','새들백']],['stab','Stab',1,0,['OFF','표준']]]],
+ [null,'top',[['prodco','Production',2,0,null,1],['prod','Project',1,0,null,1],['date','Date',1,1,null,1]]],
+ [null,'top',[['test','Test',3,0,['FX5 Dual Gain','FX5 vs ALEXA Mini','Key Exposure','NiSi 50 vs Helios 58','False Color','Handheld Rig','Stabilizer / Car','Step Printing','Actor Camera Test']],['scene','Scene',1,1,['S#11','S#18','S#19','S#27','S#47','S#79','S#87','S#89']]]],
+ ['Camera','sm',[['cam','Body',1,1,['FX5','ALEXA Mini']],['lens','Lens',1.3,0,['DZO 12-90','NiSi 18mm','NiSi 24mm','NiSi 35mm','NiSi 50mm','NiSi 85mm','NiSi 135mm','Helios 58mm']],['filt','Filter',1.3,0,['Clear','BPM 1/4','BPM 1/8','Classic Soft 1/4','Classic Soft 1/8','Hotel Cine 1/8','Diopter +1','Diopter +2']],['fps','FPS',1,1,['23.98','24','25','29.97','48','50','59.94','120']],['wb','WB',1,1,['2700K','3200K','3600K','4300K','5000K','5600K','6500K','7500K']]]],
+ ['Exposure','grow',[['mode','ISO Mode',1.3,0,['Dual Gain','Low','Mid','High','Base']],['ei','EI',1,1,['160','200','250','320','400','500','640','800','1000','1250','1600','2000','2500','3200','4000','5000','6400','8000','10000','12800']],['shut','Angle',1,1,['45°','90°','120°','135°','144°','150°','160°','172.8°','180°','270°','360°','2F','3F','4F','5F','6F']],['stop','Aperture',1,1,['f/1.4','f/1.8','f/2.0','f/2.2','f/2.5','f/2.8','f/3.2','f/3.5','f/4','f/4.5','f/5.0','f/5.6','f/6.3','f/7.1','f/8','f/11','f/16']],['nd','ND',1,1,['—','0.3','0.6','0.9','1.2','1.5','1.8','2.1']],['exp','+/− Stop',1,0,['+3','+2','+1','±0','−1','−2','−3']]]],
+ ['Move','grow',[['rig','Rig',1,0,['Tripod','Handheld','Gimbal','Car Mount','Shoulder Pad','Shoulder Rig','Easyrig','Saddlebag']],['stab','Stab',1,0,['OFF','Standard']]]],
 ];
-const KEY='sawyer-slate-v4';
+const KEY='sawyer-slate-v5';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
-if(!S)S={cam:'FX5',fps:'24'};
+if(!S)S={cam:'FX5',fps:'23.98'};
 S.prod='소여의 모험';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -118,7 +121,7 @@ const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
   ROWS.forEach(([grp,grow,cells])=>{
-    const r=document.createElement('div');r.className='r'+(grow?' grow':'');
+    const r=document.createElement('div');r.className='r '+(grow||'');
     r.style.gridTemplateColumns=(grp?'max(104px,calc(var(--u)*10)) ':'')+cells.map(c=>`minmax(0,${c[2]}fr)`).join(' ');
     if(grp){const g=document.createElement('div');g.className='gl2';g.textContent=grp;r.appendChild(g)}
     cells.forEach(([id,k,fr,num,opts,st])=>{
@@ -140,9 +143,9 @@ const sheet=document.getElementById('sheet'),scrim=document.getElementById('scri
 let cur=null;
 function open(id,k,opts){
   cur=id;document.getElementById('shT').textContent=k.toUpperCase();shC.innerHTML='';
-  [...opts,'비우기'].forEach(o=>{
-    const c=document.createElement('button');c.type='button';c.className='chip'+(o==='비우기'?' ghost':'')+(o===S[id]?' on':'');c.textContent=o;
-    c.onclick=()=>set(o==='비우기'?'':o);shC.appendChild(c);
+  [...opts,'Clear'].forEach(o=>{
+    const c=document.createElement('button');c.type='button';c.className='chip'+(o==='Clear'?' ghost':'')+(o===S[id]?' on':'');c.textContent=o;
+    c.onclick=()=>set(o==='Clear'?'':o);shC.appendChild(c);
   });
   shI.value='';sheet.hidden=false;scrim.hidden=false;
 }
