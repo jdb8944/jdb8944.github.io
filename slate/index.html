@@ -21,6 +21,7 @@
   --ground:#000; --board:#0b0b0b; --rule:#f2f2f2; --ink:#f7f7f5; --label:#9a9a96; --faint:#3c3c3a; --sheet:#161616;
   --f-kr:'IBM Plex Sans KR','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
   --f-num:'IBM Plex Mono','IBM Plex Sans KR',ui-monospace,monospace;
+  --u:min(1vw,1.45vh);
   color-scheme:dark;
 }
 :root.bright{--ground:#fff; --board:#fff; --rule:#111; --ink:#0b0b0b; --label:#6a6a66; --faint:#c9c9c4; --sheet:#f1f1ef; color-scheme:light}
@@ -31,26 +32,27 @@ button{font:inherit;color:inherit}
 .wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .tb{display:flex;justify-content:flex-end;gap:6px}
 .tb button{font-size:12px;font-weight:500;color:var(--label);background:transparent;border:1px solid var(--faint);border-radius:3px;padding:5px 10px;cursor:pointer;letter-spacing:.02em}
-body.shoot .tb button:not(#bShoot){visibility:hidden}
+body.shoot .tb{position:fixed;right:max(6px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));z-index:5;opacity:.35}
+body.shoot .tb button:not(#bShoot){display:none}
 
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;background:var(--rule);border:3px solid var(--rule)}
 .r{display:grid;gap:2px;min-height:0}
 .r.grow{flex:1}
 .r.notesrow{flex:0 0 clamp(120px,22vh,200px)}
-.gl2{background:var(--rule);color:var(--board);display:flex;align-items:center;padding:0 10px;font-family:var(--f-num);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.gl2{background:var(--rule);color:var(--board);display:flex;align-items:center;padding:0 10px;font-family:var(--f-num);font-size:max(12px,calc(var(--u)*1.25));font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .c{background:var(--board);border:0;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;min-width:0;cursor:pointer}
 .c.static{cursor:default}
-.c .k{font-family:var(--f-num);font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--label);text-transform:uppercase}
-.c .v{font-size:clamp(24px,3.8vw,52px);font-weight:700;line-height:1.08;letter-spacing:-.01em;overflow-wrap:anywhere}
+.c .k{font-family:var(--f-num);font-size:max(12px,calc(var(--u)*1.2));font-weight:600;letter-spacing:.14em;color:var(--label);text-transform:uppercase}
+.c .v{font-size:max(22px,calc(var(--u)*4.4));font-weight:700;line-height:1.08;letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
 .c .v.num{font-family:var(--f-num);font-weight:600;letter-spacing:-.02em}
 .c .v.empty{color:var(--faint)}
-.c.prod .v{font-size:clamp(22px,2.8vw,34px)}
-.icf{font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:600;font-size:clamp(15px,1.9vw,24px);letter-spacing:.24em;line-height:1.15}
+.c.prod .v{font-size:max(22px,calc(var(--u)*3.4))}
+.icf{font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:600;font-size:max(15px,calc(var(--u)*2.2));letter-spacing:.24em;line-height:1.15}
 .dt{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;white-space:nowrap}
-.c.date .v{font-size:clamp(22px,2.8vw,34px)}
+.c.date .v{font-size:max(22px,calc(var(--u)*3.4))}
 .dt i{display:inline-block;width:1.4em;border-bottom:2px solid var(--label);height:.9em}
 .dt b{font-weight:600}
-.c.test .v{font-size:clamp(26px,4vw,52px)}
+.c.test .v{font-size:max(26px,calc(var(--u)*5.2))}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 
 .notes{position:relative;cursor:default;touch-action:none;padding:0}
@@ -117,7 +119,7 @@ function render(){
   board.innerHTML='';
   ROWS.forEach(([grp,grow,cells])=>{
     const r=document.createElement('div');r.className='r'+(grow?' grow':'');
-    r.style.gridTemplateColumns=(grp?'104px ':'')+cells.map(c=>`minmax(0,${c[2]}fr)`).join(' ');
+    r.style.gridTemplateColumns=(grp?'max(104px,calc(var(--u)*10)) ':'')+cells.map(c=>`minmax(0,${c[2]}fr)`).join(' ');
     if(grp){const g=document.createElement('div');g.className='gl2';g.textContent=grp;r.appendChild(g)}
     cells.forEach(([id,k,fr,num,opts,st])=>{
       const el=document.createElement(st?'div':'button');if(!st)el.type='button';
@@ -129,6 +131,7 @@ function render(){
     });
     board.appendChild(r);
   });
+  requestAnimationFrame(fitAll);
   const nr=document.createElement('div');nr.className='r notesrow';nr.style.gridTemplateColumns='1fr';const n=document.createElement('div');n.className='c notes';n.id='notes';
   n.innerHTML='<span class="k">Notes</span><canvas id="cv"></canvas><button class="clr" id="bClr" type="button">ERASE</button>';
   nr.appendChild(n);board.appendChild(nr);bindPen();
@@ -167,6 +170,9 @@ function bindPen(){
   document.getElementById('bClr').onclick=()=>{strokes=[];redraw()};
   window.onresize=fit;requestAnimationFrame(fit);
 }
+// 값이 칸보다 길면 글자를 줄여서 한 줄에 맞춤
+function fitAll(){document.querySelectorAll('.c .v').forEach(v=>{v.style.fontSize='';let fs=parseFloat(getComputedStyle(v).fontSize);while(v.scrollWidth>v.clientWidth+1&&fs>14){fs-=1;v.style.fontSize=fs+'px'}})}
+window.addEventListener('resize',()=>requestAnimationFrame(fitAll));
 function redraw(){
   if(!cv)return;const x=cv.getContext('2d'),dp=window.devicePixelRatio||1;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,cv.width,cv.height);
   x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();x.lineCap='round';x.lineJoin='round';
