@@ -33,12 +33,26 @@ button{font:inherit;color:inherit}
 .tb{display:flex;justify-content:flex-end;gap:6px}
 .tb button{font-size:12px;font-weight:500;color:var(--label);background:transparent;border:1px solid var(--faint);border-radius:3px;padding:5px 10px;cursor:pointer;letter-spacing:.02em}
 body.shoot .tb{position:fixed;right:max(6px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));z-index:5;opacity:.35}
-body.shoot .tb > button:not(#bShoot){display:none}
+body.shoot .tb > button:not(#bShoot):not(#bLog){display:none}
 body.shoot .tb{opacity:.55}
 .seq{display:flex;align-items:center;gap:6px;margin-right:6px}
 .seq span{font-family:var(--f-num);font-size:12px;color:var(--label);min-width:3.6em;text-align:center}
 .seq button{font-size:12px;font-weight:700;color:var(--ink);background:transparent;border:1px solid var(--label);border-radius:3px;padding:5px 12px;cursor:pointer}
 #bNext{padding:5px 16px}
+.tb .logb{color:var(--ink);border-color:var(--label);font-weight:700}
+.tb .logb span{font-family:var(--f-num);margin-left:4px;color:var(--label)}
+.flash{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:var(--board);font:700 28px var(--f-num);letter-spacing:.08em;padding:14px 26px;border-radius:4px;z-index:40;pointer-events:none;opacity:0;transition:opacity .15s}
+.flash.on{opacity:1}
+.logs{position:fixed;inset:0;z-index:30;background:var(--board);display:flex;flex-direction:column;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.logs .lh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.logs .lh h3{flex:1;margin:0;font-family:var(--f-num);font-size:14px;letter-spacing:.14em;color:var(--label)}
+.logs .lh button{font-weight:700;font-size:13px;letter-spacing:.06em;background:transparent;color:var(--ink);border:1px solid var(--faint);border-radius:3px;padding:8px 14px;cursor:pointer}
+.logs .lh button.pri{background:var(--ink);color:var(--board);border-color:var(--ink)}
+.logs .tw{flex:1;overflow:auto;border-top:1px solid var(--faint)}
+.logs table{border-collapse:collapse;font-family:var(--f-num);font-size:13px;white-space:nowrap}
+.logs th,.logs td{padding:6px 10px;border-bottom:1px solid var(--faint);text-align:left}
+.logs th{position:sticky;top:0;background:var(--board);color:var(--label);font-weight:600;letter-spacing:.06em}
+.logs .empty{color:var(--label);padding:24px 4px;font-size:14px}
 
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;background:var(--rule);border:3px solid var(--rule)}
 .r{display:grid;gap:2px;min-height:0}
@@ -134,6 +148,8 @@ body.shoot .ntb{display:none}
 <div class="wrap">
   <div class="tb">
     <div class="seq" id="seq" hidden><button id="bPrev" type="button" aria-label="이전 클립">◀</button><span id="seqN"></span><button id="bNext" type="button">NEXT ▶</button></div>
+    <button id="bLog" type="button" class="logb">LOG <span id="logN">0</span></button>
+    <button id="bLogs" type="button">LOGS</button>
     <button id="bReset" type="button">CLEAR</button>
     <button id="bBright" type="button">WHITE</button>
     <button id="bShoot" type="button">SHOOT</button>
@@ -141,6 +157,8 @@ body.shoot .ntb{display:none}
   <div class="board" id="board"></div>
 </div>
 
+<div class="flash" id="flash"></div>
+<div class="logs" id="logs" hidden><div class="lh"><h3>CLIP LOG</h3><button type="button" id="lgUndo">DELETE LAST</button><button type="button" id="lgClear">CLEAR ALL</button><button type="button" id="lgCopy">COPY</button><button type="button" id="lgCsv" class="pri">CSV</button><button type="button" id="lgClose">CLOSE</button></div><div class="tw" id="lgTable"></div></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden>
   <div class="shh"><h3 id="shT"></h3><button type="button" id="shHl" class="hlb">HIGHLIGHT</button></div>
@@ -244,6 +262,35 @@ function seqUI(){const L=SEQ[S.test],box=document.getElementById('seq');box.hidd
   const i=S.si??-1;document.getElementById('seqN').textContent=(i<0?'–':String(i+1).padStart(2,'0'))+' / '+String(L.length).padStart(2,'0');}
 document.getElementById('bNext').onclick=()=>seqApply((S.si??-1)+1);
 document.getElementById('bPrev').onclick=()=>seqApply((S.si??0)-1);
+// LOG: 누를 때마다 지금 슬레이트 값 전체를 시간과 함께 한 줄 저장 → LOGS에서 CSV로 받기
+const LKEY='sawyer-slate-log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LKEY))||[]}catch(e){LOG=[]}
+const lsave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LOG))}catch(e){}};
+const LCOLS=[['time','Time'],['date','Date'],['test','Test'],['scene','Scene'],['cam','Body'],['lens','Lens'],['filt','Filter'],['fps','FPS'],['wb','WB'],['mode','ISO Mode'],['ei','EI'],['shut','Angle'],['stop','T-Stop'],['nd','ND'],['exp','Key ±'],['key','Key'],['fill','Fill'],['back','Back'],['sup','Support'],['rig','Handheld Rig'],['stab','Stab'],['note','Notes']];
+function logNow(){
+  const t=new Date(),hh=p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds());
+  const date=(S.yy||t.getFullYear())+'.'+(S.mm&&S.mm!=='-'?S.mm:p2(t.getMonth()+1))+'.'+(S.dd&&S.dd!=='-'?S.dd:p2(t.getDate()));
+  const row={time:hh,date};LCOLS.slice(2).forEach(([k])=>{row[k]=k==='exp'?((S.exp&&S.exp!=='-')?S.exp:offset(S.key)):(S[k]||'')});
+  LOG.push(row);lsave();document.getElementById('logN').textContent=LOG.length;
+  const f=document.getElementById('flash');f.textContent='LOGGED '+String(LOG.length).padStart(2,'0');f.classList.add('on');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('on'),700);
+}
+function csv(){const esc=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [['No',...LCOLS.map(c=>c[1])].join(','),...LOG.map((r,i)=>[i+1,...LCOLS.map(([k])=>esc(r[k]))].join(','))].join('\n')}
+function drawLogs(){const el=document.getElementById('lgTable');
+  if(!LOG.length){el.innerHTML='<div class="empty">아직 기록이 없어요. 슬레이트를 찍을 때 LOG를 누르세요.</div>';return}
+  const used=LCOLS.filter(([k])=>LOG.some(r=>r[k]));
+  el.innerHTML='<table><thead><tr><th>No</th>'+used.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+LOG.map((r,i)=>'<tr><td>'+String(i+1).padStart(2,'0')+'</td>'+used.map(([k])=>'<td>'+String(r[k]||'').replace(/</g,'&lt;')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  el.scrollTop=el.scrollHeight}
+document.getElementById('logN').textContent=LOG.length;
+document.getElementById('bLog').onclick=logNow;
+document.getElementById('bLogs').onclick=()=>{drawLogs();document.getElementById('logs').hidden=false};
+document.getElementById('lgClose').onclick=()=>{document.getElementById('logs').hidden=true};
+document.getElementById('lgUndo').onclick=()=>{LOG.pop();lsave();document.getElementById('logN').textContent=LOG.length;drawLogs()};
+let clrArm=0;document.getElementById('lgClear').onclick=e=>{const b=e.currentTarget;if(Date.now()-clrArm<2500){LOG=[];lsave();document.getElementById('logN').textContent=0;drawLogs();b.textContent='CLEAR ALL';clrArm=0}else{clrArm=Date.now();b.textContent='TAP AGAIN';setTimeout(()=>{b.textContent='CLEAR ALL'},2500)}};
+document.getElementById('lgCopy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(csv());b.textContent='COPIED'}catch(_){b.textContent='COPY FAILED'}setTimeout(()=>{b.textContent='COPY'},1500)};
+document.getElementById('lgCsv').onclick=()=>{const t=new Date();const name='slate_log_'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'_'+p2(t.getHours())+p2(t.getMinutes())+'.csv';
+  const blob=new Blob(['\ufeff'+csv()],{type:'text/csv;charset=utf-8'});const file=new File([blob],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
 const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
