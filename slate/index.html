@@ -161,9 +161,9 @@ function offset(t){
   const sg=d>0?'+':'−',n=Math.abs(d),w=Math.floor(n/3),r=n%3;
   return sg+(w?w:'')+(r?(w?' ':'')+(r===1?'⅓':'⅔'):'');
 }
-// EI·ANGLE은 칸 오른쪽 ▲▼로 한 단계씩
+// EI·ANGLE·ND는 칸 오른쪽 ▲▼로 한 단계씩
 const MONTHS=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')),DAYS=Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
-const STEP=new Set(['ei','shut']);const STEP_DEF={ei:'800',shut:'180°'};
+const STEP=new Set(['ei','shut','nd']);const STEP_DEF={ei:'800',shut:'180°',nd:'—'};
 function step(id,opts,d){let i=opts.indexOf(S[id]);if(i<0){S[id]=STEP_DEF[id];}else{i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}save();render()}
 const board=document.getElementById('board');
 function render(){
