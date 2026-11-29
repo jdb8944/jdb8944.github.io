@@ -114,7 +114,7 @@ body.shoot .notes .clr{display:none}
   <div class="dialwrap" id="dw" hidden>
     <div class="readout" id="ro"></div>
     <div class="dialbox"><div class="dial" id="dial"></div><div class="mark" aria-hidden="true"></div></div>
-    <div class="drow"><button id="dClr" type="button" class="ghostb">CLEAR</button><button id="dSet" type="button">SET</button></div>
+    <div class="drow"><button id="dClr" type="button" class="ghostb">CLEAR</button><button id="dSet" type="button">DONE</button></div>
   </div>
   <div class="chips" id="shC"></div>
   <div class="row"><input id="shI" type="text" placeholder="Custom" autocomplete="off"><button id="shOk" type="button">SET</button></div>
@@ -195,7 +195,8 @@ function open(id,k,opts){
 function buildDial(opts,val){
   dOpts=opts;let i=opts.indexOf(val);if(i<0)i=opts.indexOf('±0');if(i<0)i=Math.floor(opts.length/2);dIdx=i;
   dial.innerHTML=opts.map((o,j)=>`<div class="di" data-i="${j}"><span class="tk"></span><span class="tx">${o}</span></div>`).join('');
-  dial.querySelectorAll('.di').forEach(el=>el.onclick=()=>jump(+el.dataset.i,true));
+  dUser=false;
+  dial.querySelectorAll('.di').forEach(el=>el.onclick=()=>{dUser=true;jump(+el.dataset.i,true)});
 }
 function jump(i,smooth){const el=dial.children[i];if(!el)return;dial.scrollTo({left:el.offsetLeft-(dial.clientWidth-el.offsetWidth)/2,behavior:smooth?'smooth':'auto'})}
 function dialUpdate(){
@@ -207,7 +208,10 @@ function dialUpdate(){
   });
   dIdx=best;ro.textContent=dOpts[best]??'';
 }
-dial.addEventListener('scroll',()=>{cancelAnimationFrame(dRaf);dRaf=requestAnimationFrame(dialUpdate)},{passive:true});
+let dUser=false,dApplyT=0;
+// 사용자가 돌리면 멈춘 값을 바로 칸에 넣음
+dial.addEventListener('scroll',()=>{cancelAnimationFrame(dRaf);dRaf=requestAnimationFrame(()=>{dialUpdate();if(!dUser||!cur)return;clearTimeout(dApplyT);dApplyT=setTimeout(()=>{if(cur&&DIAL.has(cur)&&S[cur]!==dOpts[dIdx]){S[cur]=dOpts[dIdx];save();render()}},90)})},{passive:true});
+['touchstart','pointerdown','wheel'].forEach(t=>dial.addEventListener(t,()=>{dUser=true},{passive:true}));
 dial.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){dial.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 // 마우스·트랙패드로도 다이얼을 잡고 끌 수 있게 (터치는 원래 밀림)
 let drag=null,moved=false;
@@ -229,7 +233,7 @@ function endDrag(){
 dial.addEventListener('pointerup',endDrag);dial.addEventListener('pointercancel',endDrag);
 dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 dial.style.cursor='grab';
-document.getElementById('dSet').onclick=()=>set(dOpts[dIdx]);
+document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
 document.getElementById('dClr').onclick=()=>set('');
 function set(v){S[cur]=v;save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
