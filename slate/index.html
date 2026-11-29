@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Cormorant+Garamond:wght@600&display=swap">
 <style>
-/* 레이아웃: 판 하나, 가로 줄 단위 — PRODUCTION·PROJECT·DATE / TEST·SCENE / [CAMERA] BODY·LENS·FILTER·FPS·WB / [EXPOSURE] ISO MODE·EI·ANGLE·ND / [LIGHT] T-STOP·KEY ±(자동)·KEY·FILL·BACK / [MOVE] RIG·STAB / NOTES */
+/* 레이아웃: 판 하나, 가로 줄 단위 — PRODUCTION·PROJECT·DATE / TEST·SCENE / [CAMERA] BODY·LENS·FILTER·FPS·WB / [EXPOSURE] ISO MODE·EI·ANGLE·ND / [LIGHT] T-STOP·KEY ±(자동)·KEY·FILL·BACK / [MOVE] SUPPORT·HANDHELD RIG·STAB / NOTES */
 :root{
   --ground:#000; --board:#0b0b0b; --rule:#f2f2f2; --ink:#f7f7f5; --label:#9a9a96; --faint:#3c3c3a; --sheet:#161616;
   --f-kr:'IBM Plex Sans KR','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
@@ -130,7 +130,7 @@ const ROWS=[
  ['Camera','sm',[['cam','Body',1,1,['FX5','ALEXA Mini']],['lens','Lens',1.3,0,['DZO 12mm','DZO 90mm','NiSi 18mm','NiSi 24mm','NiSi 35mm','NiSi 50mm','NiSi 85mm','NiSi 135mm','Helios 58mm']],['filt','Filter',1.3,0,['Clear','BPM 1/4','BPM 1/8','Classic Soft 1/4','Classic Soft 1/8','Hotel Cine 1/8','Diopter +1','Diopter +2']],['fps','FPS',1,1,['23.98','24','25','29.97','48','50','59.94','120']],['wb','WB',1,1,['2700K','3200K','3600K','4300K','5000K','5600K','6500K','7500K']]]],
  ['Exposure','grow',[['mode','ISO Mode',1.3,0,['Dual Gain','LOW 800','MID 4000','HIGH 12800','Base']],['ei','EI',1,1,['160','200','250','320','400','500','640','800','1000','1250','1600','2000','2500','3200','4000','5000','6400','8000','10000','12800']],['shut','Angle',1,1,['45°','90°','120°','135°','144°','150°','160°','172.8°','180°','270°','360°','2F','3F','4F','5F','6F']],['nd','ND',1,1,['—','0.3','0.6','0.9','1.2','1.5','1.8','2.1']]]],
  ['Light','sm',[['stop','T-Stop',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['exp','Key ±',1,1,null,1],['key','Key',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['fill','Fill',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['back','Back',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']]]],
- ['Move','sm',[['rig','Rig',1,0,['Tripod','Handheld','Gimbal','Car Mount','Shoulder Pad','Shoulder Rig','Easyrig','Saddlebag']],['stab','Stab',1,0,['OFF','Standard']]]],
+ ['Move','sm',[['sup','Support',1,0,['Tripod','Handheld','Gimbal','Car Mount','Slider','Dolly']],['rig','Handheld Rig',1,0,['Shoulder Pad','Shoulder Rig','Easyrig','Saddlebag']],['stab','Stab',1,0,['OFF','Standard']]]],
 ];
 const KEY='sawyer-slate-v5';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
