@@ -151,11 +151,17 @@ body.shoot .ntb{display:none}
 const d=new Date(),p2=n=>String(n).padStart(2,'0');
 const YEAR=`${d.getFullYear()}.`;
 // 줄마다 [묶음 이름(없으면 null), 높이 늘림 여부, 칸 목록]  칸 = [id, 라벨, 너비(fr), 숫자글꼴, 선택지, 고정칸]
+// 바디마다 고를 수 있는 해상도·코덱·감마 (FX5는 Sony 사양표 기준)
+const BYCAM={
+ res:{'FX5':['5K Open Gate','4K','UHD','HD'],'ALEXA Mini':['3.4K Open Gate','3.2K','4K UHD','2.8K','HD']},
+ codec:{'FX5':['X-OCN LT','X-OCN C1','X-OCN C2','XAVC HS','XAVC S-I','XAVC S'],'ALEXA Mini':['ARRIRAW','ProRes 4444 XQ','ProRes 4444','ProRes 422 HQ']},
+ gamma:{'FX5':['S-Log3 / S-Gamut3.Cine','S-Log3 / S-Gamut3','S-Cinetone'],'ALEXA Mini':['LogC3 / AWG3','Rec.709']},
+};
 const ROWS=[
  [null,'top',[['prodco','Production',2,0,null,1],['prod','Project',1,0,['소여의 모험']],['date','Date',1,1,null,1]]],
  [null,'top',[['test','Test',3,0,['FX5 Dual Gain','FX5 vs ALEXA Mini','Key Exposure','NiSi 50 vs Helios 58','False Color','Handheld Rig','Stabilizer / Car','Step Printing','Actor Camera Test']],['scene','Scene',1,1,['S#11','S#18','S#19','S#27','S#47','S#79','S#87','S#89']]]],
  ['Camera','sm',[['cam','Body',1,1,['FX5','ALEXA Mini']],['lens','Lens',1.3,0,['DZO 12mm','DZO 90mm','NiSi 18mm','NiSi 24mm','NiSi 35mm','NiSi 50mm','NiSi 85mm','NiSi 135mm','Helios 58mm']],['filt','Filter',1.3,0,['Clear','BPM 1/4','BPM 1/8','Classic Soft 1/4','Classic Soft 1/8','Hotel Cine 1/8','Diopter +1','Diopter +2']],['wb','WB',1,1,['2700K','3200K','3600K','4300K','5000K','5600K','6500K','7500K']]]],
- ['Format','sm',[['res','Res',1,0,['5K','4K DCI','UHD','HD','3.4K Open Gate','3.2K','2.8K']],['fps','FPS',1,1,['23.98','24','25','29.97','48','50','59.94','120']],['codec','Codec',1.2,0,['X-OCN LT','X-OCN ST','X-OCN XT','XAVC S-I','XAVC HS','ProRes 4444','ProRes 422 HQ','ARRIRAW']],['gamma','Gamma',1.4,0,['S-Log3 / S-Gamut3.Cine','LogC3','Rec.709','HLG']]]],
+ ['Format','sm',[['res','Res',1,0,BYCAM.res],['fps','FPS',1,1,['23.98','24','25','29.97','48','50','59.94','120']],['codec','Codec',1.2,0,BYCAM.codec],['gamma','Gamma',1.4,0,BYCAM.gamma]]],
  ['Exposure','grow',[['mode','ISO Mode',1.3,0,['Dual Gain','LOW 800','MID 4000','HIGH 12800','Base']],['ei','EI',1,1,['160','200','250','320','400','500','640','800','1000','1250','1600','2000','2500','3200','4000','5000','6400','8000','10000','12800']],['shut','Angle',1,1,['45°','90°','120°','135°','144°','150°','160°','172.8°','180°','270°','360°','2F','3F','4F','5F','6F']],['stop','T-Stop',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['nd','ND',1,1,['—','0.3','0.6','0.9','1.2','1.5','1.8','2.1']]]],
  ['Light','sm',[['exp','Key ±',1,1,['+3','+2 ⅔','+2 ⅓','+2','+1 ⅔','+1 ⅓','+1','+⅔','+⅓','±0','−⅓','−⅔','−1','−1 ⅓','−1 ⅔','−2','−2 ⅓','−2 ⅔','−3']],['key','Key',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['fill','Fill',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['back','Back',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']]]],
  ['Move','sm',[['sup','Support',1,0,['Tripod','Gimbal','Car Mount','Slider','Dolly']],['rig','Handheld Rig',1,0,['Shoulder Pad','Shoulder Rig','Easyrig','Saddlebag']],['stab','Stab',1,0,['OFF','Standard']]]],
@@ -265,6 +271,7 @@ const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps'
 const dw=document.getElementById('dw'),dial=document.getElementById('dial'),ro=document.getElementById('ro');
 let dOpts=[],dIdx=0,dRaf=0;
 function open(id,k,opts){
+  if(opts&&!Array.isArray(opts))opts=opts[S.cam]||[...new Set(Object.values(opts).flat())];
   cur=id;document.getElementById('shT').textContent=k.toUpperCase();shC.innerHTML='';
   const hb=document.getElementById('shHl');hb.hidden=id==='test';hb.classList.toggle('on',isHl(id));
   const isDial=DIAL.has(id);dw.hidden=!isDial;shC.hidden=isDial;
@@ -322,7 +329,7 @@ dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault
 dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
 document.getElementById('dClr').onclick=()=>set(cur==='exp'?'':'-');
-function set(v){S[cur]=v;if(cur==='test'){S.hl=null;Object.assign(S,TEST_PRESET[v]||{})}save();close();render()}
+function set(v){S[cur]=v;if(cur==='cam')['res','codec','gamma'].forEach(f=>{const L=BYCAM[f][v];if(L&&S[f]&&S[f]!=='-'&&!L.includes(S[f]))S[f]=''});if(cur==='test'){S.hl=null;Object.assign(S,TEST_PRESET[v]||{})}save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
 document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
