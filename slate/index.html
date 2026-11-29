@@ -67,6 +67,20 @@ body.shoot .notes .clr{display:none}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:19}
 .sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--sheet);border-top:2px solid var(--rule);display:flex;flex-direction:column;gap:12px;max-height:72vh;overflow:auto;padding-block:14px calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .sheet h3{margin:0;font-family:var(--f-num);font-size:13px;letter-spacing:.14em;color:var(--label)}
+
+.dialwrap{display:flex;flex-direction:column;gap:10px}
+.readout{font-family:var(--f-num);font-weight:600;font-size:clamp(44px,8vw,84px);text-align:center;line-height:1;letter-spacing:-.02em}
+.dialbox{position:relative}
+.dial{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc(50% - 60px);height:92px;-webkit-overflow-scrolling:touch;border-top:1px solid var(--faint);border-bottom:1px solid var(--faint);background:repeating-linear-gradient(90deg,var(--faint) 0 1px,transparent 1px 16px) 0 100%/100% 12px no-repeat;background-attachment:local}
+.dial::-webkit-scrollbar{display:none}
+.di{flex:0 0 120px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:12px;cursor:pointer;will-change:transform,opacity}
+.di .tk{width:2px;height:20px;background:var(--ink)}
+.di .tx{font-family:var(--f-num);font-weight:600;font-size:19px;white-space:nowrap}
+.mark{position:absolute;left:calc(50% - 1px);top:-8px;width:2px;height:44px;background:var(--ink);pointer-events:none}
+.mark::before{content:"";position:absolute;left:-7px;top:0;border:8px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.drow{display:flex;justify-content:flex-end;gap:8px}
+.drow button{font-weight:700;font-size:15px;letter-spacing:.08em;background:var(--ink);color:var(--board);border:0;border-radius:3px;padding:12px 22px;cursor:pointer}
+.drow .ghostb{background:transparent;color:var(--label);border:1px solid var(--faint)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font-weight:700;font-size:18px;background:var(--board);border:1px solid var(--faint);border-radius:3px;padding:10px 14px;cursor:pointer}
 .chip.on{background:var(--ink);color:var(--board);border-color:var(--ink)}
@@ -96,6 +110,11 @@ body.shoot .notes .clr{display:none}
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden>
   <h3 id="shT"></h3>
+  <div class="dialwrap" id="dw" hidden>
+    <div class="readout" id="ro"></div>
+    <div class="dialbox"><div class="dial" id="dial"></div><div class="mark" aria-hidden="true"></div></div>
+    <div class="drow"><button id="dClr" type="button" class="ghostb">CLEAR</button><button id="dSet" type="button">SET</button></div>
+  </div>
   <div class="chips" id="shC"></div>
   <div class="row"><input id="shI" type="text" placeholder="Custom" autocomplete="off"><button id="shOk" type="button">SET</button></div>
 </div>
@@ -142,14 +161,40 @@ function render(){
 }
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),shC=document.getElementById('shC'),shI=document.getElementById('shI');
 let cur=null;
+const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps']);
+const dw=document.getElementById('dw'),dial=document.getElementById('dial'),ro=document.getElementById('ro');
+let dOpts=[],dIdx=0,dRaf=0;
 function open(id,k,opts){
   cur=id;document.getElementById('shT').textContent=k.toUpperCase();shC.innerHTML='';
-  [...opts,'Clear'].forEach(o=>{
+  const isDial=DIAL.has(id);dw.hidden=!isDial;shC.hidden=isDial;
+  if(isDial)buildDial(opts,S[id]);
+  else [...opts,'Clear'].forEach(o=>{
     const c=document.createElement('button');c.type='button';c.className='chip'+(o==='Clear'?' ghost':'')+(o===S[id]?' on':'');c.textContent=o;
     c.onclick=()=>set(o==='Clear'?'':o);shC.appendChild(c);
   });
   shI.value='';sheet.hidden=false;scrim.hidden=false;
+  if(isDial)requestAnimationFrame(()=>{jump(dIdx,false);dialUpdate()});
 }
+// 다이얼: 가로로 돌려서 가운데 눈금에 맞춘 값을 고름
+function buildDial(opts,val){
+  dOpts=opts;let i=opts.indexOf(val);if(i<0)i=opts.indexOf('±0');if(i<0)i=Math.floor(opts.length/2);dIdx=i;
+  dial.innerHTML=opts.map((o,j)=>`<div class="di" data-i="${j}"><span class="tk"></span><span class="tx">${o}</span></div>`).join('');
+  dial.querySelectorAll('.di').forEach(el=>el.onclick=()=>jump(+el.dataset.i,true));
+}
+function jump(i,smooth){const el=dial.children[i];if(!el)return;dial.scrollTo({left:el.offsetLeft-(dial.clientWidth-el.offsetWidth)/2,behavior:smooth?'smooth':'auto'})}
+function dialUpdate(){
+  const c=dial.scrollLeft+dial.clientWidth/2;let best=0,bd=1e9;
+  [...dial.children].forEach((el,j)=>{
+    const d=(el.offsetLeft+el.offsetWidth/2-c)/el.offsetWidth,a=Math.min(Math.abs(d),4);
+    el.style.transform=`scale(${1.15-0.12*a})`;el.style.opacity=String(Math.max(.18,1-.24*a));
+    if(Math.abs(d)<bd){bd=Math.abs(d);best=j}
+  });
+  dIdx=best;ro.textContent=dOpts[best]??'';
+}
+dial.addEventListener('scroll',()=>{cancelAnimationFrame(dRaf);dRaf=requestAnimationFrame(dialUpdate)},{passive:true});
+dial.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){dial.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+document.getElementById('dSet').onclick=()=>set(dOpts[dIdx]);
+document.getElementById('dClr').onclick=()=>set('');
 function set(v){S[cur]=v;save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
