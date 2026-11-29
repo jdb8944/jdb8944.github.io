@@ -47,6 +47,12 @@ body.shoot .tb button:not(#bShoot){display:none}
 .c .v{font-size:max(22px,calc(var(--u)*4.4));font-weight:700;line-height:1.08;letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
 .c .v.num{font-family:var(--f-num);font-weight:600;letter-spacing:-.02em}
 .c .k .off{margin-left:.7em;color:var(--ink);letter-spacing:.02em}
+.c.stepc{position:relative;padding-right:max(64px,calc(var(--u)*6))}
+.st{position:absolute;top:0;right:0;bottom:0;width:max(56px,calc(var(--u)*5.4));display:flex;flex-direction:column;border-left:1px solid var(--faint)}
+.st button{flex:1;background:transparent;border:0;color:var(--label);font-size:max(14px,calc(var(--u)*1.5));cursor:pointer}
+.st button+button{border-top:1px solid var(--faint)}
+.st button:active{background:var(--ink);color:var(--board)}
+body.shoot .st{opacity:.35}
 .c .v.empty{color:var(--faint)}
 .c.prod .v{font-size:max(20px,calc(var(--u)*2.6))}
 .r.top .c{padding-block:5px}
@@ -55,6 +61,7 @@ body.shoot .tb button:not(#bShoot){display:none}
 .dt{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;white-space:nowrap}
 .c.date .v{font-size:max(20px,calc(var(--u)*2.6))}
 .dt i{display:inline-block;width:1.4em;border-bottom:2px solid var(--label);height:.9em}
+.dp{font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--label);min-width:1.4em;height:1.05em;padding:0;line-height:1;cursor:pointer;text-align:center}
 .dt b{font-weight:600}
 .c.test .v{font-size:max(22px,calc(var(--u)*3.6))}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
@@ -154,6 +161,10 @@ function offset(t){
   const sg=d>0?'+':'−',n=Math.abs(d),w=Math.floor(n/3),r=n%3;
   return sg+(w?w:'')+(r?(w?' ':'')+(r===1?'⅓':'⅔'):'');
 }
+// EI·ANGLE은 칸 오른쪽 ▲▼로 한 단계씩
+const MONTHS=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')),DAYS=Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
+const STEP=new Set(['ei','shut']);const STEP_DEF={ei:'800',shut:'180°'};
+function step(id,opts,d){let i=opts.indexOf(S[id]);if(i<0){S[id]=STEP_DEF[id];}else{i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}save();render()}
 const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
@@ -162,12 +173,20 @@ function render(){
     r.style.gridTemplateColumns=(grp?'max(104px,calc(var(--u)*10)) ':'')+cells.map(c=>`minmax(0,${c[2]}fr)`).join(' ');
     if(grp){const g=document.createElement('div');g.className='gl2';g.textContent=grp;r.appendChild(g)}
     cells.forEach(([id,k,fr,num,opts,st])=>{
-      const el=document.createElement(st?'div':'button');if(!st)el.type='button';
+      const isStep=STEP.has(id);const el=document.createElement(st||isStep?'div':'button');if(!st&&!isStep)el.type='button';
       let v=S[id]||'';
       el.className=`c ${id}${st?' static':''}`;
       if(id==='exp')v=offset(S.key);
-      el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${v}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${YEAR}<i></i><b>.</b><i></i></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
+      el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${v}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${YEAR}<button type="button" class="dp" data-f="mm">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
       if(!st)el.onclick=()=>open(id,k,opts);
+      if(id==='date'){el.style.cursor='pointer';el.onclick=e=>{const f=e.target.closest('.dp')?.dataset.f||'mm';open(f,f==='mm'?'Month':'Day',f==='mm'?MONTHS:DAYS)}}
+      if(isStep){
+        el.classList.add('stepc');el.tabIndex=0;el.setAttribute('role','button');
+        const box=document.createElement('div');box.className='st';
+        [['up','▲',1],['dn','▼',-1]].forEach(([c,t,d])=>{const bt=document.createElement('button');bt.type='button';bt.className=c;bt.textContent=t;bt.setAttribute('aria-label',(d>0?'올리기 ':'내리기 ')+k);
+          bt.onclick=e=>{e.stopPropagation();step(id,opts,d)};box.appendChild(bt)});
+        el.appendChild(box);
+      }
       r.appendChild(el);
     });
     board.appendChild(r);
@@ -179,7 +198,7 @@ function render(){
 }
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),shC=document.getElementById('shC'),shI=document.getElementById('shI');
 let cur=null;
-const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps']);
+const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps','mm','dd']);
 const dw=document.getElementById('dw'),dial=document.getElementById('dial'),ro=document.getElementById('ro');
 let dOpts=[],dIdx=0,dRaf=0;
 function open(id,k,opts){
@@ -195,7 +214,7 @@ function open(id,k,opts){
 }
 // 다이얼: 가로로 돌려서 가운데 눈금에 맞춘 값을 고름
 function buildDial(opts,val){
-  dOpts=opts;let i=opts.indexOf(val);if(i<0)i=opts.indexOf('±0');if(i<0)i=Math.floor(opts.length/2);dIdx=i;
+  dOpts=opts;if(!val||val==='-'){const t=new Date();if(cur==='mm')val=p2(t.getMonth()+1);if(cur==='dd')val=p2(t.getDate())}let i=opts.indexOf(val);if(i<0)i=opts.indexOf('±0');if(i<0)i=Math.floor(opts.length/2);dIdx=i;
   dial.innerHTML=opts.map((o,j)=>`<div class="di" data-i="${j}"><span class="tk"></span><span class="tx">${o}</span></div>`).join('');
   dUser=false;
   dial.querySelectorAll('.di').forEach(el=>el.onclick=()=>{dUser=true;jump(+el.dataset.i,true)});
