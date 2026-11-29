@@ -61,7 +61,9 @@ body.shoot .st{opacity:.35}
 .dt{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;white-space:nowrap}
 .c.date .v{font-size:max(20px,calc(var(--u)*2.6))}
 .dt i{display:inline-block;width:1.4em;border-bottom:2px solid var(--label);height:.9em}
-.dp{font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--label);min-width:1.4em;height:1.05em;padding:0;line-height:1;cursor:pointer;text-align:center}
+.dpick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;font-size:16px;-webkit-appearance:none;appearance:none}
+.dpick::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.dp{pointer-events:none;font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--label);min-width:1.4em;height:1.05em;padding:0;line-height:1;cursor:pointer;text-align:center}
 .dt b{font-weight:600}
 .c.test .v{font-size:max(22px,calc(var(--u)*3.6))}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
@@ -177,9 +179,16 @@ function render(){
       let v=S[id]||'';
       el.className=`c ${id}${st?' static':''}`;
       if(id==='exp')v=offset(S.key);
-      el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${v}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${YEAR}<button type="button" class="dp" data-f="mm">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
+      el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${v}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${S.yy?S.yy+'.':YEAR}<button type="button" class="dp" data-f="mm" tabindex="-1">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd" tabindex="-1">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
       if(!st)el.onclick=()=>open(id,k,opts);
-      if(id==='date'){el.style.cursor='pointer';el.onclick=e=>{const f=e.target.closest('.dp')?.dataset.f||'mm';open(f,f==='mm'?'Month':'Day',f==='mm'?MONTHS:DAYS)}}
+      if(id==='date'){
+        // 날짜는 아이패드 기본 달력으로 고름 (칸 위에 투명한 날짜 입력을 덮어 둠)
+        el.style.position='relative';
+        const inp=document.createElement('input');inp.type='date';inp.className='dpick';inp.setAttribute('aria-label','날짜 고르기');
+        const y=S.yy||String(new Date().getFullYear());if(S.mm&&S.dd&&S.mm!=='-'&&S.dd!=='-')inp.value=`${y}-${S.mm}-${S.dd}`;
+        inp.onchange=()=>{const m=inp.value.match(/(\d{4})-(\d{2})-(\d{2})/);if(m){S.yy=m[1];S.mm=m[2];S.dd=m[3]}else{S.mm='';S.dd=''}save();render()};
+        el.appendChild(inp);
+      }
       if(isStep){
         el.classList.add('stepc');el.tabIndex=0;el.setAttribute('role','button');
         const box=document.createElement('div');box.className='st';
@@ -198,7 +207,7 @@ function render(){
 }
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),shC=document.getElementById('shC'),shI=document.getElementById('shI');
 let cur=null;
-const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps','mm','dd']);
+const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps']);
 const dw=document.getElementById('dw'),dial=document.getElementById('dial'),ro=document.getElementById('ro');
 let dOpts=[],dIdx=0,dRaf=0;
 function open(id,k,opts){
