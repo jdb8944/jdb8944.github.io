@@ -193,6 +193,26 @@ function dialUpdate(){
 }
 dial.addEventListener('scroll',()=>{cancelAnimationFrame(dRaf);dRaf=requestAnimationFrame(dialUpdate)},{passive:true});
 dial.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){dial.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+// 마우스·트랙패드로도 다이얼을 잡고 끌 수 있게 (터치는 원래 밀림)
+let drag=null,moved=false;
+dial.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')return;
+  drag={x:e.clientX,sl:dial.scrollLeft,t:performance.now(),v:0};moved=false;
+  dial.style.scrollSnapType='none';dial.setPointerCapture(e.pointerId);e.preventDefault();
+});
+dial.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4)moved=true;
+  const now=performance.now(),nl=drag.sl-dx;drag.v=(nl-dial.scrollLeft)/Math.max(1,now-drag.t);drag.t=now;dial.scrollLeft=nl;
+});
+function endDrag(){
+  if(!drag)return;const v=drag.v;drag=null;
+  let left=dial.scrollLeft+v*220;const w=dial.children[0]?.offsetWidth||120;
+  const i=Math.max(0,Math.min(dOpts.length-1,Math.round((left+dial.clientWidth/2-dial.children[0].offsetLeft-w/2)/w)));
+  jump(i,true);setTimeout(()=>{dial.style.scrollSnapType=''},350);
+}
+dial.addEventListener('pointerup',endDrag);dial.addEventListener('pointercancel',endDrag);
+dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>set(dOpts[dIdx]);
 document.getElementById('dClr').onclick=()=>set('');
 function set(v){S[cur]=v;save();close();render()}
