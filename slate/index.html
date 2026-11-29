@@ -188,7 +188,7 @@ function open(id,k,opts){
   if(isDial)buildDial(opts,S[id]);
   else [...opts,'Clear'].forEach(o=>{
     const c=document.createElement('button');c.type='button';c.className='chip'+(o==='Clear'?' ghost':'')+(o===S[id]?' on':'');c.textContent=o;
-    c.onclick=()=>set(o==='Clear'?'':o);shC.appendChild(c);
+    c.onclick=()=>set(o==='Clear'?'-':o);shC.appendChild(c);
   });
   shI.value='';sheet.hidden=false;scrim.hidden=false;
   if(isDial)requestAnimationFrame(()=>{jump(dIdx,false);dialUpdate()});
@@ -236,7 +236,7 @@ dial.addEventListener('pointerup',endDrag);dial.addEventListener('pointercancel'
 dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
-document.getElementById('dClr').onclick=()=>set('');
+document.getElementById('dClr').onclick=()=>set('-');
 function set(v){S[cur]=v;save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
