@@ -152,7 +152,7 @@ const d=new Date(),p2=n=>String(n).padStart(2,'0');
 const YEAR=`${d.getFullYear()}.`;
 // 줄마다 [묶음 이름(없으면 null), 높이 늘림 여부, 칸 목록]  칸 = [id, 라벨, 너비(fr), 숫자글꼴, 선택지, 고정칸]
 const ROWS=[
- [null,'top',[['prodco','Production',2,0,null,1],['prod','Project',1,0,null,1],['date','Date',1,1,null,1]]],
+ [null,'top',[['prodco','Production',2,0,null,1],['prod','Project',1,0,['소여의 모험']],['date','Date',1,1,null,1]]],
  [null,'top',[['test','Test',3,0,['FX5 Dual Gain','FX5 vs ALEXA Mini','Key Exposure','NiSi 50 vs Helios 58','False Color','Handheld Rig','Stabilizer / Car','Step Printing','Actor Camera Test']],['scene','Scene',1,1,['S#11','S#18','S#19','S#27','S#47','S#79','S#87','S#89']]]],
  ['Camera','sm',[['cam','Body',1,1,['FX5','ALEXA Mini']],['lens','Lens',1.3,0,['DZO 12mm','DZO 90mm','NiSi 18mm','NiSi 24mm','NiSi 35mm','NiSi 50mm','NiSi 85mm','NiSi 135mm','Helios 58mm']],['filt','Filter',1.3,0,['Clear','BPM 1/4','BPM 1/8','Classic Soft 1/4','Classic Soft 1/8','Hotel Cine 1/8','Diopter +1','Diopter +2']],['fps','FPS',1,1,['23.98','24','25','29.97','48','50','59.94','120']],['wb','WB',1,1,['2700K','3200K','3600K','4300K','5000K','5600K','6500K','7500K']]]],
  ['Exposure','grow',[['mode','ISO Mode',1.3,0,['Dual Gain','LOW 800','MID 4000','HIGH 12800','Base']],['ei','EI',1,1,['160','200','250','320','400','500','640','800','1000','1250','1600','2000','2500','3200','4000','5000','6400','8000','10000','12800']],['shut','Angle',1,1,['45°','90°','120°','135°','144°','150°','160°','172.8°','180°','270°','360°','2F','3F','4F','5F','6F']],['stop','T-Stop',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['nd','ND',1,1,['—','0.3','0.6','0.9','1.2','1.5','1.8','2.1']]]],
@@ -162,7 +162,7 @@ const ROWS=[
 const KEY='sawyer-slate-v5';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
 if(!S)S={cam:'FX5',fps:'23.98'};
-S.prod='소여의 모험';
+if(!S.prod)S.prod='소여의 모험';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 // T값 → 스톱 수 (T1=0, T1.4=1, T2=2 …), ⅓·⅔ 표기와 소수(T2.2 등) 모두 읽음
@@ -327,7 +327,7 @@ scrim.onclick=close;
 document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
 document.getElementById('shOk').onclick=()=>{if(shI.value.trim())set(shI.value.trim())};
 shI.addEventListener('keydown',e=>{if(e.key==='Enter'&&shI.value.trim())set(shI.value.trim())});
-document.getElementById('bReset').onclick=()=>{S={cam:S.cam,fps:S.fps,test:S.test};S.prod='소여의 모험';save();render()};
+document.getElementById('bReset').onclick=()=>{S={cam:S.cam,fps:S.fps,test:S.test,prod:S.prod||'소여의 모험',yy:S.yy,mm:S.mm,dd:S.dd};save();render()};
 document.getElementById('bBright').onclick=e=>{const on=document.documentElement.classList.toggle('bright');e.target.textContent=on?'BLACK':'WHITE';redraw()};
 document.getElementById('bShoot').onclick=async e=>{
   const on=document.body.classList.toggle('shoot');e.target.textContent=on?'EDIT':'SHOOT';
