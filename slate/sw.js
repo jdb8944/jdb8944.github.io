@@ -1,5 +1,5 @@
 // 오프라인용: 처음 열 때 페이지와 글꼴을 저장해 두고, 이후엔 저장본을 먼저 씀
-const CACHE='slate-v10';
+const CACHE='slate-v11';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
