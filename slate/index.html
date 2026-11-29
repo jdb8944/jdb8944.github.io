@@ -174,10 +174,17 @@ function offset(t){
   const sg=d>0?'+':'−',n=Math.abs(d),w=Math.floor(n/3),r=n%3;
   return sg+(w?w:'')+(r?(w?' ':'')+(r===1?'⅓':'⅔'):'');
 }
-// EI·ANGLE·ND는 칸 오른쪽 ▲▼로 한 단계씩
+// EI·ANGLE·ND·T-STOP·LIGHT는 칸 오른쪽 ▲▼로 한 단계씩
 const MONTHS=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')),DAYS=Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
-const STEP=new Set(['ei','shut','nd']);const STEP_DEF={ei:'800',shut:'180°',nd:'—'};
-function step(id,opts,d){let i=opts.indexOf(S[id]);if(i<0){S[id]=STEP_DEF[id];}else{i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}save();render()}
+const STEP=new Set(['ei','shut','nd','stop','exp','key','fill','back']);const STEP_DEF={ei:'800',shut:'180°',nd:'—',stop:'T2.8'};
+function step(id,opts,d){
+  if(id==='exp')d=-d; // KEY ± 목록은 + → − 순서라 ▲가 앞쪽
+  let i=opts.indexOf(S[id]);
+  if(i<0){
+    if(id==='exp'){const c=offset(S.key)||'±0';i=opts.indexOf(c);if(i<0)i=opts.indexOf('±0');i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}
+    else S[id]=STEP_DEF[id]||(['key','fill','back'].includes(id)?(S.stop&&opts.includes(S.stop)?S.stop:'T2.8'):opts[Math.floor(opts.length/2)]);
+  }else{i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}
+  save();render()}
 // 테스트마다 바꾸는 칸을 반전(흰 바탕)으로 강조. 칸을 열어 HIGHLIGHT로 직접 켜고 끌 수도 있음
 const TEST_HL={
  'FX5 Dual Gain':['mode','ei','nd','exp'],
