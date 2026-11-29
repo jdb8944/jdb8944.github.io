@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Slate</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Slate">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}html{background:#000;overscroll-behavior:none}body{margin:0;overscroll-behavior:none}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Cormorant+Garamond:wght@600&display=swap">
+<style>
+/* 레이아웃: 판 하나, 가로 줄 단위 — PRODUCTION·PROJECT·DATE / TEST·SCENE / [CAMERA] BODY·LENS·FPS·WB / [EXPOSURE] ISO MODE·EI·ANGLE·APERTURE·ND·± / [MOVE] RIG·STAB / NOTES */
+:root{
+  --ground:#000; --board:#0b0b0b; --rule:#f2f2f2; --ink:#f7f7f5; --label:#9a9a96; --faint:#3c3c3a; --sheet:#161616;
+  --f-kr:'IBM Plex Sans KR','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  --f-num:'IBM Plex Mono','IBM Plex Sans KR',ui-monospace,monospace;
+  color-scheme:dark;
+}
+:root.bright{--ground:#fff; --board:#fff; --rule:#111; --ink:#0b0b0b; --label:#6a6a66; --faint:#c9c9c4; --sheet:#f1f1ef; color-scheme:light}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-kr);margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.tb{display:flex;justify-content:flex-end;gap:6px}
+.tb button{font-size:12px;font-weight:500;color:var(--label);background:transparent;border:1px solid var(--faint);border-radius:3px;padding:5px 10px;cursor:pointer;letter-spacing:.02em}
+body.shoot .tb button:not(#bShoot){visibility:hidden}
+
+.board{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;background:var(--rule);border:3px solid var(--rule)}
+.r{display:grid;gap:2px;min-height:0}
+.r.grow{flex:1}
+.r.notesrow{flex:0 0 clamp(120px,22vh,200px)}
+.gl2{background:var(--rule);color:var(--board);display:flex;align-items:center;padding:0 10px;font-family:var(--f-num);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.c{background:var(--board);border:0;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;min-width:0;cursor:pointer}
+.c.static{cursor:default}
+.c .k{font-family:var(--f-num);font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--label);text-transform:uppercase}
+.c .v{font-size:clamp(24px,3.8vw,52px);font-weight:700;line-height:1.08;letter-spacing:-.01em;overflow-wrap:anywhere}
+.c .v.num{font-family:var(--f-num);font-weight:600;letter-spacing:-.02em}
+.c .v.empty{color:var(--faint)}
+.c.prod .v{font-size:clamp(22px,2.8vw,34px)}
+.icf{font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:600;font-size:clamp(15px,1.9vw,24px);letter-spacing:.24em;line-height:1.15}
+.dt{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;white-space:nowrap}
+.c.date .v{font-size:clamp(22px,2.8vw,34px)}
+.dt i{display:inline-block;width:1.4em;border-bottom:2px solid var(--label);height:.9em}
+.dt b{font-weight:600}
+.c.test .v{font-size:clamp(26px,4vw,52px)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+
+.notes{position:relative;cursor:default;touch-action:none;padding:0}
+.notes .k{position:absolute;left:12px;top:8px;pointer-events:none}
+.notes canvas{position:absolute;inset:0;width:100%;height:100%}
+.notes .clr{position:absolute;right:8px;top:6px;font-size:11px;color:var(--label);background:var(--board);border:1px solid var(--faint);border-radius:3px;padding:4px 8px;cursor:pointer}
+body.shoot .notes .clr{display:none}
+
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:19}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--sheet);border-top:2px solid var(--rule);display:flex;flex-direction:column;gap:12px;max-height:72vh;overflow:auto;padding-block:14px calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet h3{margin:0;font-family:var(--f-num);font-size:13px;letter-spacing:.14em;color:var(--label)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-weight:700;font-size:18px;background:var(--board);border:1px solid var(--faint);border-radius:3px;padding:10px 14px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--board);border-color:var(--ink)}
+.chip.ghost{color:var(--label);font-weight:500}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0;font:700 18px var(--f-kr);background:var(--board);color:var(--ink);border:1px solid var(--faint);border-radius:3px;padding:10px 12px}
+.row button{font-weight:700;font-size:15px;background:var(--ink);color:var(--board);border:0;border-radius:3px;padding:0 16px;cursor:pointer}
+
+@media (max-width:760px){
+  .wrap{height:auto;min-height:100%}
+  .r{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .gl2{display:none}
+  .notes{min-height:140px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tb">
+    <button id="bReset" type="button">CLEAR</button>
+    <button id="bBright" type="button">WHITE</button>
+    <button id="bShoot" type="button">SHOOT</button>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden>
+  <h3 id="shT"></h3>
+  <div class="chips" id="shC"></div>
+  <div class="row"><input id="shI" type="text" placeholder="직접 입력" autocomplete="off"><button id="shOk" type="button">넣기</button></div>
+</div>
+
+<script>
+const d=new Date(),p2=n=>String(n).padStart(2,'0');
+const YEAR=`${d.getFullYear()}.`;
+// 줄마다 [묶음 이름(없으면 null), 높이 늘림 여부, 칸 목록]  칸 = [id, 라벨, 너비(fr), 숫자글꼴, 선택지, 고정칸]
+const ROWS=[
+ [null,0,[['prodco','Production',2,0,null,1],['prod','Project',1,0,null,1],['date','Date',1,1,null,1]]],
+ [null,0,[['test','Test',3,0,['FX5 듀얼 게인','FX5 vs 알렉사 미니','인물 키 노출','니시 50 vs 헬리오스 58','폴스 컬러 비교','핸드헬드 리깅','스테빌라이저 · 차량','회전목마 스텝 프린팅','배우 카메라 테스트']],['scene','Scene',1,1,['S#11','S#18','S#19','S#27','S#47','S#79','S#87','S#89']]]],
+ ['Camera',1,[['cam','Body',1,1,['FX5','ALEXA MINI']],['lens','Lens',1.4,0,['니시 50mm','헬리오스 58mm']],['fps','FPS',1,1,['23.976','24','25','48']],['wb','WB',1,1,['3200K','4300K','5600K']]]],
+ ['Exposure',1,[['mode','ISO Mode',1.3,0,['듀얼 게인','로우','미들','하이','베이스']],['ei','EI',1,1,['800','1600','3200','4000','12800']],['shut','Angle',1,1,['180°','172.8°','360°','2F','3F','4F','5F','6F']],['stop','Aperture',1,1,['f/2.0','f/2.8','f/4','f/5.6','f/8']],['nd','ND',1,1,['—','0.3','0.6','0.9','1.2','1.5','1.8','2.1']],['exp','+/− Stop',1,0,['+3','+2','+1','정노출','-1','-2','-3']]]],
+ ['Move',1,[['rig','Rig',1,0,['삼각대','핸드헬드','짐벌','차걸이','어깨 패드','숄더 리그','이지리그','새들백']],['stab','Stab',1,0,['OFF','표준']]]],
+];
+const KEY='sawyer-slate-v4';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
+if(!S)S={cam:'FX5',fps:'24'};
+S.prod='소여의 모험';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const board=document.getElementById('board');
+function render(){
+  board.innerHTML='';
+  ROWS.forEach(([grp,grow,cells])=>{
+    const r=document.createElement('div');r.className='r'+(grow?' grow':'');
+    r.style.gridTemplateColumns=(grp?'104px ':'')+cells.map(c=>`minmax(0,${c[2]}fr)`).join(' ');
+    if(grp){const g=document.createElement('div');g.className='gl2';g.textContent=grp;r.appendChild(g)}
+    cells.forEach(([id,k,fr,num,opts,st])=>{
+      const el=document.createElement(st?'div':'button');if(!st)el.type='button';
+      const v=S[id]||'';
+      el.className=`c ${id}${st?' static':''}`;
+      el.innerHTML=id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${YEAR}<i></i><b>.</b><i></i></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
+      if(!st)el.onclick=()=>open(id,k,opts);
+      r.appendChild(el);
+    });
+    board.appendChild(r);
+  });
+  const nr=document.createElement('div');nr.className='r notesrow';nr.style.gridTemplateColumns='1fr';const n=document.createElement('div');n.className='c notes';n.id='notes';
+  n.innerHTML='<span class="k">Notes</span><canvas id="cv"></canvas><button class="clr" id="bClr" type="button">ERASE</button>';
+  nr.appendChild(n);board.appendChild(nr);bindPen();
+}
+const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),shC=document.getElementById('shC'),shI=document.getElementById('shI');
+let cur=null;
+function open(id,k,opts){
+  cur=id;document.getElementById('shT').textContent=k.toUpperCase();shC.innerHTML='';
+  [...opts,'비우기'].forEach(o=>{
+    const c=document.createElement('button');c.type='button';c.className='chip'+(o==='비우기'?' ghost':'')+(o===S[id]?' on':'');c.textContent=o;
+    c.onclick=()=>set(o==='비우기'?'':o);shC.appendChild(c);
+  });
+  shI.value='';sheet.hidden=false;scrim.hidden=false;
+}
+function set(v){S[cur]=v;save();close();render()}
+function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
+scrim.onclick=close;
+document.getElementById('shOk').onclick=()=>{if(shI.value.trim())set(shI.value.trim())};
+shI.addEventListener('keydown',e=>{if(e.key==='Enter'&&shI.value.trim())set(shI.value.trim())});
+document.getElementById('bReset').onclick=()=>{S={cam:S.cam,fps:S.fps,test:S.test};S.prod='소여의 모험';save();render()};
+document.getElementById('bBright').onclick=e=>{const on=document.documentElement.classList.toggle('bright');e.target.textContent=on?'BLACK':'WHITE';redraw()};
+document.getElementById('bShoot').onclick=async e=>{
+  const on=document.body.classList.toggle('shoot');e.target.textContent=on?'EDIT':'SHOOT';
+  if(on){try{window._wl=await navigator.wakeLock?.request('screen')}catch(err){}}else{try{window._wl?.release()}catch(err){}}
+};
+
+// 펜 메모 (값을 바꿔도 남아 있음)
+let strokes=[],drawing=null,cv=null;
+function bindPen(){
+  cv=document.getElementById('cv');const notes=document.getElementById('notes');
+  const fit=()=>{const r=notes.getBoundingClientRect(),dp=window.devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;redraw()};
+  const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drawing={w:e.pointerType==='pen'?3.2:4,p:[pt(e)]};strokes.push(drawing)});
+  cv.addEventListener('pointermove',e=>{if(!drawing)return;drawing.p.push(pt(e));redraw()});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drawing=null}));
+  document.getElementById('bClr').onclick=()=>{strokes=[];redraw()};
+  window.onresize=fit;requestAnimationFrame(fit);
+}
+function redraw(){
+  if(!cv)return;const x=cv.getContext('2d'),dp=window.devicePixelRatio||1;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,cv.width,cv.height);
+  x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();x.lineCap='round';x.lineJoin='round';
+  strokes.forEach(s=>{x.lineWidth=s.w;x.beginPath();s.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()});
+}
+render();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+document.addEventListener('gesturestart',e=>e.preventDefault());
+</script>
+</body>
+</html>
