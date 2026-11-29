@@ -82,8 +82,15 @@ body.shoot .st{opacity:.35}
 .notes{position:relative;cursor:default;touch-action:none;padding:0}
 .notes .k{position:absolute;left:12px;top:8px;pointer-events:none}
 .notes canvas{position:absolute;inset:0;width:100%;height:100%}
-.notes .clr{position:absolute;right:8px;top:6px;font-size:11px;color:var(--label);background:var(--board);border:1px solid var(--faint);border-radius:3px;padding:4px 8px;cursor:pointer}
-body.shoot .notes .clr{display:none}
+.notes textarea{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:28px 14px 10px;background:transparent;border:0;outline:none;resize:none;color:var(--ink);font:700 max(18px,calc(var(--u)*2.6))/1.25 var(--f-kr);pointer-events:none}
+.notes.typing textarea{pointer-events:auto}
+.notes.typing canvas{pointer-events:none}
+.notes.typing{box-shadow:inset 0 0 0 2px var(--label)}
+.ntb{position:absolute;right:8px;top:6px;display:flex;gap:6px}
+.ntb button{font-size:11px;color:var(--label);background:var(--board);border:1px solid var(--faint);border-radius:3px;padding:4px 8px;cursor:pointer}
+.ntb button.on{background:var(--ink);color:var(--board);border-color:var(--ink)}
+body.shoot .ntb{display:none}
+
 
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:19}
 .sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--sheet);border-top:2px solid var(--rule);display:flex;flex-direction:column;gap:12px;max-height:72vh;overflow:auto;padding-block:14px calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -185,6 +192,18 @@ function step(id,opts,d){
     else S[id]=STEP_DEF[id]||(['key','fill','back'].includes(id)?(S.stop&&opts.includes(S.stop)?S.stop:'T2.8'):opts[Math.floor(opts.length/2)]);
   }else{i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}
   save();render()}
+// 테스트를 고르면 그 테스트에서 고정하는 값을 미리 채움
+const TEST_PRESET={
+ 'FX5 Dual Gain':{cam:'FX5',fps:'23.98',shut:'180°',mode:'Dual Gain',ei:'800',sup:'Tripod',rig:'-',stab:'OFF'},
+ 'FX5 vs ALEXA Mini':{cam:'FX5',fps:'23.98',shut:'180°',mode:'Dual Gain',ei:'800',sup:'Tripod',rig:'-',stab:'OFF'},
+ 'Key Exposure':{cam:'FX5',fps:'23.98',shut:'180°',sup:'Tripod',rig:'-',stab:'OFF'},
+ 'NiSi 50 vs Helios 58':{cam:'FX5',fps:'23.98',shut:'180°',stop:'T2',lens:'NiSi 50mm',sup:'Tripod',rig:'-',stab:'OFF'},
+ 'False Color':{cam:'FX5',fps:'23.98',shut:'180°',sup:'Tripod',rig:'-',stab:'OFF'},
+ 'Handheld Rig':{cam:'FX5',fps:'23.98',shut:'180°',sup:'-',stab:'OFF'},
+ 'Stabilizer / Car':{cam:'FX5',fps:'23.98',shut:'180°'},
+ 'Step Printing':{cam:'FX5',fps:'23.98',scene:'S#79'},
+ 'Actor Camera Test':{cam:'FX5',fps:'23.98',shut:'180°',lens:'NiSi 50mm',sup:'Tripod',rig:'-',stab:'OFF'},
+};
 // 테스트마다 바꾸는 칸을 반전(흰 바탕)으로 강조. 칸을 열어 HIGHLIGHT로 직접 켜고 끌 수도 있음
 const TEST_HL={
  'FX5 Dual Gain':['mode','ei','nd','exp'],
@@ -235,7 +254,8 @@ function render(){
   });
   requestAnimationFrame(fitAll);
   const nr=document.createElement('div');nr.className='r notesrow';nr.style.gridTemplateColumns='1fr';const n=document.createElement('div');n.className='c notes';n.id='notes';
-  n.innerHTML='<span class="k">Notes</span><canvas id="cv"></canvas><button class="clr" id="bClr" type="button">ERASE</button>';
+  n.innerHTML='<span class="k">Notes</span><textarea id="ntx" spellcheck="false" autocomplete="off" aria-label="메모 입력"></textarea><canvas id="cv"></canvas><div class="ntb"><button id="bTxt" type="button">Aa</button><button class="clr" id="bClr" type="button">ERASE</button></div>';
+  if(textMode)n.classList.add('typing');
   nr.appendChild(n);board.appendChild(nr);bindPen();
 }
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),shC=document.getElementById('shC'),shI=document.getElementById('shI');
@@ -301,7 +321,7 @@ dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault
 dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
 document.getElementById('dClr').onclick=()=>set(cur==='exp'?'':'-');
-function set(v){S[cur]=v;if(cur==='test')S.hl=null;save();close();render()}
+function set(v){S[cur]=v;if(cur==='test'){S.hl=null;Object.assign(S,TEST_PRESET[v]||{})}save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
 document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
@@ -314,16 +334,39 @@ document.getElementById('bShoot').onclick=async e=>{
   if(on){try{window._wl=await navigator.wakeLock?.request('screen')}catch(err){}}else{try{window._wl?.release()}catch(err){}}
 };
 
-// 펜 메모 (값을 바꿔도 남아 있음)
-let strokes=[],drawing=null,cv=null;
+// 메모: 펜으로 쓰기 + Aa로 키보드 입력. 두 손가락으로 톡 치면 마지막 획 하나 되돌리기
+let strokes=[],drawing=null,cv=null,textMode=false;
 function bindPen(){
-  cv=document.getElementById('cv');const notes=document.getElementById('notes');
+  cv=document.getElementById('cv');const notes=document.getElementById('notes'),tx=document.getElementById('ntx');
+  tx.value=S.note||'';
+  tx.oninput=()=>{S.note=tx.value;save()};
   const fit=()=>{const r=notes.getBoundingClientRect(),dp=window.devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;redraw()};
   const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drawing={w:e.pointerType==='pen'?3.2:4,p:[pt(e)]};strokes.push(drawing)});
-  cv.addEventListener('pointermove',e=>{if(!drawing)return;drawing.p.push(pt(e));redraw()});
-  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drawing=null}));
-  document.getElementById('bClr').onclick=()=>{strokes=[];redraw()};
+  const pts=new Map();let two=null;
+  cv.addEventListener('pointerdown',e=>{
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){ // 두 번째 손가락: 그리던 획 취소하고 두 손가락 탭 감시
+      if(drawing&&drawing.p.length<12){const i=strokes.indexOf(drawing);if(i>=0)strokes.splice(i,1)}
+      drawing=null;two={t:performance.now(),moved:false,start:new Map(pts)};redraw();return;
+    }
+    if(pts.size>2)return;
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    drawing={w:e.pointerType==='pen'?3.2:4,p:[pt(e)]};strokes.push(drawing);
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(two){const s0=two.start.get(e.pointerId);if(s0&&Math.hypot(e.clientX-s0[0],e.clientY-s0[1])>12)two.moved=true;return}
+    if(!drawing)return;drawing.p.push(pt(e));redraw();
+  });
+  const up=e=>{
+    pts.delete(e.pointerId);
+    if(two&&pts.size===0){if(!two.moved&&performance.now()-two.t<400){strokes.pop();redraw()}two=null}
+    if(pts.size===0)drawing=null;
+  };
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,up));
+  document.getElementById('bClr').onclick=()=>{strokes=[];S.note='';tx.value='';save();redraw()};
+  document.getElementById('bTxt').onclick=()=>{textMode=!textMode;notes.classList.toggle('typing',textMode);document.getElementById('bTxt').classList.toggle('on',textMode);if(textMode)tx.focus();else tx.blur()};
+  document.getElementById('bTxt').classList.toggle('on',textMode);
   window.onresize=fit;requestAnimationFrame(fit);
 }
 // 값이 칸보다 길면 글자를 줄여서 한 줄에 맞춤
