@@ -33,7 +33,12 @@ button{font:inherit;color:inherit}
 .tb{display:flex;justify-content:flex-end;gap:6px}
 .tb button{font-size:12px;font-weight:500;color:var(--label);background:transparent;border:1px solid var(--faint);border-radius:3px;padding:5px 10px;cursor:pointer;letter-spacing:.02em}
 body.shoot .tb{position:fixed;right:max(6px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));z-index:5;opacity:.35}
-body.shoot .tb button:not(#bShoot){display:none}
+body.shoot .tb > button:not(#bShoot){display:none}
+body.shoot .tb{opacity:.55}
+.seq{display:flex;align-items:center;gap:6px;margin-right:6px}
+.seq span{font-family:var(--f-num);font-size:12px;color:var(--label);min-width:3.6em;text-align:center}
+.seq button{font-size:12px;font-weight:700;color:var(--ink);background:transparent;border:1px solid var(--label);border-radius:3px;padding:5px 12px;cursor:pointer}
+#bNext{padding:5px 16px}
 
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;background:var(--rule);border:3px solid var(--rule)}
 .r{display:grid;gap:2px;min-height:0}
@@ -128,6 +133,7 @@ body.shoot .ntb{display:none}
 <body>
 <div class="wrap">
   <div class="tb">
+    <div class="seq" id="seq" hidden><button id="bPrev" type="button" aria-label="이전 클립">◀</button><span id="seqN"></span><button id="bNext" type="button">NEXT ▶</button></div>
     <button id="bReset" type="button">CLEAR</button>
     <button id="bBright" type="button">WHITE</button>
     <button id="bShoot" type="button">SHOOT</button>
@@ -219,6 +225,25 @@ const TEST_HL={
 function hlList(){return S.hl||TEST_HL[S.test]||[]}
 function isHl(id){return hlList().includes(id)}
 const fmt=t=>String(t).replace(/\s*([⅓⅔])/,'<span class="fr">$1</span>');
+// NEXT: 테스트 리스트 표 순서대로 다음 클립 값으로 바꿈
+const XP4=['+3','±0','−2','−3'];
+function grid(rows,cols,f){const o=[];rows.forEach(r=>cols.forEach(c=>o.push(f(r,c))));return o}
+const SEQ={
+ 'FX5 Dual Gain':grid([['Dual Gain','800'],['LOW 800','800'],['Dual Gain','3200'],['MID 4000','3200']],XP4,(r,x)=>({cam:'FX5',mode:r[0],ei:r[1],exp:x})),
+ 'FX5 vs ALEXA Mini':grid([['FX5','Dual Gain','800'],['FX5','LOW 800','800'],['ALEXA Mini','Base','800'],['FX5','Dual Gain','1600'],['FX5','LOW 800','1600'],['ALEXA Mini','Base','1600'],['FX5','Dual Gain','3200'],['FX5','MID 4000','3200'],['ALEXA Mini','Base','3200']],XP4,(r,x)=>({cam:r[0],mode:r[1],ei:r[2],exp:x})),
+ 'Key Exposure':grid(['S#27','S#18','S#19'],['−2','−1','±0','+1','+2'],(sc,x)=>({scene:sc,exp:x})),
+ 'NiSi 50 vs Helios 58':grid(['NiSi 50mm','Helios 58mm'],['Waist + Flare','Close-up'],(l,sh)=>({lens:l,note:sh})),
+ 'False Color':['+2','±0','−2'].map(x=>({exp:x})),
+ 'Handheld Rig':grid(['S#11','S#47'],['Shoulder Pad','Shoulder Rig','Easyrig','Saddlebag'],(sc,r)=>({scene:sc,sup:'-',rig:r})),
+ 'Stabilizer / Car':grid([['Tripod','-'],['-','Handheld'],['Gimbal','-'],['Car Mount','-']],['OFF','Standard'],(r,st)=>({sup:r[0],rig:r[1]==='Handheld'?'-':r[1],stab:st,note:r[1]==='Handheld'?'Handheld':''})),
+ 'Step Printing':['180°','360°','2F','3F','4F','5F','6F'].map(a=>({shut:a,scene:'S#79'})),
+ 'Actor Camera Test':grid(['희민','소여','영재'],['Front BS','Side BS','CU'],(a,sh)=>({note:a+' · '+sh,scene:a==='영재'?'S#87':'S#89'})),
+};
+function seqApply(i){const L=SEQ[S.test];if(!L)return;i=Math.max(0,Math.min(L.length-1,i));S.si=i;Object.assign(S,L[i]);save();render()}
+function seqUI(){const L=SEQ[S.test],box=document.getElementById('seq');box.hidden=!L;if(!L)return;
+  const i=S.si??-1;document.getElementById('seqN').textContent=(i<0?'–':String(i+1).padStart(2,'0'))+' / '+String(L.length).padStart(2,'0');}
+document.getElementById('bNext').onclick=()=>seqApply((S.si??-1)+1);
+document.getElementById('bPrev').onclick=()=>seqApply((S.si??0)-1);
 const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
@@ -252,7 +277,7 @@ function render(){
     });
     board.appendChild(r);
   });
-  requestAnimationFrame(fitAll);
+  requestAnimationFrame(fitAll);seqUI();
   const nr=document.createElement('div');nr.className='r notesrow';nr.style.gridTemplateColumns='1fr';const n=document.createElement('div');n.className='c notes';n.id='notes';
   n.innerHTML='<span class="k">Notes</span><textarea id="ntx" spellcheck="false" autocomplete="off" aria-label="메모 입력"></textarea><canvas id="cv"></canvas><div class="ntb"><button id="bTxt" type="button">Aa</button><button class="clr" id="bClr" type="button">ERASE</button></div>';
   if(textMode)n.classList.add('typing');
@@ -321,7 +346,7 @@ dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault
 dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
 document.getElementById('dClr').onclick=()=>set(cur==='exp'?'':'-');
-function set(v){S[cur]=v;if(cur==='test'){S.hl=null;Object.assign(S,TEST_PRESET[v]||{})}save();close();render()}
+function set(v){S[cur]=v;if(cur==='test'){S.hl=null;S.si=-1;Object.assign(S,TEST_PRESET[v]||{})}save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
 document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
