@@ -53,6 +53,16 @@ body.shoot .tb button:not(#bShoot){display:none}
 .st button+button{border-top:1px solid var(--faint)}
 .st button:active{background:var(--ink);color:var(--board)}
 body.shoot .st{opacity:.35}
+.c.hl{background:var(--ink);box-shadow:inset 0 0 0 4px var(--board)}
+.c.hl .k,.c.hl .k .off{color:var(--board);opacity:.75}
+.c.hl .v,.c.hl .v.empty{color:var(--board)}
+.c.hl .st{border-left-color:var(--board)}
+.c.hl .st button{color:var(--board)}
+.c.hl .st button+button{border-top-color:var(--board)}
+.shh{display:flex;align-items:center;gap:10px}
+.shh h3{flex:1}
+.hlb{font-weight:700;font-size:12px;letter-spacing:.12em;background:transparent;color:var(--label);border:1px solid var(--faint);border-radius:3px;padding:7px 12px;cursor:pointer}
+.hlb.on{background:var(--ink);color:var(--board);border-color:var(--ink)}
 .c .v.empty{color:var(--faint)}
 .c.prod .v{font-size:max(20px,calc(var(--u)*2.6))}
 .r.top .c{padding-block:5px}
@@ -119,7 +129,7 @@ body.shoot .notes .clr{display:none}
 
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden>
-  <h3 id="shT"></h3>
+  <div class="shh"><h3 id="shT"></h3><button type="button" id="shHl" class="hlb">HIGHLIGHT</button></div>
   <div class="dialwrap" id="dw" hidden>
     <div class="readout" id="ro"></div>
     <div class="dialbox"><div class="dial" id="dial"></div><div class="mark" aria-hidden="true"></div></div>
@@ -167,6 +177,20 @@ function offset(t){
 const MONTHS=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')),DAYS=Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
 const STEP=new Set(['ei','shut','nd']);const STEP_DEF={ei:'800',shut:'180°',nd:'—'};
 function step(id,opts,d){let i=opts.indexOf(S[id]);if(i<0){S[id]=STEP_DEF[id];}else{i=Math.max(0,Math.min(opts.length-1,i+d));S[id]=opts[i]}save();render()}
+// 테스트마다 바꾸는 칸을 반전(흰 바탕)으로 강조. 칸을 열어 HIGHLIGHT로 직접 켜고 끌 수도 있음
+const TEST_HL={
+ 'FX5 Dual Gain':['mode','ei','nd','exp'],
+ 'FX5 vs ALEXA Mini':['cam','mode','ei','nd','exp'],
+ 'Key Exposure':['key','exp'],
+ 'NiSi 50 vs Helios 58':['lens'],
+ 'False Color':['nd','exp'],
+ 'Handheld Rig':['rig'],
+ 'Stabilizer / Car':['sup','rig','stab'],
+ 'Step Printing':['shut'],
+ 'Actor Camera Test':[],
+};
+function hlList(){return S.hl||TEST_HL[S.test]||[]}
+function isHl(id){return hlList().includes(id)}
 const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
@@ -177,7 +201,7 @@ function render(){
     cells.forEach(([id,k,fr,num,opts,st])=>{
       const isStep=STEP.has(id);const el=document.createElement(st||isStep?'div':'button');if(!st&&!isStep)el.type='button';
       let v=S[id]||'';
-      el.className=`c ${id}${st?' static':''}`;
+      el.className=`c ${id}${st?' static':''}${isHl(id)?' hl':''}`;
       if(id==='exp')v=offset(S.key);
       el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${v}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${S.yy?S.yy+'.':YEAR}<button type="button" class="dp" data-f="mm" tabindex="-1">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd" tabindex="-1">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
       if(!st)el.onclick=()=>open(id,k,opts);
@@ -212,6 +236,7 @@ const dw=document.getElementById('dw'),dial=document.getElementById('dial'),ro=d
 let dOpts=[],dIdx=0,dRaf=0;
 function open(id,k,opts){
   cur=id;document.getElementById('shT').textContent=k.toUpperCase();shC.innerHTML='';
+  const hb=document.getElementById('shHl');hb.hidden=id==='test';hb.classList.toggle('on',isHl(id));
   const isDial=DIAL.has(id);dw.hidden=!isDial;shC.hidden=isDial;
   if(isDial)buildDial(opts,S[id]);
   else [...opts,'Clear'].forEach(o=>{
@@ -265,9 +290,10 @@ dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault
 dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
 document.getElementById('dClr').onclick=()=>set('-');
-function set(v){S[cur]=v;save();close();render()}
+function set(v){S[cur]=v;if(cur==='test')S.hl=null;save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
+document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
 document.getElementById('shOk').onclick=()=>{if(shI.value.trim())set(shI.value.trim())};
 shI.addEventListener('keydown',e=>{if(e.key==='Enter'&&shI.value.trim())set(shI.value.trim())});
 document.getElementById('bReset').onclick=()=>{S={cam:S.cam,fps:S.fps,test:S.test};S.prod='소여의 모험';save();render()};
