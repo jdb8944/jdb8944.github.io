@@ -63,6 +63,7 @@ body.shoot .st{opacity:.35}
 .shh h3{flex:1}
 .hlb{font-weight:700;font-size:12px;letter-spacing:.12em;background:transparent;color:var(--label);border:1px solid var(--faint);border-radius:3px;padding:7px 12px;cursor:pointer}
 .hlb.on{background:var(--ink);color:var(--board);border-color:var(--ink)}
+.c .v .fr{font-size:.62em;margin-left:.12em;vertical-align:.32em}
 .c .v.empty{color:var(--faint)}
 .c.prod .v{font-size:max(20px,calc(var(--u)*2.6))}
 .r.top .c{padding-block:5px}
@@ -191,6 +192,7 @@ const TEST_HL={
 };
 function hlList(){return S.hl||TEST_HL[S.test]||[]}
 function isHl(id){return hlList().includes(id)}
+const fmt=t=>String(t).replace(/\s*([⅓⅔])/,'<span class="fr">$1</span>');
 const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
@@ -203,7 +205,7 @@ function render(){
       let v=S[id]||'';
       el.className=`c ${id}${st?' static':''}${isHl(id)?' hl':''}`;
       if(id==='exp')v=(S.exp&&S.exp!=='-')?S.exp:offset(S.key);
-      el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${v}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${S.yy?S.yy+'.':YEAR}<button type="button" class="dp" data-f="mm" tabindex="-1">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd" tabindex="-1">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v||'&nbsp;'}</span>`;
+      el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${fmt(v)}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf">INSTANT CLASSIC FILM</span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${S.yy?S.yy+'.':YEAR}<button type="button" class="dp" data-f="mm" tabindex="-1">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd" tabindex="-1">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v?fmt(v):'&nbsp;'}</span>`;
       if(!st)el.onclick=()=>open(id,k,opts);
       if(id==='date'){
         // 날짜는 아이패드 기본 달력으로 고름 (칸 위에 투명한 날짜 입력을 덮어 둠)
@@ -318,8 +320,19 @@ function bindPen(){
   window.onresize=fit;requestAnimationFrame(fit);
 }
 // 값이 칸보다 길면 글자를 줄여서 한 줄에 맞춤
-function fitAll(){document.querySelectorAll('.c .v').forEach(v=>{v.style.fontSize='';let fs=parseFloat(getComputedStyle(v).fontSize);while(v.scrollWidth>v.clientWidth+1&&fs>14){fs-=1;v.style.fontSize=fs+'px'}})}
+// 칸 실제 폭을 재서, 값이 넘치면 글자를 줄임 (아이패드에서 글꼴이 늦게 로드되거나 화면을 돌려도 다시 맞춤)
+function fitAll(){document.querySelectorAll('.c .v').forEach(v=>{
+  v.style.fontSize='';const cell=v.closest('.c');if(!cell)return;
+  const cs=getComputedStyle(cell),st=cell.querySelector('.st');
+  const avail=cell.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
+  let fs=parseFloat(getComputedStyle(v).fontSize);v.style.width='max-content';
+  while(fs>12&&v.getBoundingClientRect().width>avail){fs-=1;v.style.fontSize=fs+'px'}
+  v.style.width='';
+})}
 window.addEventListener('resize',()=>requestAnimationFrame(fitAll));
+window.addEventListener('orientationchange',()=>setTimeout(fitAll,300));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestAnimationFrame(fitAll));
+if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(fitAll)).observe(document.getElementById('board'));
 function redraw(){
   if(!cv)return;const x=cv.getContext('2d'),dp=window.devicePixelRatio||1;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,cv.width,cv.height);
   x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();x.lineCap='round';x.lineJoin='round';
