@@ -31,6 +31,11 @@ body{background:var(--ground);color:var(--ink);font-family:var(--f-kr);margin:0;
 button{font:inherit;color:inherit}
 .wrap{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .tb{display:flex;justify-content:flex-end;gap:6px}
+.pg{display:flex;margin-right:auto}
+.tb .pg button{border-radius:0;margin-left:-1px}.tb .pg button:first-child{border-radius:3px 0 0 3px;margin-left:0}.tb .pg button:last-child{border-radius:0 3px 3px 0}
+.tb .pg button.on{color:var(--ink);border-color:var(--label);position:relative;z-index:1}
+body.shoot .tb .pg{display:none}
+.tb button{white-space:nowrap}
 .tb button{font-size:12px;font-weight:500;color:var(--label);background:transparent;border:1px solid var(--faint);border-radius:3px;padding:5px 10px;cursor:pointer;letter-spacing:.02em}
 body.shoot .tb{position:fixed;right:max(6px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));z-index:5;opacity:.35}
 body.shoot .tb > button:not(#bShoot):not(#bLink){display:none}
@@ -137,6 +142,8 @@ body.shoot .ntb{display:none}
   .gl2{display:none}
   .notes{min-height:140px}
   .c.lastodd{grid-column:span 2}
+  .r.notesrow .c{grid-column:span 2}
+  .tb{flex-wrap:wrap}.tb .pg{width:100%}
 }
 </style>
 </head>
@@ -144,6 +151,7 @@ body.shoot .ntb{display:none}
 
 <div class="wrap">
   <div class="tb">
+    <div class="pg" role="tablist" aria-label="슬레이트 페이지"><button id="pgCam" type="button" role="tab">CAMERA</button><button id="pgLight" type="button" role="tab">LIGHT</button></div>
     <button id="bReset" type="button">CLEAR</button>
     <button id="bBright" type="button">WHITE</button>
     <button id="bShoot" type="button">SHOOT</button>
@@ -196,6 +204,28 @@ const ROWS=[
  ['Light','sm',[['exp','Key ±',1,1,['+3','+2 ⅔','+2 ⅓','+2','+1 ⅔','+1 ⅓','+1','+⅔','+⅓','±0','−⅓','−⅔','−1','−1 ⅓','−1 ⅔','−2','−2 ⅓','−2 ⅔','−3']],['key','Key',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['fill','Fill',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']],['back','Back',1,1,['T1','T1 ⅓','T1 ⅔','T1.4','T1.4 ⅓','T1.4 ⅔','T2','T2 ⅓','T2 ⅔','T2.8','T2.8 ⅓','T2.8 ⅔','T4','T4 ⅓','T4 ⅔','T5.6','T5.6 ⅓','T5.6 ⅔','T8','T8 ⅓','T8 ⅔','T11','T11 ⅓','T11 ⅔','T16','T16 ⅓','T16 ⅔','T22']]]],
  ['Move','sm',[['sup','Support',1,0,['Tripod','Gimbal','Car Mount','Slider','Dolly']],['rig','Handheld Rig',1,0,['Shoulder Pad','Shoulder Rig','Easyrig','Saddlebag']],['stab','Stab',1,0,['OFF','Standard']]]],
 ];
+// ── 2페이지: 조명 테스트 (김형민 조명 테스트표 기준). Setup ▲▼로 표의 줄을 차례로 넘기면 상황·라이트·디퓨전이 채워짐
+const LSET=[];
+[['D','Window · Day','Direct','400x',['4×4 Grid ½','4×4 Grid ¼','4×4 Soft Vinyl','8×8 Grid']],
+ ['D','Window · Day','Soft','F800R',['4×4 Grid ½','4×4 Grid ¼','4×4 Soft Vinyl','8×8 Grid']],
+ ['N','Window · Night','Soft','Amaran 21c',['4×4 Grid ½','4×4 Grid ¼','4×4 Soft Vinyl']],
+ ['N','Window · Night','Soft','F200R',['4×4 Grid ½','4×4 Grid ¼','4×4 Soft Vinyl']],
+ ['H','Hard Light','Hard','1200x',['No Diffusion','4×4 ½ Diffuser','8×8 Grid','8×8 Ultrabounce + 8×8 Diff']],
+ ['H','Hard Light','Hard','F800R',['4×4 Grid ½','8×8 Grid']]].forEach(([g,lt,ty,fx,ds])=>ds.forEach(df=>{
+   const n=LSET.filter(x=>x.g===g).length+1;LSET.push({g,no:g+n,lt,ltype:ty,fix:fx,diff:df})}));
+const LSUB={'Window · Day':'Sun','Window · Night':'Moon','Hard Light':'Hard'};
+const DIST=['0.5 m','1 m','1.5 m','2 m','2.5 m','3 m','3.5 m','4 m','4.5 m','5 m','6 m','7 m','8 m','10 m'];
+const PCT=Array.from({length:20},(_,i)=>(i+1)*5+'%');
+const LROWS=[
+ ROWS[0],
+ [null,'top',[['lt','Light Test',3,0,['Window · Day','Window · Night','Hard Light']],['lno','Setup',1,1,LSET.map(x=>x.no)]]],
+ ['Light','grow',[['ltype','Type',1,0,['Direct','Soft','Hard']],['fix','Fixture',1.2,0,['400x','1200x','F800R','F200R','Amaran 21c']],['diff','Diffusion',2.2,0,[...new Set(LSET.map(x=>x.diff))]]]],
+ ['Measure','grow',[['dist','Distance',1.1,1,DIST],['out','Output',1,1,PCT],['lux','Lux',1,1,[]],['bounce','Bounce',1,0,['Yes','No']]]],
+ ['Camera','sm',[['ei','EI',1,1,ROWS[4][2][1][4]],['stop','T-Stop',1,1,ROWS[4][2][3][4]],['wb','WB',1,1,ROWS[2][2][3][4]]]],
+];
+function applySetup(no){const x=LSET.find(y=>y.no===no);if(!x)return;Object.assign(S,{lno:x.no,lt:x.lt,ltype:x.ltype,fix:x.fix,diff:x.diff,stop:S.stop||'T2.8'});
+  ['dist','out','lux'].forEach(k=>delete S[k]);S.bounce=x.ltype==='Direct'?'':'-'}
+const pageRows=()=>S.page==='light'?LROWS:ROWS;
 const KEY='sawyer-slate-v5';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
 if(!S)S={cam:'FX5',fps:'23.98'};
@@ -220,8 +250,10 @@ function offset(t){
 }
 // EI·ANGLE·ND·T-STOP·LIGHT는 칸 오른쪽 ▲▼로 한 단계씩
 const MONTHS=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')),DAYS=Array.from({length:31},(_,i)=>String(i+1).padStart(2,'0'));
-const STEP=new Set(['ei','shut','nd','stop','exp','key','fill','back']);const STEP_DEF={ei:'800',shut:'180°',nd:'—',stop:'T2.8'};
+const STEP=new Set(['ei','shut','nd','stop','exp','key','fill','back','lno','dist','out']);const STEP_DEF={ei:'800',shut:'180°',nd:'—',stop:'T2.8'};
 function step(id,opts,d){
+  if(id==='lno'){let i=opts.indexOf(S.lno);i=i<0?0:Math.max(0,Math.min(opts.length-1,i+d));applySetup(opts[i]);save();render();return}
+  if((id==='dist'||id==='out')&&opts.indexOf(S[id])<0){S[id]=id==='dist'?'2 m':'50%';save();render();return}
   if(id==='exp')d=-d; // KEY ± 목록은 + → − 순서라 ▲가 앞쪽
   let i=opts.indexOf(S[id]);
   if(i<0){
@@ -253,13 +285,14 @@ const TEST_HL={
  'Step Printing':['shut'],
  'Actor Camera Test':[],
 };
-function hlList(){return S.hl||TEST_HL[S.test]||[]}
+function hlList(){return S.page==='light'?(S.lhl||['diff','out','lux']):(S.hl||TEST_HL[S.test]||[])}
 function isHl(id){return hlList().includes(id)}
 const fmt=t=>String(t).replace(/\s*([⅓⅔])/,'<span class="fr">$1</span>');
 const board=document.getElementById('board');
 function render(){
   board.innerHTML='';
-  ROWS.forEach(([grp,grow,cells])=>{
+  document.getElementById('pgCam').classList.toggle('on',S.page!=='light');document.getElementById('pgLight').classList.toggle('on',S.page==='light');
+  pageRows().forEach(([grp,grow,cells])=>{
     const r=document.createElement('div');r.className='r '+(grow||'');
     r.style.gridTemplateColumns=(grp?'max(104px,calc(var(--u)*10)) ':'')+cells.map(c=>`minmax(0,${c[2]}fr)`).join(' ');
     if(grp){const g=document.createElement('div');g.className='gl2';g.textContent=grp;r.appendChild(g)}
@@ -268,6 +301,8 @@ function render(){
       let v=S[id]||'';
       el.className=`c ${id}${st?' static':''}${isHl(id)?' hl':''}`;
       if(id==='exp')v=(S.exp&&S.exp!=='-')?S.exp:offset(S.key);
+      if(id==='lt'&&v&&LSUB[v])v=v+'  ·  '+LSUB[v];
+      if(id==='lux'&&v&&v!=='-'&&!/lx/.test(v))v=v+' lx';
       el.innerHTML=(id==='fill'||id==='back')&&S[id]&&offset(S[id])?`<span class="k">${k}<span class="off">${offset(S[id])}</span></span><span class="v${num?' num':''}">${fmt(v)}</span>`:id==='prodco'?`<span class="k">${k}</span><span class="icf" role="img" aria-label="Instant Classic Film"></span>`:id==='date'?`<span class="k">${k}</span><span class="v num dt">${S.yy?S.yy+'.':YEAR}<button type="button" class="dp" data-f="mm" tabindex="-1">${S.mm&&S.mm!=='-'?S.mm:''}</button><b>.</b><button type="button" class="dp" data-f="dd" tabindex="-1">${S.dd&&S.dd!=='-'?S.dd:''}</button></span>`:`<span class="k">${k}</span><span class="v${num?' num':''}${v?'':' empty'}">${v?fmt(v):'&nbsp;'}</span>`;
       if(!st)el.onclick=()=>open(id,k,opts);
       if(id==='date'){
@@ -298,13 +333,13 @@ function render(){
 }
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),shC=document.getElementById('shC'),shI=document.getElementById('shI');
 let cur=null;
-const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps']);
+const DIAL=new Set(['ei','shut','stop','key','fill','back','exp','nd','wb','fps','dist','out']);
 const dw=document.getElementById('dw'),dial=document.getElementById('dial'),ro=document.getElementById('ro');
 let dOpts=[],dIdx=0,dRaf=0;
 function open(id,k,opts){
   if(opts&&!Array.isArray(opts))opts=opts[S.cam]||[...new Set(Object.values(opts).flat())];
   cur=id;document.getElementById('shT').textContent=k.toUpperCase();shC.innerHTML='';
-  const hb=document.getElementById('shHl');hb.hidden=id==='test';hb.classList.toggle('on',isHl(id));
+  const hb=document.getElementById('shHl');hb.hidden=id==='test'||id==='lt'||id==='lno';hb.classList.toggle('on',isHl(id));
   const isDial=DIAL.has(id);dw.hidden=!isDial;shC.hidden=isDial;
   document.getElementById('dClr').textContent=id==='exp'?'AUTO':'CLEAR';
   if(isDial)buildDial(opts,S[id]);
@@ -312,7 +347,7 @@ function open(id,k,opts){
     const c=document.createElement('button');c.type='button';c.className='chip'+(o==='Clear'?' ghost':'')+(o===S[id]?' on':'');c.textContent=o;
     c.onclick=()=>set(o==='Clear'?'-':o);shC.appendChild(c);
   });
-  shI.value='';sheet.hidden=false;scrim.hidden=false;
+  shI.value='';shI.inputMode=id==='lux'?'decimal':'text';shI.placeholder=id==='lux'?'Lux':'Custom';sheet.hidden=false;scrim.hidden=false;
   if(isDial)requestAnimationFrame(()=>{jump(dIdx,false);dialUpdate()});
 }
 // 다이얼: 가로로 돌려서 가운데 눈금에 맞춘 값을 고름
@@ -360,13 +395,15 @@ dial.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault
 dial.style.cursor='grab';
 document.getElementById('dSet').onclick=()=>{if(dUser)set(dOpts[dIdx]);else close()};
 document.getElementById('dClr').onclick=()=>set(cur==='exp'?'':'-');
-function set(v){S[cur]=v;if(cur==='cam')['res','codec','gamma'].forEach(f=>{const L=BYCAM[f][v];if(L&&S[f]&&S[f]!=='-'&&!L.includes(S[f]))S[f]=''});if(cur==='test'){S.hl=null;Object.assign(S,TEST_PRESET[v]||{})}save();close();render()}
+function set(v){S[cur]=v;if(cur==='cam')['res','codec','gamma'].forEach(f=>{const L=BYCAM[f][v];if(L&&S[f]&&S[f]!=='-'&&!L.includes(S[f]))S[f]=''});if(cur==='test'){S.hl=null;Object.assign(S,TEST_PRESET[v]||{})}if(cur==='lno')applySetup(v);if(cur==='lt'){const x=LSET.find(y=>y.lt===v);if(x)applySetup(x.no)}save();close();render()}
 function close(){sheet.hidden=true;scrim.hidden=true;cur=null}
 scrim.onclick=close;
-document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
+document.getElementById('shHl').onclick=()=>{if(!cur)return;const L=[...hlList()];const i=L.indexOf(cur);if(i<0)L.push(cur);else L.splice(i,1);if(S.page==='light')S.lhl=L;else S.hl=L;save();document.getElementById('shHl').classList.toggle('on',i<0);render()};
 document.getElementById('shOk').onclick=()=>{if(shI.value.trim())set(shI.value.trim())};
 shI.addEventListener('keydown',e=>{if(e.key==='Enter'&&shI.value.trim())set(shI.value.trim())});
-document.getElementById('bReset').onclick=()=>{S={cam:S.cam,fps:S.fps,test:S.test,prod:S.prod||'소여의 모험',yy:S.yy,mm:S.mm,dd:S.dd};save();render()};
+document.getElementById('bReset').onclick=()=>{if(S.page==='light'){['dist','out','lux'].forEach(k=>delete S[k]);if(S.bounce!=='-')S.bounce='';save();render();return}S={cam:S.cam,fps:S.fps,test:S.test,prod:S.prod||'소여의 모험',yy:S.yy,mm:S.mm,dd:S.dd,page:S.page,lno:S.lno,lt:S.lt,ltype:S.ltype,fix:S.fix,diff:S.diff,bounce:S.bounce};save();render()};
+document.getElementById('pgCam').onclick=()=>{S.page='cam';save();render()};
+document.getElementById('pgLight').onclick=()=>{S.page='light';if(!S.lno)applySetup('D1');save();render()};
 document.getElementById('bBright').onclick=e=>{const on=document.documentElement.classList.toggle('bright');e.target.textContent=on?'BLACK':'WHITE';redraw()};
 document.getElementById('bShoot').onclick=async e=>{
   const on=document.body.classList.toggle('shoot');e.target.textContent=on?'EDIT':'SHOOT';
