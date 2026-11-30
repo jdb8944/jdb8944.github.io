@@ -33,7 +33,12 @@ button{font:inherit;color:inherit}
 .tb{display:flex;justify-content:flex-end;gap:6px}
 .tb button{font-size:12px;font-weight:500;color:var(--label);background:transparent;border:1px solid var(--faint);border-radius:3px;padding:5px 10px;cursor:pointer;letter-spacing:.02em}
 body.shoot .tb{position:fixed;right:max(6px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));z-index:5;opacity:.35}
-body.shoot .tb > button:not(#bShoot){display:none}
+body.shoot .tb > button:not(#bShoot):not(#bLink){display:none}
+#bLink .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:1px;background:var(--faint)}
+#bLink.on{color:var(--ink);border-color:var(--label)}
+#bLink.on .dot{background:#35c46a}
+#bLink.wait .dot{background:#e3a33a}
+#bLink.err .dot{background:#e5533d}
 
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;background:var(--rule);border:3px solid var(--rule)}
 .r{display:grid;gap:2px;min-height:auto}
@@ -117,20 +122,32 @@ body.shoot .ntb{display:none}
 .row input{flex:1;min-width:0;font:700 18px var(--f-kr);background:var(--board);color:var(--ink);border:1px solid var(--faint);border-radius:3px;padding:10px 12px}
 .row button{font-weight:700;font-size:15px;background:var(--ink);color:var(--board);border:0;border-radius:3px;padding:0 16px;cursor:pointer}
 
+.lk{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.qr{background:#fff;padding:10px;border-radius:4px;line-height:0;flex:0 0 auto}
+.qr svg{width:190px;height:190px;display:block}
+.lki{flex:1;min-width:220px;display:flex;flex-direction:column;gap:12px}
+.lkcode{font-family:var(--f-num);font-weight:600;font-size:clamp(44px,7vw,72px);letter-spacing:.12em;line-height:1}
+.lkhelp{margin:0;color:var(--label);font-size:14px;line-height:1.45}
+.lkst{font-family:var(--f-num);font-size:12px;letter-spacing:.12em;color:var(--label)}
+.lkst.on{color:#35c46a}.lkst.err{color:#e5533d}
+#lkIn{text-transform:uppercase;letter-spacing:.2em;font-family:var(--f-num)}
 @media (max-width:760px){
   .wrap{height:auto;min-height:100%}
   .r{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .gl2{display:none}
   .notes{min-height:140px}
+  .c.lastodd{grid-column:span 2}
 }
 </style>
 </head>
 <body>
+
 <div class="wrap">
   <div class="tb">
     <button id="bReset" type="button">CLEAR</button>
     <button id="bBright" type="button">WHITE</button>
     <button id="bShoot" type="button">SHOOT</button>
+    <button id="bLink" type="button">LINK<span class="dot"></span></button>
   </div>
   <div class="board" id="board"></div>
 </div>
@@ -145,6 +162,19 @@ body.shoot .ntb{display:none}
   </div>
   <div class="chips" id="shC"></div>
   <div class="row"><input id="shI" type="text" placeholder="Custom" autocomplete="off"><button id="shOk" type="button">SET</button></div>
+</div>
+
+<div class="sheet" id="lsh" hidden>
+  <div class="shh"><h3>LINK</h3><span class="lkst" id="lkSt"></span></div>
+  <div class="lk">
+    <div class="qr" id="lkQr" aria-label="연결 QR"></div>
+    <div class="lki">
+      <div class="lkcode" id="lkCode">—</div>
+      <p class="lkhelp">Scan the QR with the other device's camera, or type this code there. Changes on any linked device show up on all of them.</p>
+      <div class="row"><input id="lkIn" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="lkJoin" type="button">JOIN</button></div>
+      <div class="drow"><button id="lkOff" type="button" class="ghostb">UNLINK</button><button id="lkNew" type="button">NEW CODE</button></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -170,7 +200,7 @@ const KEY='sawyer-slate-v5';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
 if(!S)S={cam:'FX5',fps:'23.98'};
 if(!S.prod)S.prod='소여의 모험';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=(remote)=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!remote&&window.linkPub)linkPub()};
 
 // T값 → 스톱 수 (T1=0, T1.4=1, T2=2 …), ⅓·⅔ 표기와 소수(T2.2 등) 모두 읽음
 function tStops(t){
@@ -257,6 +287,7 @@ function render(){
       }
       r.appendChild(el);
     });
+    if(cells.length%2)r.lastChild.classList.add('lastodd');
     board.appendChild(r);
   });
   requestAnimationFrame(fitAll);
@@ -397,7 +428,63 @@ function redraw(){
   strokes.forEach(s=>{x.lineWidth=s.w;x.beginPath();s.p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()});
 }
 render();
+
+// ── LINK: 폰·다른 기기에서 바꾸면 아이패드에 바로 반영 (공개 MQTT 브로커로 방 코드끼리 상태 공유)
+(function(){
+  const LK='sawyer-slate-link',TOPIC='icf-slate-7f3a/v1/',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+  try{const o=localStorage.getItem('slate-broker');if(o)BROKERS=[o]}catch(e){}
+  const me=Math.random().toString(36).slice(2,10);
+  let L={};try{L=JSON.parse(localStorage.getItem(LK))||{}}catch(e){}
+  const keep=()=>{try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
+  let cl=null,bi=0,ever=false,gotNewer=false,pubT=0,state='off';
+  const bL=document.getElementById('bLink'),lsh=document.getElementById('lsh'),st=document.getElementById('lkSt');
+  function setState(s,msg){state=s;bL.classList.toggle('on',s==='on');bL.classList.toggle('wait',s==='wait');bL.classList.toggle('err',s==='err');
+    st.className='lkst'+(s==='on'?' on':s==='err'?' err':'');st.textContent=msg||'';}
+  const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+  async function lib(name,local,cdn){if(window[name])return;try{await load(local)}catch(e){await load(cdn)}}
+  const newCode=()=>Array.from({length:4},()=>AB[Math.floor(Math.random()*AB.length)]).join('');
+  function url(){return location.origin+location.pathname+'#'+L.room}
+  async function drawQr(){
+    document.getElementById('lkCode').textContent=L.room||'—';const q=document.getElementById('lkQr');q.innerHTML='';q.hidden=!L.room;if(!L.room)return;
+    try{await lib('qrcode','lib/qrcode.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const g=qrcode(0,'M');g.addData(url());g.make();q.innerHTML=g.createSvgTag({cellSize:5,margin:0,scalable:true})}catch(e){q.hidden=true}
+  }
+  function stop(){if(cl){try{cl.end(true)}catch(e){}cl=null}ever=false}
+  // fresh=true: 이 기기 값을 버리고 방의 값을 받음 (코드 입력·QR로 들어올 때)
+  async function start(code,fresh){
+    stop();L.room=code;if(fresh)L.t=0;keep();drawQr();setState('wait','CONNECTING');
+    try{await lib('mqtt','lib/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js')}catch(e){setState('err','OFFLINE');return}
+    gotNewer=false;
+    const c=mqtt.connect(BROKERS[bi%BROKERS.length],{clientId:'slate-'+me+'-'+bi,reconnectPeriod:2000,connectTimeout:7000,clean:true,keepalive:20});cl=c;
+    c.on('connect',()=>{if(c!==cl)return;ever=true;setState('on','LINKED · '+L.room);
+      c.subscribe(TOPIC+L.room,{qos:1},()=>{setTimeout(()=>{if(c===cl&&!gotNewer&&L.t)pubNow()},1200)})});
+    c.on('message',(t,buf)=>{if(c!==cl)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+      if(!m||m.from===me||!m.s)return;if((m.t||0)<=(L.t||0)){return}
+      gotNewer=true;L.t=m.t;keep();S=m.s;save(true);
+      // 이 기기에서 메모를 치는 중이면 그 글은 그대로 둠
+      const tx=document.getElementById('ntx'),typing=tx&&document.activeElement===tx;if(typing)S.note=tx.value;
+      render();if(typing)document.getElementById('ntx').focus();
+    });
+    c.on('reconnect',()=>{if(c!==cl)return;setState('wait','RECONNECTING');if(!ever&&BROKERS.length>1){bi++;start(L.room,false)}});
+    c.on('offline',()=>{if(c===cl)setState('wait','RECONNECTING')});
+    c.on('error',()=>{if(c===cl&&!ever)setState('err','CAN\'T REACH SERVER')});
+  }
+  function pubNow(){if(!cl||!cl.connected||!L.room)return;cl.publish(TOPIC+L.room,JSON.stringify({from:me,t:L.t,s:S}),{qos:1,retain:true})}
+  window.linkPub=()=>{if(!L.room)return;L.t=Date.now();keep();clearTimeout(pubT);pubT=setTimeout(pubNow,60)};
+  bL.onclick=()=>{if(!L.room){L.t=Date.now();start(newCode(),false)}drawQr();lsh.hidden=false;scrim.hidden=false};
+  scrim.addEventListener('click',()=>{lsh.hidden=true});
+  document.getElementById('lkNew').onclick=()=>{const c=newCode();L.t=Date.now();start(c,false)};
+  document.getElementById('lkOff').onclick=()=>{stop();L={};keep();setState('off','');drawQr();lsh.hidden=true;scrim.hidden=true};
+  const inp=document.getElementById('lkIn');
+  const join=()=>{const v=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length!==4)return;inp.value='';inp.blur();start(v,true)};
+  document.getElementById('lkJoin').onclick=join;inp.addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cl&&!cl.connected){try{cl.reconnect()}catch(e){}}});
+  const h=(location.hash||'').slice(1).toUpperCase();
+  if(/^[A-Z0-9]{4}$/.test(h)){history.replaceState(null,'',location.pathname+location.search);start(h,true)}
+  else if(L.room)start(L.room,false);
+})();
 </script>
+
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})});
   // 새 버전이 설치되면 한 번 자동 새로고침
