@@ -216,12 +216,14 @@ const LSET=[];
 const LSUB={'Window · Day':'Sun','Window · Night':'Moon','Hard Light':'Hard'};
 const DIST=['0.5 m','1 m','1.5 m','2 m','2.5 m','3 m','3.5 m','4 m','4.5 m','5 m','6 m','7 m','8 m','10 m'];
 const PCT=Array.from({length:20},(_,i)=>(i+1)*5+'%');
+const cellOf=id=>ROWS.flatMap(r=>r[2]).find(c=>c[0]===id);
 const LROWS=[
  ROWS[0],
  [null,'top',[['lt','Light Test',3,0,['Window · Day','Window · Night','Hard Light']],['lno','Setup',1,1,LSET.map(x=>x.no)]]],
  ['Light','grow',[['ltype','Type',1,0,['Direct','Soft','Hard']],['fix','Fixture',1.2,0,['400x','1200x','F800R','F200R','Amaran 21c']],['diff','Diffusion',2.2,0,[...new Set(LSET.map(x=>x.diff))]]]],
- ['Measure','grow',[['dist','Distance',1.1,1,DIST],['out','Output',1,1,PCT],['lux','Lux',1,1,[]],['bounce','Bounce',1,0,['Yes','No']]]],
- ['Camera','sm',[['ei','EI',1,1,ROWS[4][2][1][4]],['stop','T-Stop',1,1,ROWS[4][2][3][4]],['wb','WB',1,1,ROWS[2][2][3][4]]]],
+ ['Setup','sm',[['dist','Distance',1,1,DIST],['out','Dimming',1,1,PCT],['bounce','Bounce',1,0,['Yes','No']]]],
+ ['Meter','grow',[cellOf('exp'),cellOf('key'),['lux','Lux',1,1,[]]]],
+ ['Exposure','sm',[cellOf('ei'),cellOf('shut'),cellOf('stop'),cellOf('nd'),cellOf('wb')]],
 ];
 function applySetup(no){const x=LSET.find(y=>y.no===no);if(!x)return;Object.assign(S,{lno:x.no,lt:x.lt,ltype:x.ltype,fix:x.fix,diff:x.diff,stop:S.stop||'T2.8'});
   ['dist','out','lux'].forEach(k=>delete S[k]);S.bounce=x.ltype==='Direct'?'':'-'}
@@ -285,7 +287,7 @@ const TEST_HL={
  'Step Printing':['shut'],
  'Actor Camera Test':[],
 };
-function hlList(){return S.page==='light'?(S.lhl||['diff','out','lux']):(S.hl||TEST_HL[S.test]||[])}
+function hlList(){return S.page==='light'?(S.lhl||['diff','out','key','exp']):(S.hl||TEST_HL[S.test]||[])}
 function isHl(id){return hlList().includes(id)}
 const fmt=t=>String(t).replace(/\s*([⅓⅔])/,'<span class="fr">$1</span>');
 const board=document.getElementById('board');
