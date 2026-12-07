@@ -8012,9 +8012,9 @@ init();
     var O=opts(); var sn=String(SN||'').toUpperCase(); if(!O.some(function(o){return o.v===sn;})){ var d=sn.replace(/\D+$/,''); var ld=function(x){return (String(x).match(/^\d+/)||[''])[0];}; var mm=O.filter(function(o){return ld(o.v)===ld(d)&&ld(d);})[0]; sn=O.some(function(o){return o.v===d;})?d:(mm?mm.v:(O[0]?O[0].v:'')); }
     var key=sn.replace(/\D+$/,'')||sn; var sc=C.scenes[C.scenes[sn]?sn:key]; var gs=sc?sc.groups:[]; var only=gs.filter(function(g){return String(g.sub||key).toUpperCase()===sn;}); if(only.length&&!C.scenes[sn]) gs=only;
     var body=gs.map(function(g){ var pre=String(g.sub||key); return (gs.length>1?'<div class="g">S#'+esc(pre)+'</div>':'')+g.cuts.map(function(x,i){ var o=typeof x==='string'?{no:'',f:[x],shot:''}:x;
-        if(/(\d+)\s*컷(?:과|와|이랑|하고)?\s*동일/.test(o.shot||'')) return ''; var no=o.no||String(i+1); var fs=o.f||[];
+        var smm=/(\d+)\s*컷(?:과|와|이랑|하고)?\s*동일/.exec(o.shot||''); var no=o.no||String(i+1); var fs=o.f||[];
         var dk=pre+'|'+no; var det='<div class="d"'+(OPEN[dk]?'':' hidden')+'><b>'+esc(o.shot||'')+'</b>'+(o.items||[]).map(function(x){ return x.k==='d'?'<div><b>'+esc(x.who||'')+'</b>'+esc(x.t||'')+'</div>':'<div>'+esc(x.t||'')+'</div>'; }).join('')+'</div>';
-        return '<div class="c" data-ck="'+esc(dk)+'" title="눌러서 자세히 보기"><div class="n">'+esc(no)+'</div>'+fs.map(function(f){ var u=IMG['프로젝트/'+C.dir+'/'+f]; return u?'<img src="'+u+'" alt="">':'<div class="e" style="padding:8px 0">그림 불러오는 중…</div>'; }).join('')+det+'</div>'; }).join(''); }).join('');
+        return '<div class="c" data-ck="'+esc(dk)+'" title="눌러서 자세히 보기"><div class="n">'+esc(no)+(smm?' <span style="opacity:.6;font-weight:400">= '+esc(smm[1])+'컷</span>':'')+'</div>'+fs.map(function(f){ var u=IMG['프로젝트/'+C.dir+'/'+f]; return u?'<img src="'+u+'" alt="">':'<div class="e" style="padding:8px 0">그림 불러오는 중…</div>'; }).join('')+det+'</div>'; }).join(''); }).join('');
     var top=panel.scrollTop, same=panel.dataset.sn===sn;
     panel.innerHTML='<div class="h"><select>'+O.map(function(o){return '<option value="'+esc(o.v)+'"'+(o.v===sn?' selected':'')+'>'+esc(o.t)+'</option>';}).join('')+'</select><button class="x">닫기</button></div>'+(body||'<div class="e">이 씬은 콘티 컷이 없어요</div>');
     panel.dataset.sn=sn; panel.scrollTop=(keep||same)?top:0;
