@@ -7997,7 +7997,7 @@ init();
     window.__M=function(m){ for(var k in m) IMG[k]=m[k]; draw(true); };
     var s=document.createElement('script'); s.src='conti/conti.js';
     s.onload=function(){ var L=(window.CONTIS||{})['소여의 모험']||[]; C=L[L.length-1]||null; LOADED=true; LOADING=false; draw(true);
-      ['k00','k01','k02','k03'].forEach(function(n){ var t=document.createElement('script'); t.src='conti/'+n+'.js'; document.head.appendChild(t); }); };
+      ['k00','k01','k02','k03','k04'].forEach(function(n){ var t=document.createElement('script'); t.src='conti/'+n+'.js'; document.head.appendChild(t); }); };
     s.onerror=function(){ LOADING=false; panel.innerHTML='<div class="e">콘티를 불러오지 못했어요</div>'; };
     document.head.appendChild(s); }
   function opts(){ var out=[],seen={}; Object.keys(C.scenes).sort(function(a,b){return parseInt(a)-parseInt(b)||a.localeCompare(b)}).forEach(function(k){
