@@ -7976,7 +7976,7 @@ init();
 /* 웹(조명감독) 라이팅플랜: 옆에 콘티 보기 — conti/ 폴더의 콘티를 그림 위주로 */
 (function(){
   if(new URLSearchParams(location.search).get('embed')==='1' || !window.LP_SHARE_PLAN) return;
-  var ON=false, LOADED=false, LOADING=false, IMG={}, C=null, SN='', last='';
+  var ON=false, LOADED=false, LOADING=false, IMG={}, C=null, SN='', last=''; var OPEN={};
   try{ ON=localStorage.getItem('lpContiWeb')==='1'; }catch(e){}
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); };
   var st=document.createElement('style');
@@ -7986,6 +7986,7 @@ init();
    '#lpCW .x{font:inherit;font-size:12px;border:1px solid var(--border,#444);background:transparent;color:inherit;border-radius:6px;padding:4px 9px;cursor:pointer}'+
    '#lpCW .g{font-size:11px;opacity:.55;margin:10px 0 6px}#lpCW .c{position:relative;margin-bottom:8px}#lpCW .c img{width:100%;height:auto;display:block;border-radius:3px;background:#fff}#lpCW .c img+img{margin-top:3px}'+
    '#lpCW .n{position:absolute;left:5px;top:5px;font-size:11px;font-weight:700;background:rgba(20,20,20,.78);color:#eee;border-radius:4px;padding:1px 6px}#lpCW .e{opacity:.6;font-size:13px;padding:20px 0}'+
+   '#lpCW [data-ck]{cursor:pointer}#lpCW .d{font-size:12.5px;line-height:1.55;padding:7px 2px 6px}#lpCW .d>b{display:block;margin-bottom:4px}#lpCW .d div{margin-top:2px}#lpCW .d div b{margin-right:6px;opacity:.65}'+
    '#btnContiWeb.on{background:var(--accent,#d9b36c);color:#111;border-color:transparent}';
   document.head.appendChild(st);
   var panel=document.createElement('aside'); panel.id='lpCW'; panel.hidden=true; document.body.appendChild(panel);
@@ -8012,11 +8013,12 @@ init();
     var key=sn.replace(/\D+$/,'')||sn; var sc=C.scenes[C.scenes[sn]?sn:key]; var gs=sc?sc.groups:[]; var only=gs.filter(function(g){return String(g.sub||key).toUpperCase()===sn;}); if(only.length&&!C.scenes[sn]) gs=only;
     var body=gs.map(function(g){ var pre=String(g.sub||key); return (gs.length>1?'<div class="g">S#'+esc(pre)+'</div>':'')+g.cuts.map(function(x,i){ var o=typeof x==='string'?{no:'',f:[x],shot:''}:x;
         if(/(\d+)\s*컷(?:과|와|이랑|하고)?\s*동일/.test(o.shot||'')) return ''; var no=o.no||String(i+1); var fs=o.f||[];
-        return '<div class="c" title="'+esc(o.shot||'')+'"><div class="n">'+esc(no)+'</div>'+fs.map(function(f){ var u=IMG['프로젝트/'+C.dir+'/'+f]; return u?'<img src="'+u+'" alt="">':'<div class="e" style="padding:8px 0">그림 불러오는 중…</div>'; }).join('')+'</div>'; }).join(''); }).join('');
+        var dk=pre+'|'+no; var det='<div class="d"'+(OPEN[dk]?'':' hidden')+'><b>'+esc(o.shot||'')+'</b>'+(o.items||[]).map(function(x){ return x.k==='d'?'<div><b>'+esc(x.who||'')+'</b>'+esc(x.t||'')+'</div>':'<div>'+esc(x.t||'')+'</div>'; }).join('')+'</div>';
+        return '<div class="c" data-ck="'+esc(dk)+'" title="눌러서 자세히 보기"><div class="n">'+esc(no)+'</div>'+fs.map(function(f){ var u=IMG['프로젝트/'+C.dir+'/'+f]; return u?'<img src="'+u+'" alt="">':'<div class="e" style="padding:8px 0">그림 불러오는 중…</div>'; }).join('')+det+'</div>'; }).join(''); }).join('');
     var top=panel.scrollTop, same=panel.dataset.sn===sn;
     panel.innerHTML='<div class="h"><select>'+O.map(function(o){return '<option value="'+esc(o.v)+'"'+(o.v===sn?' selected':'')+'>'+esc(o.t)+'</option>';}).join('')+'</select><button class="x">닫기</button></div>'+(body||'<div class="e">이 씬은 콘티 컷이 없어요</div>');
     panel.dataset.sn=sn; panel.scrollTop=(keep||same)?top:0;
-    panel.querySelector('select').onchange=function(e){ SN=e.target.value; last='__manual'; draw(); };
+    panel.querySelector('select').onchange=function(e){ SN=e.target.value; last='__manual'; draw(); }; [].forEach.call(panel.querySelectorAll('[data-ck]'),function(d){ d.onclick=function(){ var k=d.getAttribute('data-ck'), x=d.querySelector('.d'); if(!x) return; OPEN[k]=!OPEN[k]; x.hidden=!OPEN[k]; }; });
     panel.querySelector('.x').onclick=function(){ ON=false; var b=document.getElementById('btnContiWeb'); if(b) b.classList.remove('on'); try{ localStorage.setItem('lpContiWeb','0'); }catch(e){} draw(); }; }
   // 지금 연 씬의 번호를 따라가요
   setInterval(function(){ btn(); var inp=document.getElementById('lpSnIn'); var v=inp?String(inp.value||'').split(/[\s,·\/]+/)[0].replace(/^S?#?/i,''):''; var app=document.getElementById('app'); var vis=app&&app.style.display!=='none';
