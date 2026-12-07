@@ -478,6 +478,7 @@ html.lp2 ::-webkit-scrollbar{width:6px;height:6px;}
 html.lp2 ::-webkit-scrollbar-thumb{background:var(--active-bg);border-radius:3px;}
 html.lp2 .lpHideBtn{font-size:11.5px;padding:0 9px;color:var(--faint);}html.lp2 .lpHideBtn.active{color:var(--accent);background:var(--accent-light);box-shadow:none;}
 </style>
+<style id="lpTitleCss">#sceneTabsList .lpSnTag{display:none}#inspector .lpMotionColor{margin:10px 0 12px}#inspector .lpMotionColor>label{font-weight:700}</style>
 <style id="lpOkBarCss">#lpOkBar .lpfdtag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:6px;background:rgba(217,179,108,.18);color:#d9b36c;margin-right:4px}#lpOkBar .lpfdtag.gf{background:rgba(139,92,246,.2);color:#a78bfa}#lpOkBar{display:inline-flex;gap:5px;margin-left:12px;align-items:center}#lpOkBar .okb{font:inherit;font-size:12px;font-weight:700;line-height:1.5;padding:2px 10px;border-radius:999px;border:1px dashed var(--muted,#777);background:transparent;color:var(--muted,#888);cursor:pointer}#lpOkBar .okb.on{border:1px solid #3f9a68;background:#3f9a68;color:#fff}#lpOkBar .okb[data-ok=gf]{border-color:rgba(139,92,246,.6)}#lpOkBar .okb[data-ok=gf].on{background:#8b5cf6;border-color:#8b5cf6;color:#fff}</style>
 <style id="lpDone">#sceneGrid .card .okb{font:inherit;font-size:11px;font-weight:700;line-height:1.5;padding:1px 8px;border-radius:999px;border:1px dashed var(--muted,#777);background:transparent;color:var(--muted,#888);cursor:pointer;margin-left:2px}#sceneGrid .card .okb.on{border:1px solid #3f9a68;background:#3f9a68;color:#fff}#sceneGrid .card.lpdone{box-shadow:inset 0 0 0 2px #3f9a68}#sceneGrid .card.lphalf{box-shadow:inset 0 0 0 1px rgba(63,154,104,.6)}#sceneGrid .card .okw{display:inline-flex;gap:4px}#sceneGrid .card .okb[data-ok=gf].on{background:#8b5cf6;border-color:#8b5cf6}#sceneGrid .card .okb[data-ok=gf]{border-color:rgba(139,92,246,.6)}#sceneGrid .card[data-id]{display:flex;flex-direction:column}#sceneGrid .card[data-id] .lpSnChips,#sceneGrid .card[data-id] .lpSnNone{order:-1;margin:0 0 8px;padding-right:90px}#sceneGrid .card[data-id] .nm{order:0}#sceneGrid .card[data-id]>.okw{position:static;order:1;margin:8px 0 2px}#sceneGrid .card[data-id] .meta{order:2;margin-top:6px}#sceneGrid .card>.okw{position:absolute;left:12px;bottom:10px}#sceneGrid .card .lpSnNone{display:flex;gap:6px}</style>
 <style id="lpFolders">#sceneGrid .lpfh{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:18px 0 2px;padding-bottom:6px;border-bottom:1px solid var(--border,#333)}#sceneGrid .lpfh:first-child{margin-top:0}#sceneGrid .lpfh small{font-weight:400;opacity:.6}#sceneGrid .card .mvf{position:absolute;bottom:8px;right:10px;background:none;border:1px solid var(--border,#3a3a3a);border-radius:6px;padding:2px 7px;color:inherit;opacity:.55;cursor:pointer;font:inherit;font-size:11px}#sceneGrid .card .mvf:hover{opacity:1}</style>
@@ -4501,6 +4502,10 @@ var LP_CAM_A=1; try{ var __ca=parseFloat(localStorage.getItem('lpCamAlpha')); if
   var upd=function(){ r.value=Math.round(LP_CAM_A*100); if(t) t.textContent=Math.round(LP_CAM_A*100)+'%'; }; upd();
   r.addEventListener('input',function(){ LP_CAM_A=r.value/100; upd(); try{ localStorage.setItem('lpCamAlpha',String(LP_CAM_A)); }catch(e){} try{ render(); }catch(e){} });
   ['keydown','keyup'].forEach(function(ev){ r.addEventListener(ev,function(e){ e.stopPropagation(); }); }); })();
+/* 씬 제목: 번호가 없으면 'S#번호 '를 앞에 붙여서 보여줘요 (저장된 이름은 그대로) */
+window.lpTitle=function(s){ var n=String(s&&s.name||''); var sn=String(s&&s.sn||'').split(/[\s,·\/]+/)[0].replace(/^S?#?/i,''); if(!sn||/^\s*S#/i.test(n)) return n; return 'S#'+sn+' '+n; };
+/* 동선을 고르면 '동선 색'을 맨 위에 */
+(function(){ var _ri=renderInspector; renderInspector=function(){ var r=_ri.apply(this,arguments); try{ var mc=document.getElementById('fMotionColor'); if(mc){ var fd=mc.closest('.field'); var lab=fd&&fd.querySelector('label'); if(lab) lab.textContent='동선 색'; var ins=document.getElementById('inspector'); var first=ins&&ins.querySelector('.field'); if(fd&&first&&first!==fd&&first.parentNode){ fd.classList.add('lpMotionColor'); first.parentNode.insertBefore(fd, first.nextSibling); } } }catch(e){} return r; }; })();
 window.lpMyFolder=function(){ var n=''; try{ n=localStorage.getItem('lp_sync_name')||''; }catch(e){} return /조명/.test(n)?'조명감독':'촬감'; };
 /* OK 표시: 씬 안(위쪽 막대)에도 */
 window.lpToggleOk=function(sc,k){ var who=''; try{ who=localStorage.getItem('lp_sync_name')||''; }catch(_e){} if(!who) who='다빈';
@@ -4553,7 +4558,7 @@ function renderScenesScreen(){
       '<button class="mvf" data-act="mvf" title="원본은 두고 '+((s.folder||'촬감')==='촬감'?'조명감독':'촬감')+' 폴더에 사본을 만들어요">'+((s.folder||'촬감')==='촬감'?'조명감독':'촬감')+' 폴더로 복사</button>'+
       '<button class="dup" data-act="dup" title="'+((s.folder||'촬감')===window.lpMyFolder()?'씬 복제':'내 폴더('+window.lpMyFolder()+')로 복사')+'">'+uiIcon('copy')+'</button>'+
       '<button class="rn" data-act="rn" title="이름 수정">'+uiIcon('pencil')+'</button>'+
-      '<div class="nm">'+escapeHtml(s.name)+'</div>'+
+      '<div class="nm">'+escapeHtml(window.lpTitle(s))+'</div>'+
       '<div class="meta">장비/벽 '+s.objects.length+'개<br>'+d+'</div>'+
     '</div>';
   };
@@ -4692,7 +4697,7 @@ function renderSceneTabs(){
   var tabsEl = document.getElementById('sceneTabsList');
   if(!p){ tabsEl.innerHTML = ''; return; }
   var html = p.scenes.map(function(s){
-    return '<div class="scene-tab'+(s.id===currentSceneId?' active':'')+'" data-id="'+s.id+'" draggable="false" title="더블클릭: 이름 수정">'+uiIcon('clapper')+' '+escapeHtml(s.name)+'</div>';
+    return '<div class="scene-tab'+(s.id===currentSceneId?' active':'')+'" data-id="'+s.id+'" draggable="false" title="더블클릭: 이름 수정">'+uiIcon('clapper')+' '+escapeHtml(window.lpTitle(s))+'</div>';
   }).join('');
   html += '<div class="scene-tab new" id="sceneTabNew" title="새 씬 추가">＋</div>';
   tabsEl.innerHTML = html;
