@@ -8008,7 +8008,7 @@ init();
   function draw(keep){ var app=document.getElementById('app'); var show=ON&&app&&app.style.display!=='none'; panel.hidden=!show; if(!show) return;
     if(!LOADED){ load(); return; }
     if(!C){ panel.innerHTML='<div class="e">콘티가 없어요</div>'; return; }
-    var O=opts(); var sn=String(SN||'').toUpperCase(); if(!O.some(function(o){return o.v===sn;})){ var d=sn.replace(/\D+$/,''); sn=O.some(function(o){return o.v===d;})?d:(O[0]?O[0].v:''); }
+    var O=opts(); var sn=String(SN||'').toUpperCase(); if(!O.some(function(o){return o.v===sn;})){ var d=sn.replace(/\D+$/,''); var ld=function(x){return (String(x).match(/^\d+/)||[''])[0];}; var mm=O.filter(function(o){return ld(o.v)===ld(d)&&ld(d);})[0]; sn=O.some(function(o){return o.v===d;})?d:(mm?mm.v:(O[0]?O[0].v:'')); }
     var key=sn.replace(/\D+$/,'')||sn; var sc=C.scenes[C.scenes[sn]?sn:key]; var gs=sc?sc.groups:[]; var only=gs.filter(function(g){return String(g.sub||key).toUpperCase()===sn;}); if(only.length&&!C.scenes[sn]) gs=only;
     var body=gs.map(function(g){ var pre=String(g.sub||key); return (gs.length>1?'<div class="g">S#'+esc(pre)+'</div>':'')+g.cuts.map(function(x,i){ var o=typeof x==='string'?{no:'',f:[x],shot:''}:x;
         if(/(\d+)\s*컷(?:과|와|이랑|하고)?\s*동일/.test(o.shot||'')) return ''; var no=o.no||String(i+1); var fs=o.f||[];
