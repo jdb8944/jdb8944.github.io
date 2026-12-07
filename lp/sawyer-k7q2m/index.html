@@ -552,7 +552,7 @@ html.lp2 .lpHideBtn{font-size:11.5px;padding:0 9px;color:var(--faint);}html.lp2 
           <div class="colorPresetRow" id="motionOptColorPresets"></div>
           <div class="colorInputWrap"><input type="color" id="motionOptColor" value="#e0483f"><span class="colorConfirmBadge" id="motionOptColorCheck"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span></div>
         </div>
-        <div class="field"><label>굵기 (cm)</label><input type="number" step="0.5" min="0.5" id="motionOptWidth" value="4"></div>
+        <div class="field"><label>굵기 (cm)</label><input type="number" step="0.1" min="0.1" id="motionOptWidth" value="0.5"></div>
       </div>
       <div id="toolLayersSection">
         <div class="ptitle">레이어</div>
@@ -2232,7 +2232,7 @@ function nextLabel(type){
 var textToolDefaults = { font:'sans-serif', fontSizePt: 10, color:'#1f2430' };
 var penToolDefaults = { color:'#1f2430', widthM:0.03 };
 var wallToolDefaults = { color: TYPE_META.wall.color, widthM:0.1 };
-var motionToolDefaults = { color:'#e0483f', widthM:0.04 };
+var motionToolDefaults = { color:'#e0483f', widthM:0.005 };
 var FONT_OPTIONS = [
   {value:'sans-serif', label:'기본 (고딕)'},
   {value:"'Malgun Gothic','Apple SD Gothic Neo',sans-serif", label:'고딕 (굵게)'},
@@ -2802,9 +2802,9 @@ function drawMotionPathShape(c, pts, color, widthM, s){
   c.save();
   c.scale(s,s);
   c.strokeStyle = color;
-  c.lineWidth = Math.max(0.01, widthM);
+  c.lineWidth = Math.max(0.002, widthM);
   c.lineJoin = 'round'; c.lineCap = 'round';
-  c.setLineDash([widthM*3.5, widthM*2.5]);
+  c.setLineDash([Math.max(widthM,0.01)*3.5, Math.max(widthM,0.01)*2.5]);
   c.beginPath();
   pts.forEach(function(pt,i){ if(i===0) c.moveTo(pt.x,pt.y); else c.lineTo(pt.x,pt.y); });
   c.stroke();
@@ -3724,7 +3724,7 @@ function renderInspector(){
     extraFields =
       '<div class="row2">'+
         '<div class="field"><label>색상</label>'+colorPresetRowHtml('fMotionColor')+colorInputHtml('fMotionColor', o.color||'#e0483f')+'</div>'+
-        '<div class="field"><label>굵기 (cm)</label><input type="number" step="0.5" min="0.5" id="fMotionWidth" value="'+Math.round((o.widthM||0.04)*100*10)/10+'"></div>'+
+        '<div class="field"><label>굵기 (cm)</label><input type="number" step="0.1" min="0.1" id="fMotionWidth" value="'+Math.round((o.widthM||0.04)*100*10)/10+'"></div>'+
         '<div class="field"><label>동선 번호</label><input type="text" id="fMotionNum" placeholder="예: 1" value="'+String(o.num||'').replace(/"/g,'&quot;')+'"></div>'+
       '</div>';
   }
