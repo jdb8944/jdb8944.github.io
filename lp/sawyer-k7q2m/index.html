@@ -2278,7 +2278,7 @@ function addTextObject(text, wx, wy, opts){
     text:text, font:opts.font||textToolDefaults.font, fontSizePt:opts.fontSizePt||textToolDefaults.fontSizePt,
     color:opts.color||textToolDefaults.color, label: nextLabel('text')};
   state.objects.push(obj);
-  if(window.__lpHide && __lpHide.txt){ __lpHide.txt=false; try{ localStorage.setItem('lp2hide',JSON.stringify(__lpHide)); }catch(e){} var tc=document.getElementById('toggleLp_txt'); if(tc) tc.checked=true; }
+  if(window.__lpHide && __lpHide.utx){ __lpHide.utx=false; try{ localStorage.setItem('lp2hide',JSON.stringify(__lpHide)); }catch(e){} var tc=document.getElementById('toggleLp_utx'); if(tc) tc.checked=true; }
   selectOnly(obj.id);
   commitAction();
   afterChange();
@@ -4240,7 +4240,7 @@ var layerGroupCollapsed = {}; // 사용자가 세션 중 수동으로 펼치거�
 var hiddenLayerGroups = {}; // 레이어 패널에서 눈 아이콘으로 꺼둔 카테고리 (key -> true면 캔버스/내보내기에서 숨김)
 var hiddenObjectIds = {}; // 레이어 패널에서 개별 오브젝트 단위로 꺼둔 것 (id -> true면 캔버스/내보내기에서 숨김)
 function isObjHidden(o){
-  if(o&&o.type==='text'&&window.__lpHide){var _d=o.tag==='dim';if((_d&&__lpHide.dim)||(!_d&&__lpHide.txt))return true;}
+  if(o&&o.type==='text'&&window.__lpHide){var _d=o.tag==='dim';var _u=/^o\d+$/.test(String(o.id||''))&&!o.memo;if((_d&&__lpHide.dim)||(!_d&&!_u&&__lpHide.txt)||(!_d&&_u&&__lpHide.utx))return true;}
   return !!hiddenLayerGroups[layerGroupKey(o)] || !!hiddenObjectIds[o.id];
 }
 function layerGroupKey(o){
@@ -7979,7 +7979,7 @@ init();
 <script id="lp2hide">
 (function(){
   var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-  var H={dim:false,txt:false};try{var s=JSON.parse(LS.get('lp2hide','{}'));H.dim=!!s.dim;H.txt=!!s.txt}catch(e){}
+  var H={dim:false,txt:false,utx:false};try{var s=JSON.parse(LS.get('lp2hide','{}'));H.dim=!!s.dim;H.txt=!!s.txt;H.utx=!!s.utx}catch(e){}
   window.__lpHide=H;
   function row(afterId,key,label){
     var ref=document.getElementById(afterId);if(!ref)return;var r=ref.closest('.toggleRow');if(!r)return;
@@ -7990,7 +7990,8 @@ init();
     c.addEventListener('change',function(){H[key]=!c.checked;LS.set('lp2hide',JSON.stringify(H));try{window.dispatchEvent(new Event('resize'))}catch(e){}});
   }
   row('toggleShowDims','dim','치수 글자 표시');
-  row('toggleShowLabels','txt','글자(방 이름·메모) 표시');
+  row('toggleShowLabels','txt','방 이름·메모 표시');
+  row('toggleShowLabels','utx','텍스트(직접 쓴 글자) 표시');
 })();
 </script>
 <script id="lpContiWeb">
