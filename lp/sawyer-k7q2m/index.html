@@ -3243,43 +3243,79 @@ function measureLabelWidth(text, fontPx, bold){
 // 라벨을 실제로 그리기 전에 화면상 각 라벨의 사각형이 서로 겹치는지 먼저 검사한다. 겹치면 우선순위가
 // 낮은 쪽(선택된 오브젝트 > 카메라/인물 > 그 외, 같은 우선순위면 나중에 그려지는=위에 보이는 것 우선)의
 // 라벨은 이번 프레임엔 그리지 않고 건너뛴다 - 확대하면 자연히 안 겹치게 되므로 다시 나타난다.
+
+// 라벨 자동 배치: 아이콘 둘레 여러 자리 중 다른 라벨·아이콘·벽과 덜 겹치고, 다른 카메라보다 자기 아이콘에 더 가까운 자리를 고른다.
+function lpPlaceLabels(items, walls){
+  function ov(a,b){ var w=Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1), h=Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1); return (w>0&&h>0)?w*h:0; }
+  function segHit(r,w){ var pad=w.t/2, x1=r.x1-pad, x2=r.x2+pad, y1=r.y1-pad, y2=r.y2+pad;
+    var t0=0,t1=1,dx=w.bx-w.ax,dy=w.by-w.ay, P=[-dx,dx,-dy,dy], Q=[w.ax-x1,x2-w.ax,w.ay-y1,y2-w.ay];
+    for(var k=0;k<4;k++){ if(P[k]===0){ if(Q[k]<0) return false; } else { var t=Q[k]/P[k]; if(P[k]<0){ if(t>t1) return false; if(t>t0) t0=t; } else { if(t<t0) return false; if(t<t1) t1=t; } } }
+    return true; }
+  function rdist(r,x,y){ var qx=Math.min(Math.max(x,r.x1),r.x2), qy=Math.min(Math.max(y,r.y1),r.y2); return Math.hypot(qx-x,qy-y); }
+  var icons=items.map(function(it){ return {x1:it.cx-it.ex,x2:it.cx+it.ex,y1:it.cy-it.ey,y2:it.cy+it.ey,id:it.id}; });
+  var cams=items.filter(function(it){ return it.cam; });
+  var order=items.filter(function(it){ return it.w>0; }).slice();
+  order.forEach(function(it){ var n=0; items.forEach(function(o2){ if(o2!==it && Math.hypot(o2.cx-it.cx,o2.cy-it.cy)<it.h*6) n++; }); it._d=n; });
+  order.sort(function(a,b){ if(a.pri!==b.pri) return a.pri-b.pri; return b._d-a._d; });
+  var placed=[], out={};
+  order.forEach(function(it){
+    var pad=Math.max(2,it.h*0.15), tw=it.w+pad*2, th=it.h+pad*2, best=null;
+    for(var ring=0; ring<6; ring++){
+      var gap=ring*th*0.7+2;
+      for(var k=0;k<16;k++){
+        var ang=k*Math.PI/8 + Math.PI/2, ux=Math.cos(ang), uy=Math.sin(ang);
+        var cx=it.cx+ux*(it.ex+gap)+ux*tw/2, cy=it.cy+uy*(it.ey+gap)+uy*th/2;
+        var r={x1:cx-tw/2,x2:cx+tw/2,y1:cy-th/2,y2:cy+th/2}, A=tw*th, c=ring*40;
+        placed.forEach(function(p){ c+=ov(r,p)/A*5000; });
+        icons.forEach(function(p){ c+=ov(r,p)/A*3000; });
+        for(var wi=0;wi<walls.length;wi++){ if(segHit(r,walls[wi])) c+=600; }
+        var d0=rdist(r,it.cx,it.cy);
+        cams.forEach(function(o2){ if(o2===it) return; var d1=rdist(r,o2.cx,o2.cy), lim=d0*1.6+it.h*0.6; if(d1<lim) c+=2500*(1-d1/lim); });
+        if(uy>0.5) c-=15; else if(Math.abs(uy)<0.5) c-=5;
+        if(!best||c<best.c) best={c:c,r:r,ring:ring};
+      }
+    }
+    if(!it.must && best.c>=1000) return;
+    placed.push(best.r);
+    var res={x:(best.r.x1+best.r.x2)/2, top:best.r.y1+pad, lead:null};
+    if(best.ring>=2){ var r=best.r, qx=Math.min(Math.max(it.cx,r.x1),r.x2), qy=Math.min(Math.max(it.cy,r.y1),r.y2), vx=qx-it.cx, vy=qy-it.cy, d=Math.hypot(vx,vy)||1, e=Math.max(it.ex,it.ey)+2; res.lead=[it.cx+vx/d*e, it.cy+vy/d*e, qx, qy]; }
+    out[it.id]=res;
+  });
+  return out;
+}
+function lpDrawPlacedLabel(c, o, pl, fontPx, color, halo){
+  var lines=String(o.label==null?'':o.label).split('\n');
+  if(pl.lead){ c.save(); c.strokeStyle='rgba(120,124,135,0.85)'; c.lineWidth=Math.max(1,fontPx*0.07); c.beginPath(); c.moveTo(pl.lead[0],pl.lead[1]); c.lineTo(pl.lead[2],pl.lead[3]); c.stroke(); c.restore(); }
+  c.textAlign='center';
+  lines.forEach(function(t,i){ var y=pl.top+fontPx*0.85+i*(fontPx+3);
+    if(halo){ c.save(); c.lineJoin='round'; c.lineWidth=Math.max(2,fontPx*0.22); c.strokeStyle=halo; c.strokeText(t,pl.x,y); c.restore(); }
+    c.fillStyle=color; c.fillText(t,pl.x,y); });
+}
+function lpLabelItem(o, cx, cy, s, fontPx, bold){
+  var hs=objHalfSize(o), r=(o.rot||0)*Math.PI/180;
+  var ex=(Math.abs(Math.cos(r))*hs.hw+Math.abs(Math.sin(r))*hs.hh)*s, ey=(Math.abs(Math.sin(r))*hs.hw+Math.abs(Math.cos(r))*hs.hh)*s;
+  var lines=String(o.label==null?'':o.label).split('\n'), w=0;
+  lines.forEach(function(t){ w=Math.max(w, measureLabelWidth(t,fontPx,bold)); });
+  var cp=isCameraType(o.type)||isPersonType(o.type);
+  return {id:o.id, cx:cx, cy:cy, ex:ex, ey:ey, w:(String(o.label||'').trim()?w:0), h:lines.length*(fontPx+3)-3, cam:isCameraType(o.type), must:cp, pri:isCameraType(o.type)?0:(isPersonType(o.type)?1:2)};
+}
 function computeVisibleLabels(){
   var keep = {};
   if(!showObjectLabels) return keep;
-  var s = scalePx();
-  var candidates = [];
+  var s = scalePx(), items=[], walls=[];
   for(var i=0;i<state.objects.length;i++){
     var o = state.objects[i];
     if(isObjHidden(o)) continue;
-    if(o.type==='wall' || o.type==='text' || o.type==='pen') continue;
-    if(!isLabelCategoryVisible(o)) continue;
+    if(o.type==='wall'){ var a=toScreen(o.x1,o.y1), b=toScreen(o.x2,o.y2); walls.push({ax:a.x,ay:a.y,bx:b.x,by:b.y,t:Math.max((o.widthM||0.1)*s,2)}); continue; }
+    if(o.type==='text' || o.type==='pen') continue;
     var ov = timelineOverrideFor(o);
     var p = toScreen(ov?ov.x:o.x, ov?ov.y:o.y);
-    var hs = objHalfSize(o);
-    var fontPx = effectiveLabelFontSize(o);
-    var bold = effectiveLabelBold(o);
-    var textW = measureLabelWidth(o.label, fontPx, bold);
-    var cx = p.x, cy = p.y + labelHH(o,hs)*s + 14;
-    candidates.push({
-      id: o.id,
-      x1: cx - textW/2 - 2, x2: cx + textW/2 + 2,
-      y1: cy - fontPx*0.85, y2: cy + fontPx*0.35,
-      priority: isSelected(o.id) ? 0 : ((isCameraType(o.type)||isPersonType(o.type)) ? 1 : 2),
-      order: i
-    });
+    var it = lpLabelItem(o, p.x, p.y, s, effectiveLabelFontSize(o), effectiveLabelBold(o));
+    if(!isLabelCategoryVisible(o)) it.w=0;
+    if(isSelected(o.id)) it.pri=-1;
+    items.push(it);
   }
-  candidates.sort(function(a,b){
-    if(a.priority!==b.priority) return a.priority-b.priority;
-    return b.order-a.order; // 같은 우선순위면 나중에 배치된(위에 그려지는) 것을 먼저 살린다
-  });
-  var placed = [];
-  candidates.forEach(function(box){
-    var overlaps = placed.some(function(p2){
-      return !(box.x2<p2.x1 || box.x1>p2.x2 || box.y2<p2.y1 || box.y1>p2.y2);
-    });
-    if(!overlaps){ placed.push(box); keep[box.id] = true; }
-  });
-  return keep;
+  return lpPlaceLabels(items, walls);
 }
 function drawObjects(){
   var __labelKeep = computeVisibleLabels();
@@ -3308,10 +3344,8 @@ function drawObjects(){
     var hs = objHalfSize(o);
     // label (텍스트는 내용 자체가 라벨 역할, 펜은 라벨을 표시하지 않음 / __labelKeep: 축소 시 겹침 자동 방지)
     if(showObjectLabels && o.type!=='text' && o.type!=='pen' && __labelKeep[o.id]){
-      ctx.fillStyle = effectiveLabelColor(o);
       ctx.font = objLabelFontCss(o);
-      ctx.textAlign = 'center';
-      String(o.label==null?'':o.label).split('\n').forEach(function(__t,__i){ ctx.fillText(__t, p.x, p.y + labelHH(o,hs)*s + 14 + __i*(effectiveLabelFontSize(o)+3)); });
+      lpDrawPlacedLabel(ctx, o, __labelKeep[o.id], effectiveLabelFontSize(o), effectiveLabelColor(o), darkMode?null:'rgba(255,255,255,0.9)');
     }
 
     if(isSelected(o.id) && (o.type==='motion'||o.type==='pen') && o.points && o.points.length){
@@ -6815,6 +6849,7 @@ function buildExportCanvas(superSample, scaleOverride){
       tctx.fill();
     });
   })();
+  var __expItems = [];
   state.objects.forEach(function(o){
     if(isObjHidden(o)) return; // 숨겨진 카테고리/개별 오브젝트는 내보내기에도 포함하지 않는다
     if(o.type==='wall'){
@@ -6855,13 +6890,16 @@ function buildExportCanvas(superSample, scaleOverride){
     renderObjectContent(tctx, o, scale);
     tctx.restore();
     if(!showObjectLabels || o.type==='text' || o.type==='pen' || !isLabelCategoryVisible(o)) return;
-    var hsE = objHalfSize(o);
     var expFontPx = Math.max(1, Math.round(effectiveLabelFontSize(o) * exportLabelSizeMultiplier(o)));
-    tctx.fillStyle = effectiveLabelColor(o, true);
-    tctx.font = (effectiveLabelBold(o)?'bold ':'') + expFontPx + 'px sans-serif';
-    tctx.textAlign = 'center';
-    String(o.label==null?'':o.label).split('\n').forEach(function(__t,__i){ tctx.fillText(__t, (o.x-ox)*scale, (o.y-oy)*scale + labelHH(o,hsE)*scale + 15 + __i*(expFontPx+3)); });
+    var __it = lpLabelItem(o, (o.x-ox)*scale, (o.y-oy)*scale, scale, expFontPx, effectiveLabelBold(o)); __it.fp=expFontPx; __it.o=o; __expItems.push(__it);
   });
+  (function(){
+    var walls=[];
+    state.objects.forEach(function(o){ if(o.type==='wall' && !isObjHidden(o)) walls.push({ax:(o.x1-ox)*scale,ay:(o.y1-oy)*scale,bx:(o.x2-ox)*scale,by:(o.y2-oy)*scale,t:Math.max((o.widthM||0.1)*scale,2)}); });
+    var icons=[]; state.objects.forEach(function(o){ if(isObjHidden(o)||o.type==='wall'||o.type==='text'||o.type==='pen') return; if(__expItems.some(function(x){return x.id===o.id;})) return; var it=lpLabelItem(o,(o.x-ox)*scale,(o.y-oy)*scale,scale,10,false); it.w=0; icons.push(it); });
+    var pl = lpPlaceLabels(__expItems.concat(icons), walls);
+    __expItems.forEach(function(it){ if(!pl[it.id]) return; tctx.font=(effectiveLabelBold(it.o)?'bold ':'')+it.fp+'px sans-serif'; lpDrawPlacedLabel(tctx, it.o, pl[it.id], it.fp, effectiveLabelColor(it.o,true), 'rgba(255,255,255,0.92)'); });
+  })();
   tmp.exportSuperSample = superSample; // PDF 페이지 물리 크기 계산 시 다시 나눠주기 위해 기억해둔다
   return tmp;
 }
@@ -7695,9 +7733,9 @@ init();
   function shortId(id,sns){ var a=sns||curSns(); if(a.length!==1) return id; var sn=a[0].replace(/\D+$/,''); return id.indexOf(sn+'-')===0?id.slice(sn.length+1):id; }
   function cutIdx(id){ var L=cutsAll(); for(var i=0;i<L.length;i++) if(L[i].id===id) return i; return 999; }
   function shotShort(t){ t=String(t||''); var m=/\[([^\]]+)\]/.exec(t); t=(m?m[1]:t.replace(/\*.*$/,'')).replace(/\s+/g,' ').trim(); if(t.length>16) t=t.slice(0,15)+'…'; return t; }
-  function cutLabel(ids,sns){ var L=cutsAll(sns); return ids.map(function(id){ var e=null; for(var i=0;i<L.length;i++){ if(L[i].id===id||(L[i].ids||[]).indexOf(id)>=0){ e=L[i]; break; } } var d=e?shotShort(e.shot):''; return shortId(id,sns)+(d?' '+d:''); }).join('\n'); }
+  function cutLabel(ids,sns){ var a=sns||curSns(); var keys=[], digs=[]; a.forEach(function(k){ k=String(k).toUpperCase(); keys.push(k); keys.push(k.replace(/\D+$/,'')); digs.push(k.replace(/\D+$/,'')); }); var out=[]; ids.forEach(function(id){ var parts=String(id).split('-'), n=parts.pop(), P=parts.join('-').toUpperCase(), v=null; if(keys.indexOf(P)>=0 || (P.indexOf(',')>=0 && digs.indexOf(P.split(',')[0].replace(/\D+$/,''))>=0)) v=n; else if(P && digs.indexOf(P.replace(/\D+$/,''))>=0) v=String(id); if(v!==null && out.indexOf(v)<0) out.push(v); }); if(!out.length) ids.forEach(function(id){ var n=String(id).split('-').pop(); if(out.indexOf(n)<0) out.push(n); }); return out.join('·'); }
   function isAutoLabel(o,sns){ var l=o.label||''; if(!l||l==='카메라'||/^컷 /.test(l)) return true; if(o.lblAuto&&l===o.lblAuto) return true; if(!(o.cuts&&o.cuts.length)) return false; return [o.cuts.map(function(x){ return shortId(x,sns); }).join('·'), o.cuts.join('·'), o.cuts.map(function(x){ return String(x).split('-').pop(); }).join('·')].indexOf(l)>=0; }
-  function applyCutLabel(o,sns){ if(!o.cuts||!o.cuts.length) return false; var nl=cutLabel(o.cuts,sns); if(!nl||o.label===nl) return false; o.label=nl; o.lblAuto=nl; if(o.labelFontSize===undefined||o.labelFontSize===15) o.labelFontSize=11; return true; }
+  function applyCutLabel(o,sns){ if(!o.cuts||!o.cuts.length) return false; var nl=cutLabel(o.cuts,sns); if(!nl||o.label===nl) return false; o.label=nl; o.lblAuto=nl; if(o.labelFontSize===undefined||o.labelFontSize===15||o.labelFontSize===11) o.labelFontSize=13; if(o.labelBold===undefined) o.labelBold=true; return true; }
   // 콘티에서 한 컷 그림이 여럿이면 1a, 1b로 나뉘어요. 예전에 3-1로 고른 건 3-1a로 맞춰요
   function fixCutIds(o,sns){ if(!o.cuts||!o.cuts.length) return false; var L=cutsAll(sns), has={}; L.forEach(function(c){ (c.ids||[c.id]).forEach(function(i){ has[i]=1; }); }); if(!L.length) return false; var ch=false;
     o.cuts=o.cuts.map(function(id){ if(!has[id]&&has[id+'a']){ ch=true; return id+'a'; } return id; }); return ch; }
