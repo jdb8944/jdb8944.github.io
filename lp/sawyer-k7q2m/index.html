@@ -2065,6 +2065,7 @@ function drawTypeImage(c, type, size, tintColor){
   var w = img.naturalWidth * scale, h = img.naturalHeight * scale;
   var drawSrc = tintColor ? getTintedIconCanvas(type, tintColor) : img;
   c.save();
+  var _dob=window.__lpDrawObj; if(_dob && _dob.flipX && _dob.type===type) c.scale(-1,1);
   c.rotate((ICON_ROT_OFFSET[type]||0) * Math.PI/180);
   c.drawImage(drawSrc, -w/2, -h/2, w, h);
   c.restore();
@@ -2426,7 +2427,7 @@ function duplicateSelected(){
       if(isTintableProp(o.type)){
         clone.propColor = o.propColor;
       }
-      if(o.labelColor!==undefined) clone.labelColor = o.labelColor;
+      if(o.labelColor!==undefined) clone.labelColor = o.labelColor; if(o.flipX) clone.flipX = true;
       if(o.labelFontSize!==undefined) clone.labelFontSize = o.labelFontSize;
       if(o.labelBold!==undefined) clone.labelBold = o.labelBold;
       if(o.keyframes && o.keyframes.length){
@@ -2854,6 +2855,7 @@ function drawMotionPathShape(c, pts, color, widthM, s){
   c.restore();
 }
 function renderObjectContent(c, o, s){
+  window.__lpDrawObj=o;
   if(o.type==='text'){
     // 포인트(고정 픽셀) 크기: 줌 배율(s)과 무관하게 항상 같은 화면/출력 크기로 표시
     var fontPt = o.fontSizePt || TEXT_BASE_SIZE_PT;
@@ -3787,7 +3789,7 @@ function renderInspector(){
       '<div class="field"><label>X (m)</label><input type="number" step="0.05" id="fX" value="'+o.x+'"></div>'+
       '<div class="field"><label>Y (m)</label><input type="number" step="0.05" id="fY" value="'+o.y+'"></div>'+
     '</div>'+
-    '<div class="field"><label>회전 (도)</label><input type="number" step="1" id="fRot" value="'+Math.round(o.rot)+'"></div>'+
+    '<div class="field"><label>회전 (도)</label><div style="display:flex;gap:6px"><input type="number" step="1" id="fRot" value="'+Math.round(o.rot)+'" style="flex:1;min-width:0">'+(ICON_IMG[o.type]?'<button type="button" class="btn'+(o.flipX?' primary':'')+'" id="fFlipX" title="좌우 반전" style="flex:none;padding:4px 10px">좌우 반전</button>':'')+'</div></div>'+
     '<div class="row2">'+
       '<div class="field"><label>가로 크기 (%)</label><input type="number" step="10" min="10" id="fScaleX" value="'+Math.round((o.scaleX||1)*100)+'"></div>'+
       '<div class="field"><label>세로 크기 (%)</label><input type="number" step="10" min="10" id="fScaleY" value="'+Math.round((o.scaleY||1)*100)+'"></div>'+
@@ -3859,6 +3861,9 @@ function renderInspector(){
   });
   document.getElementById('fRot').addEventListener('change', function(e){
     beginAction(); o.rot = parseFloat(e.target.value)||0; commitAction(); afterChange();
+  });
+  var _fx=document.getElementById('fFlipX'); if(_fx) _fx.addEventListener('click', function(){
+    beginAction(); if(o.flipX) delete o.flipX; else o.flipX=true; commitAction(); afterChange(); renderInspector();
   });
   document.getElementById('fScaleX').addEventListener('change', function(e){
     var v = parseFloat(e.target.value); if(isNaN(v)||v<=0) v=100;
