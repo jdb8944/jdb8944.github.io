@@ -4178,14 +4178,17 @@ function wireMultiLabelStyleInspector(ids){
   });
 }
 // 인물(Sitting/Standing/Walking Person) 아이콘 색상 - 원본 실사 아이콘 위에 색만 덧입히는 방식(drawTypeImage 참고)
+var LP_POSES=[['lib_misc_standing_person','서기'],['lib_misc_walking_person','걷기'],['lib_misc_sitting_person','앉기'],['lib_misc_lying_person','눕기']];
 function buildPersonInspectorHtml(o){
   var curColor = o.personColor || '#7a8090';
   return '<div class="lightSection">'+
+    '<div class="field"><label>자세</label><div style="display:flex;gap:4px;flex-wrap:wrap">'+LP_POSES.map(function(p){ return '<button type="button" class="btn'+(o.type===p[0]?' primary':'')+'" data-lppose="'+p[0]+'" style="flex:1;min-width:0;padding:4px 6px">'+p[1]+'</button>'; }).join('')+'</div></div>'+
     '<div class="field"><label>색상</label>'+colorPresetRowHtml('fPersonColor')+colorInputHtml('fPersonColor', curColor)+'</div>'+
     '<button type="button" class="btn" id="fPersonColorReset" style="align-self:flex-start;">원래 색(회색)으로</button>'+
   '</div>';
 }
 function wirePersonInspector(o){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lppose]'),function(b){ b.addEventListener('click',function(){ var t=b.getAttribute('data-lppose'); if(t===o.type) return; beginAction(); o.type=t; commitAction(); afterChange(); try{ renderLayers(); }catch(e){} renderInspector(); }); });
   document.getElementById('fPersonColor').addEventListener('input', function(e){
     beginAction(); o.personColor = e.target.value; commitAction(); afterChange();
   });
@@ -4239,7 +4242,7 @@ function layerGroupIcon(key){
 function layerRowHtml(o){
   var oHidden = !!hiddenObjectIds[o.id];
   return '<div class="layer-row'+(isSelected(o.id)?' sel':'')+(oHidden?' hidden-row':'')+'" data-id="'+o.id+'">'+
-    '<span class="emoji">'+TYPE_META[o.type].emoji+'</span>'+
+    '<span class="emoji">'+(TYPE_META[o.type]||{emoji:'?'}).emoji+'</span>'+
     '<span class="lbl" title="'+escapeHtml(o.label)+'">'+escapeHtml(o.label)+'</span>'+
     '<button class="layer-vis-toggle" data-act="vis" title="'+(oHidden?'화면에 표시':'화면에서 숨기기')+'">'+uiIcon(oHidden?'eyeOff':'eye')+'</button>'+
     '<button data-act="up" title="앞으로">▲</button>'+
@@ -6433,7 +6436,7 @@ function renderTimelineTracks(){
       var sel = timelineSelectedKf && timelineSelectedKf.objId===o.id && timelineSelectedKf.kfId===kf.id;
       return '<div class="tlKf'+(sel?' selected':'')+'" data-obj="'+o.id+'" data-kf="'+kf.id+'" style="left:'+timelineTimeToPx(kf.t)+'px" title="'+kf.t.toFixed(2)+'s"></div>';
     }).join('');
-    tracksHtml += '<div class="tlTrack"><div class="tlTrackLabel" title="'+escapeHtml(o.label)+'">'+TYPE_META[o.type].emoji+' '+escapeHtml(o.label)+'</div>'+
+    tracksHtml += '<div class="tlTrack"><div class="tlTrackLabel" title="'+escapeHtml(o.label)+'">'+(TYPE_META[o.type]||{emoji:'?'}).emoji+' '+escapeHtml(o.label)+'</div>'+
       '<div class="tlTrackLane" data-obj="'+o.id+'">'+markers+'</div></div>';
   });
   tracksEl.innerHTML = tracksHtml;
