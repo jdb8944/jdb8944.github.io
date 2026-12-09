@@ -1,0 +1,40 @@
+/* 웹판 */
+#svbtn,#pedit,.svbtn{display:none!important}
+@media (max-width:820px){
+  header .tabs{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:4px}
+  header .tabs::-webkit-scrollbar{display:none}
+  header .tabs .tab{white-space:nowrap;flex:0 0 auto;writing-mode:horizontal-tb}
+  header .tabs .tab br{display:none}
+  /* 노트: 슬라이드를 위에서 아래로 넘겨 보기 */
+  #noteroot .work{display:block!important;height:auto!important;overflow:visible!important}
+  #noteroot .topbar{display:flex!important;width:auto!important;justify-content:flex-end;padding:8px 16px}
+  #noteroot .topbar>*:not(#pres){display:none!important}
+  #noteroot #stage,#noteroot #insp,#noteroot .npw{display:none!important}
+  #noteroot #side{width:auto!important;max-width:none!important;height:auto!important;overflow:visible!important;border:0!important;padding:8px 16px 40px!important}
+  #noteroot #side>button,#noteroot #side>.rowc,#noteroot #side .tacts,#noteroot #side .acts{display:none!important}
+}
+.present .phclose{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 12px);z-index:90;background:rgba(40,38,34,.85);color:#e6e3dd;border:1px solid #3a372f;border-radius:6px;padding:8px 14px;font-size:14px}
+.bdbody{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* 브레이크다운: 핸드폰에서는 표 대신 카드처럼 */
+@media (max-width:820px){
+  .bdbody .bdt-table{display:block;width:auto!important;min-width:0!important;table-layout:auto}
+  .bdt-table colgroup,.bdt-table thead{display:none}
+  .bdt-table tbody{display:block}
+  .bdt-table tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 6px;border-bottom:1px solid rgba(128,128,128,.18);height:auto!important}
+  .bdt-table tbody td{display:block;padding:0!important;border:0!important;width:auto!important;min-width:0!important;height:auto!important;max-width:100%}
+  .bdt-table td.sn{font-weight:700;min-width:26px}
+  .bdt-table td.pl{flex:1 1 auto}
+  .bdt-table td.ln:before{content:'분량 ';opacity:.5}
+  .bdt-table td.pg:before{content:'쪽 ';opacity:.5}
+  .bdt-table td.cs,.bdt-table td.sm,.bdt-table td.rf,.bdt-table td[colspan]{flex:1 1 100%}
+  .bdt-table td.sm{line-height:1.5}
+  .bdt-table td.rf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .bdt-table td.rf .bdacts{display:flex;flex-wrap:wrap;gap:6px}
+  /* 로케이션: 레퍼런스 사진을 3장씩 작게 */
+  .bdrecs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  .bdrecs .rc{min-width:0}
+  .bdrecs .rc img{width:100%;height:auto}
+  .bdrecs .rc *{font-size:11px}
+  .bdrecs .rc button{transform:scale(.7);transform-origin:top right}
+}
