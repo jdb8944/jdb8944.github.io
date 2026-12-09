@@ -1515,11 +1515,13 @@ main.fdpaper{background:#fff;color:#1a1a1a}
 .fdtdtop summary{cursor:pointer;padding:9px 12px;font-size:14px;font-weight:600;color:#111;list-style:none}
 .fdtdtop summary::-webkit-details-marker{display:none}
 .fdtdtop summary::before{content:'▸';display:inline-block;margin-right:7px;color:#888;transition:transform .15s}.fdtdtop[open] summary::before{transform:rotate(90deg)}
-.fdtdtop summary b{color:#ff7a1a}
+.fdtdtop summary b{color:#7b3fe4}
 .fdtdtop .fdtd{border-top:1px solid #e6e4e0;padding:6px 12px 10px;max-height:50vh;overflow:auto}
 .fdtdnone{padding:4px 12px 12px;font-size:12.5px;color:#999}
 .fdtd{list-style:none;margin:0;padding:0}
-.fdtds .fdtd{margin:0 0 8px;padding:6px 10px;background:#fff8ef;border:1px solid #f1d9b8}
+.fdtds .fdtd{margin:0 0 8px;padding:6px 10px;background:#f7f2ff;border:1px solid #d6c4fb}
+.fdtdi.done{display:none}
+.fdtds .fdtd:not(:has(.fdtdi:not(.done))){display:none}
 .fdtdi{display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:13px;color:#222;line-height:1.45}
 .fdtdi .tx{flex:1;min-width:0}
 .fdtdi small{color:#888;font-size:11.5px;white-space:nowrap}
