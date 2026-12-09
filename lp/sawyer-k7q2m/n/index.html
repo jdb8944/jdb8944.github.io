@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796832414";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796832974";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -3284,7 +3284,7 @@ function fdConnect(p){const plan=fdPlan(p);if(!plan||FDS[p.id])return;const S=FD
   Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-firestore.js')]).then(([A,FS])=>{
     const CFG={apiKey:"AIzaSyCU2VRAxSfMuJM2sf_yC8HTAvqXZxGSQAo",authDomain:"sawyer-lightplan.firebaseapp.com",projectId:"sawyer-lightplan",storageBucket:"sawyer-lightplan.firebasestorage.app",messagingSenderId:"843762912882",appId:"1:843762912882:web:e4cae3b199e97195dffceb"};
     let app;try{app=A.getApp('fdsync')}catch(e){app=A.initializeApp(CFG,'fdsync')}
-    S.fs=FS;S.ref=FS.doc(FS.getFirestore(app),'plans',plan,'field','checks');try{window.FX&&FX.start(FS,FS.getFirestore(app),plan)}catch(e){}
+    S.fs=FS;S.ref=FS.doc(FS.getFirestore(app),'plans',plan,'field','checks');try{window.FX&&FX.start(FS,FS.getFirestore(app),plan)}catch(e){}try{favSyncStart(FS,FS.getFirestore(app),plan)}catch(e){}
     FS.onSnapshot(S.ref,snap=>{
       const F=p.fieldChecks||(p.fieldChecks={});
       if(!snap.exists()){FS.setDoc(S.ref,{c:Object.assign({},F),u:Date.now()}).catch(()=>{});return}
@@ -3931,7 +3931,18 @@ const FAV=(()=>{try{return new Set(JSON.parse(localStorage.getItem('refFavs')||'
 let FAVONLY=false;
 function favSave(){try{localStorage.setItem('refFavs',JSON.stringify([...FAV]))}catch(e){}}
 function isFav(k){return FAV.has(k)}
-function toggleFav(k){if(FAV.has(k))FAV.delete(k);else FAV.add(k);favSave();const n=document.getElementById('favn');if(n)n.textContent=FAV.size}
+// 즐겨찾기도 맥 · 핸드폰 같이 써요 (Firebase field/favs)
+let FAVS=null;
+function favPush(){if(!FAVS)return;const u=Date.now();try{localStorage.setItem('refFavsU',String(u))}catch(e){}FAVS.FS.setDoc(FAVS.ref,{f:[...FAV],u}).catch(e=>console.warn('favsync',e))}
+function favSyncStart(FS,db,plan){if(FAVS)return;FAVS={FS,ref:FS.doc(db,'plans',plan,'field','favs')};
+  FS.onSnapshot(FAVS.ref,snap=>{const d=snap.exists()?snap.data():null;const lu=+(localStorage.getItem('refFavsU')||0);
+    if(!d||!Array.isArray(d.f)){if(FAV.size)favPush();return}
+    const paint=()=>{favSave();const n=document.getElementById('favn');if(n)n.textContent=FAV.size;document.querySelectorAll('.card .fav').forEach(b=>{const on=FAV.has(b.dataset.fk);b.classList.toggle('on',on);b.textContent=on?'♥':'♡'})};
+    if(!lu){const n0=FAV.size;d.f.forEach(k=>FAV.add(k));paint();if(FAV.size!==d.f.length||n0>0)favPush();else{try{localStorage.setItem('refFavsU',String(d.u||1))}catch(e){}}return}
+    if((d.u||0)>lu){FAV.clear();d.f.forEach(k=>FAV.add(k));paint();try{localStorage.setItem('refFavsU',String(d.u))}catch(e){}}
+    else if((d.u||0)<lu)favPush();
+  },e=>console.warn('favsync',e))}
+function toggleFav(k){if(FAV.has(k))FAV.delete(k);else FAV.add(k);favSave();favPush();const n=document.getElementById('favn');if(n)n.textContent=FAV.size}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.card .fav');if(!b)return;e.stopPropagation();e.preventDefault();toggleFav(b.dataset.fk);const on=isFav(b.dataset.fk);b.classList.toggle('on',on);b.textContent=on?'♥':'♡';b.title=on?'즐겨찾기 빼기':'즐겨찾기'},true);
 function cardHTML(s,p,score,n){
   const pin=isPinned(p,s._key);const fv=isFav(s._key);
