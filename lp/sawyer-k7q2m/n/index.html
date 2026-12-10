@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796941732";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796945454";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1568,6 +1568,7 @@ body.ctsmall #fdwrap .fdit{display:none}
 body.ctsmall #fdwrap .fdr{padding:6px;gap:6px}
 body.fdpicm #fdprog{display:none}
 body.pcsmall .fdpc.on .fdimg img{outline:none!important}.fdpc.on .fdpl{text-decoration:none!important}
+body.pcsmall .fdpics .fdsh{cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -3259,6 +3260,8 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._
   m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${true?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
   m.classList.add('fdpaper');
   const W=document.getElementById('fdwrap');
+  W.addEventListener('click',e=>{const h=e.target.closest('.fdpics .fdsh');if(!h||!document.body.classList.contains('pcsmall'))return;e.stopPropagation();const sec=h.closest('[data-n]');const n=sec&&sec.dataset.n;
+    fdSetPcw(Math.min(FD_T-10,Math.max(170,Math.floor((W.clientWidth-8)/2))),true);requestAnimationFrame(()=>{const el=document.getElementById('fd'+n);if(el){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,el.getBoundingClientRect().top+scrollY-off)}})},true);
   const tdItem=(t,withSc)=>{const d=tdDue(t.due);return `<li class="fdtdi${t.done?' done':''}"><button class="fdtdk" data-tdk="${t.id}">${t.done?'✓':''}</button><span class="tx">${esc(t.text)}</span>${withSc&&(t.scenes||[]).length?`<small>S#${(t.scenes||[]).slice(0,3).join(', ')}${t.scenes.length>3?'…':''}</small>`:''}${t.loc?`<small>${esc(t.loc)}</small>`:''}${d?`<em class="${d.cls}">${d.txt}</em>`:''}</li>`};
   const tdDraw=()=>{const all=tdList(p),open=all.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created-b.created);
     let op=false;try{op=localStorage.getItem('fdTdOpen')==='1'}catch(e){}
