@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796834456";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796941428";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1558,6 +1558,14 @@ main.fdpaper{background:#fff;color:#1a1a1a}
 .sts{border-top:1px solid var(--line,#2a2a2a);padding:12px 0 14px}.stsh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:14px;color:var(--text,#e6e3dd)}.stsh b{font-size:15px}.stt{font-variant-numeric:tabular-nums;color:var(--mute,#8d8a84);font-size:12.5px;min-width:84px}.stde{font-size:12px;color:var(--mute,#8d8a84)}.stpl{font-size:13px}.stn{font-size:12px;color:#c9b2ff}.stsum{font-size:13px;color:var(--mute,#8d8a84);margin:4px 0 0 94px}.stno{font-size:12px;color:var(--mute,#8d8a84);opacity:.6;margin:6px 0 0 94px}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,44vw),1fr));gap:8px;margin-top:10px}.stf{margin:0;cursor:zoom-in;position:relative}.stf img{display:block;width:100%;height:auto;border-radius:2px;background:#000}.stf figcaption{font-size:11.5px;color:var(--mute,#8d8a84);margin-top:3px}.stf:hover img{outline:2px solid #7b3fe4;outline-offset:-2px}
 @media (max-width:720px){.stt{min-width:0}.stsum,.stno{margin-left:0}}
+.ctlb{background:#000!important;z-index:2147483000!important}
+body.ctsmall #fdwrap .fx-acts{display:none}
+@media (hover:none){.ctlb{padding:0!important;gap:0!important}.ctlb img{max-width:100vw!important;max-height:100vh!important;max-height:100dvh!important;width:auto;height:auto;border-radius:0!important;background:transparent!important}.ctlb .cap,.ctlb button{display:none!important}}
+body.fdconti #fdwrap .fdgrp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--pcw) * 2.1)),1fr));gap:0 14px}
+body.fdconti #fdwrap .fdtx{font-size:clamp(8.5px,calc(var(--pcw) / 30),13px)}
+body.fdconti #fdwrap .fdshot{font-size:clamp(9px,calc(var(--pcw) / 28),14px)}
+body.ctsmall #fdwrap .fdit{display:none}
+body.ctsmall #fdwrap .fdr{padding:6px;gap:6px}
 </style>
 </head>
 <body>
@@ -2842,6 +2850,9 @@ function ctLB(list,i){let cur=i;const ov=document.createElement('div');ov.classN
   const close=()=>{ov.remove();document.removeEventListener('keydown',key)};
   const key=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowRight'){cur=(cur+1)%list.length;draw()}else if(e.key==='ArrowLeft'){cur=(cur-1+list.length)%list.length;draw()}};
   ov.onclick=e=>{const d=e.target.closest('[data-d]');if(d){cur=(cur+(+d.dataset.d)+list.length)%list.length;draw();return}if(e.target===ov||e.target.closest('[data-x]'))close()};
+  let tx=null,ty=0,tt=0;ov.addEventListener('touchstart',e=>{if(e.touches.length!==1){tx=null;return}tx=e.touches[0].clientX;ty=e.touches[0].clientY;tt=Date.now()},{passive:true});
+  ov.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){cur=(cur+(dx<0?1:-1)+list.length)%list.length;draw()}else if(Math.abs(dy)>80)close();else if(Math.abs(dx)<10&&Math.abs(dy)<10&&Date.now()-tt<400&&!e.target.closest('[data-d]'))close();e.preventDefault()},{passive:false});
   document.addEventListener('keydown',key);draw();document.body.appendChild(ov)}
 function ctBindCuts(root,c,listFn){root.querySelectorAll('figure.ctcut').forEach(f=>f.onclick=e=>{e.stopPropagation();const list=listFn();const i=list.findIndex(x=>x.k===f.dataset.ctk);ctLB(list,Math.max(0,i))})}
 
@@ -3173,9 +3184,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 // ================= 현장 콘티 =================
 let FDV={fold:false,ref:(()=>{try{return localStorage.getItem('fdRef')==='1'}catch(e){return false}})(),pic:(()=>{try{return localStorage.getItem('fdPic')==='1'}catch(e){return false}})(),pcw:(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})()};
-function fdSetPcw(w,save){w=Math.max(36,Math.min(520,Math.round(w)));FDV.pcw=w;document.documentElement.style.setProperty('--pcw',w+'px');document.body.classList.toggle('pcsmall',FDV.pic&&w<110);document.body.classList.toggle('rfsmall',FDV.ref&&w<170);const r=document.getElementById('fdpcw');if(r&&+r.value!==w)r.value=w;if(save){try{localStorage.setItem('fdPcw',String(w))}catch(e){}}}
+function fdSetPcw(w,save){w=Math.max(36,Math.min(520,Math.round(w)));FDV.pcw=w;document.documentElement.style.setProperty('--pcw',w+'px');document.body.classList.toggle('pcsmall',FDV.pic&&w<110);document.body.classList.toggle('rfsmall',FDV.ref&&w<170);const ct=!FDV.pic&&!FDV.ref;document.body.classList.toggle('fdconti',ct);document.body.classList.toggle('ctsmall',ct&&w<130);const r=document.getElementById('fdpcw');if(r&&+r.value!==w)r.value=w;if(save){try{localStorage.setItem((FDV.pic||FDV.ref)?'fdPcw':'fdCw',String(w))}catch(e){}}}
 (()=>{let d0=0,w0=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  const inPic=e=>(FDV.pic||FDV.ref)&&e.target.closest&&e.target.closest('#fdwrap');
+  const inPic=e=>e.target.closest&&e.target.closest('#fdwrap');
   document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPic(e)){d0=dist(e.touches);w0=FDV.pcw}},{passive:true});
   document.addEventListener('touchmove',e=>{if(d0&&e.touches.length===2){e.preventDefault();fdSetPcw(w0*dist(e.touches)/d0)}},{passive:false});
   document.addEventListener('touchend',e=>{if(d0&&e.touches.length<2){d0=0;fdSetPcw(FDV.pcw,true)}},{passive:true});
@@ -3241,7 +3252,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;const
         html+=`<div class="fdr" data-ck="${esc(ck)}"${sm?' data-same="1"':''}><button class="fdck" title="찍었어요">✓</button><div class="fdno">[ ${esc(no)} ]</div><div class="fdim" data-fxim="${esc(ck)}">${imgs}</div><div class="fdtx"><div class="fdshot"><span class="fdn">[${esc(no)}]</span>${esc(o.shot||'')}</div><div class="fdit">${ctItemsHTML(o)}</div><div data-fx="${esc(ck)}"></div></div></div>`});
       html+=`</div>`});
     html+=`</section>`});
-  m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${FDV.pic||FDV.ref?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['pic','그림만'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.pic?'pic':FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
+  m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${true?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['pic','그림만'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.pic?'pic':FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
   m.classList.add('fdpaper');
   const W=document.getElementById('fdwrap');
   const tdItem=(t,withSc)=>{const d=tdDue(t.due);return `<li class="fdtdi${t.done?' done':''}"><button class="fdtdk" data-tdk="${t.id}">${t.done?'✓':''}</button><span class="tx">${esc(t.text)}</span>${withSc&&(t.scenes||[]).length?`<small>S#${(t.scenes||[]).slice(0,3).join(', ')}${t.scenes.length>3?'…':''}</small>`:''}${t.loc?`<small>${esc(t.loc)}</small>`:''}${d?`<em class="${d.cls}">${d.txt}</em>`:''}</li>`};
@@ -3261,7 +3272,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;const
     const a=e.target.closest('.fdall');if(a){const sec=a.closest('.fdsc');const rs=[...sec.querySelectorAll('.fdr')];const all=rs.every(r=>F[r.dataset.ck]);rs.forEach(r=>{const k=r.dataset.ck;if(all){if(F[k]){delete F[k];fdPush(p,k,null)}}else if(!F[k]){F[k]=Date.now();fdPush(p,k,F[k])}});sync();fdSave(p);return}
     const im=e.target.closest('img[data-lb]');if(im){ctLB(LB,+im.dataset.lb);return}
   });
-  fdSetPcw(FDV.pcw);{const r=document.getElementById('fdpcw');if(r)r.oninput=()=>fdSetPcw(+r.value,true)}
+  FDV.pcw=(()=>{const k=(FDV.pic||FDV.ref)?'fdPcw':'fdCw';try{return +localStorage.getItem(k)||(k==='fdCw'?400:300)}catch(e){return k==='fdCw'?400:300}})();fdSetPcw(FDV.pcw);{const r=document.getElementById('fdpcw');if(r)r.oninput=()=>fdSetPcw(+r.value,true)}
   document.querySelectorAll('[data-fdm]').forEach(b=>b.onclick=()=>{const k=b.dataset.fdm;FDV.ref=k==='ref';FDV.pic=k==='pic';try{localStorage.setItem('fdRef',FDV.ref?'1':'0');localStorage.setItem('fdPic',FDV.pic?'1':'0')}catch(e){}drawField(p);window.scrollTo(0,0)});
   document.getElementById('fdfold').onchange=e=>{FDV.fold=e.target.checked;W.classList.toggle('fold',FDV.fold)};
   const J=document.getElementById('fdjump');J.onchange=()=>{const e=document.getElementById('fd'+J.value);if(e)e.scrollIntoView({block:'start'})};
