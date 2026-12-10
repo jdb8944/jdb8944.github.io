@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796941428";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796941732";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1566,6 +1566,8 @@ body.fdconti #fdwrap .fdtx{font-size:clamp(8.5px,calc(var(--pcw) / 30),13px)}
 body.fdconti #fdwrap .fdshot{font-size:clamp(9px,calc(var(--pcw) / 28),14px)}
 body.ctsmall #fdwrap .fdit{display:none}
 body.ctsmall #fdwrap .fdr{padding:6px;gap:6px}
+body.fdpicm #fdprog{display:none}
+body.pcsmall .fdpc.on .fdimg img{outline:none!important}.fdpc.on .fdpl{text-decoration:none!important}
 </style>
 </head>
 <body>
@@ -3184,7 +3186,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 // ================= 현장 콘티 =================
 let FDV={fold:false,ref:(()=>{try{return localStorage.getItem('fdRef')==='1'}catch(e){return false}})(),pic:(()=>{try{return localStorage.getItem('fdPic')==='1'}catch(e){return false}})(),pcw:(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})()};
-function fdSetPcw(w,save){w=Math.max(36,Math.min(520,Math.round(w)));FDV.pcw=w;document.documentElement.style.setProperty('--pcw',w+'px');document.body.classList.toggle('pcsmall',FDV.pic&&w<110);document.body.classList.toggle('rfsmall',FDV.ref&&w<170);const ct=!FDV.pic&&!FDV.ref;document.body.classList.toggle('fdconti',ct);document.body.classList.toggle('ctsmall',ct&&w<130);const r=document.getElementById('fdpcw');if(r&&+r.value!==w)r.value=w;if(save){try{localStorage.setItem((FDV.pic||FDV.ref)?'fdPcw':'fdCw',String(w))}catch(e){}}}
+function fdSetPcw(w,save){w=Math.max(36,Math.min(520,Math.round(w)));FDV.pcw=w;document.documentElement.style.setProperty('--pcw',w+'px');document.body.classList.toggle('pcsmall',FDV.pic&&w<110);document.body.classList.toggle('rfsmall',FDV.ref&&w<170);document.body.classList.toggle('fdpicm',!!FDV.pic&&!FDV.ref);const ct=!FDV.pic&&!FDV.ref;document.body.classList.toggle('fdconti',ct);document.body.classList.toggle('ctsmall',ct&&w<130);const r=document.getElementById('fdpcw');if(r&&+r.value!==w)r.value=w;if(save||!FDV.ref){try{localStorage.setItem(FDV.ref?'fdPcw':'fdCw',String(w))}catch(e){}}
+  if(!FDV.ref&&FDV._p&&(w<FD_T)!==FDV.pic&&!FDV._flip){FDV._flip=1;requestAnimationFrame(()=>{FDV._flip=0;const ss=[...document.querySelectorAll('#fdwrap [data-n]')];const cur=ss.find(e=>e.getBoundingClientRect().bottom>80);const n=cur&&cur.dataset.n;drawField(FDV._p);if(n){const e=document.getElementById('fd'+n);if(e)e.scrollIntoView({block:'start'})}})}}
 (()=>{let d0=0,w0=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   const inPic=e=>e.target.closest&&e.target.closest('#fdwrap');
   document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPic(e)){d0=dist(e.touches);w0=FDV.pcw}},{passive:true});
@@ -3226,7 +3229,8 @@ function stLB(D,list,i){let cur=i;const ov=document.createElement('div');ov.clas
   let tx=null;ov.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});ov.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50){cur=(cur+(dx<0?1:-1)+list.length)%list.length;draw()}},{passive:true});
   document.addEventListener('keydown',key);draw();document.body.appendChild(ov)}
 function renderFieldTab(p){fdConnect(p);bdShell(p,'field');drawField(p)}
-function drawField(p){const m=document.getElementById('main');if(!m)return;const c=ctCur(p);
+const FD_T=200;function fdCwGet(){try{return +localStorage.getItem('fdCw')||400}catch(e){return 400}}
+function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._p=p;if(!FDV.ref)FDV.pic=fdCwGet()<FD_T;else FDV.pic=false;const c=ctCur(p);
   if(!c){m.innerHTML=`<div class="empty" style="padding:60px 0">아직 콘티가 없어요.</div>`;return}
   const F=p.fieldChecks||(p.fieldChecks={});
   const nums=Object.keys(c.scenes).map(Number).sort((a,b)=>a-b);
@@ -3252,7 +3256,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;const
         html+=`<div class="fdr" data-ck="${esc(ck)}"${sm?' data-same="1"':''}><button class="fdck" title="찍었어요">✓</button><div class="fdno">[ ${esc(no)} ]</div><div class="fdim" data-fxim="${esc(ck)}">${imgs}</div><div class="fdtx"><div class="fdshot"><span class="fdn">[${esc(no)}]</span>${esc(o.shot||'')}</div><div class="fdit">${ctItemsHTML(o)}</div><div data-fx="${esc(ck)}"></div></div></div>`});
       html+=`</div>`});
     html+=`</section>`});
-  m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${true?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['pic','그림만'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.pic?'pic':FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
+  m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${true?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
   m.classList.add('fdpaper');
   const W=document.getElementById('fdwrap');
   const tdItem=(t,withSc)=>{const d=tdDue(t.due);return `<li class="fdtdi${t.done?' done':''}"><button class="fdtdk" data-tdk="${t.id}">${t.done?'✓':''}</button><span class="tx">${esc(t.text)}</span>${withSc&&(t.scenes||[]).length?`<small>S#${(t.scenes||[]).slice(0,3).join(', ')}${t.scenes.length>3?'…':''}</small>`:''}${t.loc?`<small>${esc(t.loc)}</small>`:''}${d?`<em class="${d.cls}">${d.txt}</em>`:''}</li>`};
@@ -3272,8 +3276,8 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;const
     const a=e.target.closest('.fdall');if(a){const sec=a.closest('.fdsc');const rs=[...sec.querySelectorAll('.fdr')];const all=rs.every(r=>F[r.dataset.ck]);rs.forEach(r=>{const k=r.dataset.ck;if(all){if(F[k]){delete F[k];fdPush(p,k,null)}}else if(!F[k]){F[k]=Date.now();fdPush(p,k,F[k])}});sync();fdSave(p);return}
     const im=e.target.closest('img[data-lb]');if(im){ctLB(LB,+im.dataset.lb);return}
   });
-  FDV.pcw=(()=>{const k=(FDV.pic||FDV.ref)?'fdPcw':'fdCw';try{return +localStorage.getItem(k)||(k==='fdCw'?400:300)}catch(e){return k==='fdCw'?400:300}})();fdSetPcw(FDV.pcw);{const r=document.getElementById('fdpcw');if(r)r.oninput=()=>fdSetPcw(+r.value,true)}
-  document.querySelectorAll('[data-fdm]').forEach(b=>b.onclick=()=>{const k=b.dataset.fdm;FDV.ref=k==='ref';FDV.pic=k==='pic';try{localStorage.setItem('fdRef',FDV.ref?'1':'0');localStorage.setItem('fdPic',FDV.pic?'1':'0')}catch(e){}drawField(p);window.scrollTo(0,0)});
+  FDV.pcw=FDV.ref?(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})():fdCwGet();fdSetPcw(FDV.pcw);{const r=document.getElementById('fdpcw');if(r)r.oninput=()=>fdSetPcw(+r.value,true)}
+  document.querySelectorAll('[data-fdm]').forEach(b=>b.onclick=()=>{const k=b.dataset.fdm;FDV.ref=k==='ref';FDV.pic=false;try{localStorage.setItem('fdRef',FDV.ref?'1':'0');localStorage.setItem('fdPic',FDV.pic?'1':'0')}catch(e){}drawField(p);window.scrollTo(0,0)});
   document.getElementById('fdfold').onchange=e=>{FDV.fold=e.target.checked;W.classList.toggle('fold',FDV.fold)};
   const J=document.getElementById('fdjump');J.onchange=()=>{const e=document.getElementById('fd'+J.value);if(e)e.scrollIntoView({block:'start'})};
   document.getElementById('fdnext').onclick=()=>{const rs=[...W.querySelectorAll('.fdr:not(.on)')];if(!rs.length){wsToast&&wsToast('다 찍었어요');return}
