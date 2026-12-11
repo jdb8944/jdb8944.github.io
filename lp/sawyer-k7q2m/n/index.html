@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796972918";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796975322";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -3192,7 +3192,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // ================= 현장 콘티 =================
 let FDV={fold:false,ref:(()=>{try{return localStorage.getItem('fdRef')==='1'}catch(e){return false}})(),pic:(()=>{try{return localStorage.getItem('fdPic')==='1'}catch(e){return false}})(),pcw:(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})()};
 function fdSetPcw(w,save){w=Math.max(36,Math.min(520,Math.round(w)));FDV.pcw=w;document.documentElement.style.setProperty('--pcw',w+'px');document.body.classList.toggle('pcsmall',FDV.pic&&w<110);document.body.classList.toggle('rfsmall',FDV.ref&&w<170);document.body.classList.toggle('fdpicm',!!FDV.pic&&!FDV.ref);const ct=!FDV.pic&&!FDV.ref;document.body.classList.toggle('fdconti',ct);document.body.classList.toggle('ctsmall',ct&&w<130);const r=document.getElementById('fdpcw');if(r&&+r.value!==w)r.value=w;if(save||!FDV.ref){try{localStorage.setItem(FDV.ref?'fdPcw':'fdCw',String(w))}catch(e){}}
-  if(!FDV.ref&&FDV._p&&(w<FD_T)!==FDV.pic&&!FDV._flip){FDV._flip=1;requestAnimationFrame(()=>{FDV._flip=0;const ss=[...document.querySelectorAll('#fdwrap [data-n]')];const cur=ss.find(e=>e.getBoundingClientRect().bottom>80);const n=cur&&cur.dataset.n;drawField(FDV._p);if(n){const e=document.getElementById('fd'+n);if(e)e.scrollIntoView({block:'start'})}})}}
+  if(!FDV.ref&&FDV._p&&(w<FD_T)!==FDV.pic&&!FDV._flip){FDV._flip=1;requestAnimationFrame(()=>{FDV._flip=0;const ss=[...document.querySelectorAll('#fdwrap [data-n]')];const cur=ss.find(e=>e.getBoundingClientRect().bottom>80);const n=FDV._goto||(cur&&cur.dataset.n);FDV._goto=0;drawField(FDV._p);if(n){const e=document.getElementById('fd'+n);if(e){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,e.getBoundingClientRect().top+scrollY-off)}}})}}
 (()=>{let d0=0,w0=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   const inPic=e=>e.target.closest&&e.target.closest('#fdwrap');
   document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPic(e)){d0=dist(e.touches);w0=FDV.pcw}},{passive:true});
@@ -3265,7 +3265,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._
   m.classList.add('fdpaper');
   const W=document.getElementById('fdwrap');
   W.addEventListener('click',e=>{const h=e.target.closest('.fdpics .fdsh');if(!h||!document.body.classList.contains('pcsmall'))return;e.stopPropagation();const sec=h.closest('[data-n]');const n=sec&&sec.dataset.n;
-    fdSetPcw(Math.min(FD_T-10,Math.max(170,Math.floor((W.clientWidth-8)/2))),true);requestAnimationFrame(()=>{const el=document.getElementById('fd'+n);if(el){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,el.getBoundingClientRect().top+scrollY-off)}})},true);
+    FDV._goto=n;fdSetPcw(520,true);requestAnimationFrame(()=>0,()=>{const el=document.getElementById('fd'+n);if(el){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,el.getBoundingClientRect().top+scrollY-off)}})},true);
   const tdItem=(t,withSc)=>{const d=tdDue(t.due);return `<li class="fdtdi${t.done?' done':''}"><button class="fdtdk" data-tdk="${t.id}">${t.done?'✓':''}</button><span class="tx">${esc(t.text)}</span>${withSc&&(t.scenes||[]).length?`<small>S#${(t.scenes||[]).slice(0,3).join(', ')}${t.scenes.length>3?'…':''}</small>`:''}${t.loc?`<small>${esc(t.loc)}</small>`:''}${d?`<em class="${d.cls}">${d.txt}</em>`:''}</li>`};
   const tdDraw=()=>{const all=tdList(p),open=all.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created-b.created);
     let op=false;try{op=localStorage.getItem('fdTdOpen')==='1'}catch(e){}
