@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796984468";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796999857";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1576,6 +1576,7 @@ main.fdpaper.fddark{filter:invert(1) hue-rotate(180deg);background:#fff}
 main.fdpaper.fddark img{filter:invert(1) hue-rotate(180deg)}
 main.fdpaper.fddark .fdimg:not(.fx-phslot)>img,main.fdpaper.fddark .fdpc .fdimg:not(.fx-phslot) img{filter:brightness(1.08)}
 main.fdpaper.fddark .fdpics .fdsh,main.fdpaper.fddark .fdshn{filter:invert(1) hue-rotate(180deg)}
+.fdpc .fdimg:not(.fx-phslot) img,.fdr .fdimg:not(.fx-phslot) img{aspect-ratio:16/9;object-fit:contain}
 </style>
 </head>
 <body>
@@ -3196,16 +3197,23 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // ================= 현장 콘티 =================
 let FDV={fold:false,ref:(()=>{try{return localStorage.getItem('fdRef')==='1'}catch(e){return false}})(),pic:(()=>{try{return localStorage.getItem('fdPic')==='1'}catch(e){return false}})(),pcw:(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})()};
 function fdSetPcw(w,save){w=Math.max(36,Math.min(520,Math.round(w)));FDV.pcw=w;document.documentElement.style.setProperty('--pcw',w+'px');document.body.classList.toggle('pcsmall',FDV.pic&&w<110);document.body.classList.toggle('rfsmall',FDV.ref&&w<170);document.body.classList.toggle('fdpicm',!!FDV.pic&&!FDV.ref);const ct=!FDV.pic&&!FDV.ref;document.body.classList.toggle('fdconti',ct);document.body.classList.toggle('ctsmall',ct&&w<130);const r=document.getElementById('fdpcw');if(r&&+r.value!==w)r.value=w;if(save||!FDV.ref){try{localStorage.setItem(FDV.ref?'fdPcw':'fdCw',String(w))}catch(e){}}
-  if(!FDV.ref&&FDV._p&&(w<FD_T)!==FDV.pic&&!FDV._flip){FDV._flip=1;requestAnimationFrame(()=>{FDV._flip=0;const ss=[...document.querySelectorAll('#fdwrap [data-n]')];const cur=ss.find(e=>e.getBoundingClientRect().bottom>80);const n=FDV._goto||(cur&&cur.dataset.n);FDV._goto=0;drawField(FDV._p);if(n){const e=document.getElementById('fd'+n);if(e){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,e.getBoundingClientRect().top+scrollY-off)}}})}}
-(()=>{let d0=0,w0=0,md=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  if(!FDV.ref&&FDV._p&&(w<FD_T)!==FDV.pic&&!FDV._flip){FDV._flip=1;requestAnimationFrame(()=>{FDV._flip=0;const ss=[...document.querySelectorAll('#fdwrap [data-n]')];const cur=ss.find(e=>e.getBoundingClientRect().bottom>80);const n=FDV._goto||(cur&&cur.dataset.n);FDV._goto=0;drawField(FDV._p);if(n){const go=()=>{let e=document.getElementById('fd'+n);if(e){if(!e.getBoundingClientRect().height)e=e.querySelector('.fdsh')||e.firstElementChild||e;const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,e.getBoundingClientRect().top+scrollY-off)}};go();let mv=0;const st=()=>{mv=1};window.addEventListener('touchstart',st,{once:true,passive:true});setTimeout(()=>{if(!mv)go()},350);setTimeout(()=>{if(!mv)go()},1200)}})}}
+(()=>{let d0=0,w0=0,md=null,cx=0,cy=0,W=null,wt=0,anc=null,af=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   const inPic=e=>e.target.closest&&e.target.closest('#fdwrap');
   const vs=()=>(window.visualViewport&&visualViewport.scale)||1;
   const atMax=()=>!FDV.ref&&FDV.pcw>=520;
-  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPic(e)){d0=dist(e.touches);w0=FDV.pcw;md=null}},{passive:true});
+  // 손가락 줌 중에는 화면을 확대·축소만 해서 부드럽게, 손을 떼면 한 번에 다시 배치
+  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&inPic(e)){const t=e.touches;d0=dist(t);w0=FDV.pcw;wt=w0;md=null;cx=(t[0].clientX+t[1].clientX)/2;cy=(t[0].clientY+t[1].clientY)/2;W=document.getElementById('fdwrap');
+    const hit=document.elementFromPoint(cx,cy);anc=hit&&hit.closest&&(hit.closest('.fdr,.fdpc,[data-n]'));if(anc){const r=anc.getBoundingClientRect();af=r.height?(cy-r.top)/r.height:0}}},{passive:true});
   document.addEventListener('touchmove',e=>{if(!d0||e.touches.length!==2)return;const r=dist(e.touches)/d0;
-    if(md===null){if(Math.abs(r-1)<0.03)return;md=(vs()>1.02||(atMax()&&r>1))?'native':'custom'}
-    if(md==='native')return;e.preventDefault();fdSetPcw(w0*r)},{passive:false});
-  document.addEventListener('touchend',e=>{if(d0&&e.touches.length<2){if(md==='custom')fdSetPcw(FDV.pcw,true);d0=0;md=null}},{passive:true});
+    if(md===null){if(Math.abs(r-1)<0.03)return;md=(vs()>1.02||(atMax()&&r>1))?'native':'custom';if(md==='custom'&&W){const R=W.getBoundingClientRect();W.style.transformOrigin=(cx-R.left)+'px '+(cy-R.top)+'px';W.style.willChange='transform'}}
+    if(md==='native')return;e.preventDefault();wt=Math.max(36,Math.min(520,w0*r));if(W)W.style.transform='scale('+(wt/w0)+')'},{passive:false});
+  document.addEventListener('touchend',e=>{if(!d0||e.touches.length>=2)return;const was=md;d0=0;md=null;if(was!=='custom')return;
+    if(W){W.style.transform='';W.style.willChange='';W.style.transformOrigin=''}
+    const flip=!FDV.ref&&(wt<FD_T)!==FDV.pic;const sec=anc&&anc.closest&&anc.closest('[data-n]');
+    if(flip&&sec)FDV._goto=sec.dataset.n;
+    fdSetPcw(wt,true);
+    if(!flip&&anc&&anc.isConnected){const r=anc.getBoundingClientRect();window.scrollBy(0,r.top+af*r.height-cy)}},{passive:true});
   document.addEventListener('gesturestart',e=>{if(inPic(e)&&!atMax()&&vs()<=1.02)e.preventDefault()});
   document.addEventListener('wheel',e=>{if(e.ctrlKey&&inPic(e)){if(atMax()&&e.deltaY<0)return;e.preventDefault();fdSetPcw(FDV.pcw*Math.exp(-e.deltaY/120),true)}},{passive:false});
 })();if(FDV.pic)FDV.ref=false;
