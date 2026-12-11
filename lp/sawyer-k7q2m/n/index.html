@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797000141";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1797001766";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
