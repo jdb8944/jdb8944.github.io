@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796975982";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796984468";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1572,6 +1572,10 @@ body.pcsmall .fdpics .fdsh{cursor:zoom-in}
 body.fdconti #fdwrap .fdscm .fx-ps{display:grid;grid-template-columns:repeat(auto-fill,min(calc(55% - 4px),calc(var(--pcw) * 1.15)));gap:8px;margin:8px 0}
 #fdwrap .fdscm .fx-sth{width:100%;height:auto;object-fit:contain;background:#111;display:block;cursor:zoom-in;border-radius:0}
 #fdwrap .fdscp,#fdwrap .fdscp .fx-ps{display:contents}#fdwrap .fdscp .fx-m,#fdwrap .fdscp .fx-acts,#fdwrap .fdscp .fx-up{display:none}
+main.fdpaper.fddark{filter:invert(1) hue-rotate(180deg);background:#fff}
+main.fdpaper.fddark img{filter:invert(1) hue-rotate(180deg)}
+main.fdpaper.fddark .fdimg:not(.fx-phslot)>img,main.fdpaper.fddark .fdpc .fdimg:not(.fx-phslot) img{filter:brightness(1.08)}
+main.fdpaper.fddark .fdpics .fdsh,main.fdpaper.fddark .fdshn{filter:invert(1) hue-rotate(180deg)}
 </style>
 </head>
 <body>
@@ -3265,8 +3269,9 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._
         html+=`<div class="fdr" data-ck="${esc(ck)}"${sm?' data-same="1"':''}><button class="fdck" title="찍었어요">✓</button><div class="fdno">[ ${esc(no)} ]</div><div class="fdim" data-fxim="${esc(ck)}">${imgs}</div><div class="fdtx"><div class="fdshot"><span class="fdn">[${esc(no)}]</span>${esc(o.shot||'')}</div><div class="fdit">${ctItemsHTML(o)}</div><div data-fx="${esc(ck)}"></div></div></div>`});
       html+=`</div>`});
     html+=`</section>`});
-  m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${true?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
-  m.classList.add('fdpaper');
+  m.innerHTML=`<div class="fdbar"><b>현장 콘티</b><span class="fdprog" id="fdprog"></span><select id="fdjump" class="btn sm">${nums.map(n=>`<option value="${n}">#${n}</option>`).join('')}</select>${true?`<label class="fdsz" title="그림 크기 (두 손가락으로 줌해도 돼요)">크기 <input type="range" id="fdpcw" min="36" max="520" step="2" value="${FDV.pcw}"></label>`:''}<span class="seg bdseg fdmode">${[['conti','콘티'],['ref','레퍼런스']].map(([k,l])=>`<button data-fdm="${k}" class="${(FDV.ref?'ref':'conti')===k?'on':''}">${l}</button>`).join('')}</span><button class="btn sm" id="fdnext"${FDV.ref||FDV.pic?' hidden':''}>안 찍은 다음 컷 ↓</button><label class="fdfold"><input type="checkbox" id="fdfold"${FDV.fold?' checked':''}> 찍은 컷 접기</label><button class="btn sm" id="fddark">${FDV.dark?'밝게':'어둡게'}</button><span class="sp"></span><button class="btn sm ghost" id="fdreset">체크 전부 지우기</button></div><div id="fdtdtop"></div><div class="fdwrap${FDV.fold?' fold':''}" id="fdwrap">${html}<div class="fdend">마지막 컷이에요</div></div>`;
+  m.classList.add('fdpaper');if(FDV.dark===undefined){try{FDV.dark=localStorage.getItem('fdDark')==='1'}catch(e){FDV.dark=false}}m.classList.toggle('fddark',!!FDV.dark);
+  {const db=document.getElementById('fddark');if(db)db.onclick=()=>{FDV.dark=!FDV.dark;try{localStorage.setItem('fdDark',FDV.dark?'1':'0')}catch(e){}m.classList.toggle('fddark',FDV.dark);db.textContent=FDV.dark?'밝게':'어둡게'}}
   const W=document.getElementById('fdwrap');
   W.addEventListener('click',e=>{const h=e.target.closest('.fdpics .fdsh');if(!h||!document.body.classList.contains('pcsmall'))return;e.stopPropagation();const sec=h.closest('[data-n]');const n=sec&&sec.dataset.n;
     FDV._goto=n;fdSetPcw(520,true);requestAnimationFrame(()=>0,()=>{const el=document.getElementById('fd'+n);if(el){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,el.getBoundingClientRect().top+scrollY-off)}})},true);
