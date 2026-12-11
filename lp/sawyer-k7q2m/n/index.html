@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796945454";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1796972918";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1569,6 +1569,9 @@ body.ctsmall #fdwrap .fdr{padding:6px;gap:6px}
 body.fdpicm #fdprog{display:none}
 body.pcsmall .fdpc.on .fdimg img{outline:none!important}.fdpc.on .fdpl{text-decoration:none!important}
 body.pcsmall .fdpics .fdsh{cursor:zoom-in}
+body.fdconti #fdwrap .fdscm .fx-ps{display:grid;grid-template-columns:repeat(auto-fill,min(calc(55% - 4px),calc(var(--pcw) * 1.15)));gap:8px;margin:8px 0}
+#fdwrap .fdscm .fx-sth{width:100%;height:auto;object-fit:contain;background:#111;display:block;cursor:zoom-in;border-radius:0}
+#fdwrap .fdscp,#fdwrap .fdscp .fx-ps{display:contents}#fdwrap .fdscp .fx-m,#fdwrap .fdscp .fx-acts,#fdwrap .fdscp .fx-up{display:none}
 </style>
 </head>
 <body>
@@ -3117,8 +3120,9 @@ window.FX=(function(){
     FS.onSnapshot(memoRef(),s=>{MEMO=(s.exists()&&s.data().m)||{};drawAll()},e=>console.warn('fx memo',e));
     FS.onSnapshot(FS.collection(db,'plans',plan,'fieldphotos'),s=>{const P={};s.forEach(d=>{const x=d.data();if(!x||!x.k)return;(P[x.k]=P[x.k]||[]).push({id:d.id,th:x.th,t:x.t||0})});Object.values(P).forEach(a=>a.sort((a,b)=>a.t-b.t));PH=P;drawAll()},e=>console.warn('fx photo',e));
     drawAll()}
-  function box(k){const m=MEMO[k]||'',ph=PH[k]||[],up=busy[k]||0;
-    return `${m?`<div class="fx-m" data-fxe="${esc(k)}">${esc(m)}</div>`:''}${ph.length||up?`<div class="fx-ps">${ph.map(p=>`<img class="fx-th" data-fxp="${esc(p.id)}" src="${esc(p.th)}" alt="">`).join('')}${up?`<span class="fx-up">올리는 중…</span>`:''}</div>`:''}<div class="fx-acts">${ph.length?`<button class="fx-b" data-fxd="${esc(k)}">${SHOWDRAW[k]?'사진 보기':'콘티 그림'}</button>`:''}<button class="fx-b" data-fxm="${esc(k)}">${m?'메모 고치기':(/\|S$/.test(k)?'+ 씬 메모':'+ 메모')}</button><label class="fx-b">+ 사진<input type="file" accept="image/*" multiple data-fxa="${esc(k)}" hidden></label></div>`}
+  function box(k){const m=MEMO[k]||'',ph=PH[k]||[],up=busy[k]||0;const isS=/\|S$/.test(k);
+    if(isS&&FS)ph.forEach(p=>{if(!FULL[p.id]&&!LOADING[p.id]){LOADING[p.id]=1;FS.getDoc(FS.doc(db,'plans',plan,'fieldphotos_full',p.id)).then(s=>{if(s.exists()){FULL[p.id]=s.data().d;drawAll()}}).catch(()=>{}).finally(()=>{delete LOADING[p.id]})}});
+    return `${m?`<div class="fx-m" data-fxe="${esc(k)}">${esc(m)}</div>`:''}${ph.length||up?`<div class="fx-ps">${ph.map(p=>`<img class="fx-th${isS?' fx-sth':''}" data-fxp="${esc(p.id)}" src="${esc(isS&&FULL[p.id]||p.th)}" alt="">`).join('')}${up?`<span class="fx-up">올리는 중…</span>`:''}</div>`:''}<div class="fx-acts">${ph.length?`<button class="fx-b" data-fxd="${esc(k)}">${SHOWDRAW[k]?'사진 보기':'콘티 그림'}</button>`:''}<button class="fx-b" data-fxm="${esc(k)}">${m?'메모 고치기':(/\|S$/.test(k)?'+ 씬 메모':'+ 메모')}</button><label class="fx-b">+ 사진<input type="file" accept="image/*" multiple data-fxa="${esc(k)}" hidden></label></div>`}
   function slot(el){const k=el.dataset.fxim,ph=PH[k]||[];
     const orig=[...el.children].filter(c=>!c.classList.contains('fx-phslot'));
     [...el.querySelectorAll(':scope>.fx-phslot')].forEach(x=>{if(!FS||!ph.some(p=>p.id===x.dataset.id))x.remove()});
@@ -3243,7 +3247,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._
     scn.groups.forEach(g=>g.cuts.forEach((x,i)=>{const o=ctObj(x);const no=o.no||String(i+1);const R=(o.refs||[]).map(r=>ctRefS(r)).filter(Boolean);if(!R.length)return;const lab=(g.sid||n)+'-'+no;const on=!!F[fdKey(n,g,no)];
       body+=`<div class="fdrf${on?' on':''}"><div class="fdrfl"><b>${esc(lab)}</b>${on?'<span class="ok">✓ 찍음</span>':''}<span class="t">${esc(o.shot||'')}</span></div><div class="fdrfi">${R.map(st=>{const idx=LB.length;LB.push({src:st._img,lab,n,cut:o});return `<figure><img loading="lazy" src="${esc(st._img)}" data-lb="${idx}" alt=""><figcaption>${esc(st._film.title)} ${st._film.year||''}${st.size?' · '+esc(st.size):''}</figcaption></figure>`}).join('')}</div></div>`}));
     if(body)html+=`<section class="fdrfs" id="fd${n}" data-n="${n}"><div class="fdsh"><b class="fdshn">S#${n}</b><span class="fdrfp">${esc((s&&s.place)||'')}</span></div>${body}</section>`});
-  if(FDV.pic)nums.forEach(n=>{const scn=c.scenes[n];const s=S.find(x=>x.n===n);let body='';
+  if(FDV.pic)nums.forEach(n=>{const scn=c.scenes[n];const s=S.find(x=>x.n===n);let body=`<div class="fdscm fdscp" data-fx="${n}|S"></div>`;
     scn.groups.forEach(g=>g.cuts.forEach((x,i)=>{const o=ctObj(x);const no=o.no||String(i+1);const ck=fdKey(n,g,no);const lab=(g.sid||n)+'-'+no;
       const imgs=o.f.map(f=>{const idx=LB.length;LB.push({src:ctSrc(c,f),lab,n,cut:o});return `<span class="fdimg"><img loading="lazy" src="${esc(ctSrc(c,f))}" data-lb="${idx}" alt=""></span>`}).join('');
       if(!imgs)return;body+=`<div class="fdpc${F[ck]?' on':''}" data-pck="${esc(ck)}"><span class="fdpl">${esc(lab)}</span><div class="fdim" data-fxim="${esc(ck)}">${imgs}</div></div>`}));
