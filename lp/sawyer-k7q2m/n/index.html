@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1796999857";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
+<script>window.APPVER="1797000141";fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -3249,6 +3249,9 @@ function stLB(D,list,i){let cur=i;const ov=document.createElement('div');ov.clas
   ov.onclick=e=>{const d=e.target.closest('[data-d]');if(d){cur=(cur+(+d.dataset.d)+list.length)%list.length;draw();return}if(e.target===ov||e.target.closest('[data-x]'))close()};
   let tx=null;ov.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});ov.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50){cur=(cur+(dx<0?1:-1)+list.length)%list.length;draw()}},{passive:true});
   document.addEventListener('keydown',key);draw();document.body.appendChild(ov)}
+
+// 씬 번호로 크게 펼친 뒤 '뒤로'를 누르면 펼치기 전 그림만 화면으로
+window.addEventListener('popstate',e=>{const st=e.state;if(!st||!st.fdw||VIEW.tab!=='field'||!FDV._p)return;FDV._goto=st.fdn||0;fdSetPcw(st.fdw,true)});
 function renderFieldTab(p){fdConnect(p);bdShell(p,'field');drawField(p)}
 const FD_T=200;function fdCwGet(){try{return +localStorage.getItem('fdCw')||400}catch(e){return 400}}
 function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._p=p;if(!FDV.ref)FDV.pic=fdCwGet()<FD_T;else FDV.pic=false;const c=ctCur(p);
@@ -3282,7 +3285,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._
   {const db=document.getElementById('fddark');if(db)db.onclick=()=>{FDV.dark=!FDV.dark;try{localStorage.setItem('fdDark',FDV.dark?'1':'0')}catch(e){}m.classList.toggle('fddark',FDV.dark);db.textContent=FDV.dark?'밝게':'어둡게'}}
   const W=document.getElementById('fdwrap');
   W.addEventListener('click',e=>{const h=e.target.closest('.fdpics .fdsh');if(!h||!document.body.classList.contains('pcsmall'))return;e.stopPropagation();const sec=h.closest('[data-n]');const n=sec&&sec.dataset.n;
-    FDV._goto=n;fdSetPcw(520,true);requestAnimationFrame(()=>0,()=>{const el=document.getElementById('fd'+n);if(el){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,el.getBoundingClientRect().top+scrollY-off)}})},true);
+    try{history.replaceState(Object.assign({},history.state||{},{fdw:FDV.pcw,fdn:n}),'');history.pushState({fdz:1},'')}catch(e){}FDV._goto=n;fdSetPcw(520,true);requestAnimationFrame(()=>0,()=>{const el=document.getElementById('fd'+n);if(el){const b=document.querySelector('.fdbar');const off=b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70;window.scrollTo(0,el.getBoundingClientRect().top+scrollY-off)}})},true);
   const tdItem=(t,withSc)=>{const d=tdDue(t.due);return `<li class="fdtdi${t.done?' done':''}"><button class="fdtdk" data-tdk="${t.id}">${t.done?'✓':''}</button><span class="tx">${esc(t.text)}</span>${withSc&&(t.scenes||[]).length?`<small>S#${(t.scenes||[]).slice(0,3).join(', ')}${t.scenes.length>3?'…':''}</small>`:''}${t.loc?`<small>${esc(t.loc)}</small>`:''}${d?`<em class="${d.cls}">${d.txt}</em>`:''}</li>`};
   const tdDraw=()=>{const all=tdList(p),open=all.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created-b.created);
     let op=false;try{op=localStorage.getItem('fdTdOpen')==='1'}catch(e){}
