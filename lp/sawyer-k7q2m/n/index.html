@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797001766";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797057233";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -3252,7 +3252,20 @@ function stLB(D,list,i){let cur=i;const ov=document.createElement('div');ov.clas
 
 // 씬 번호로 크게 펼친 뒤 '뒤로'를 누르면 펼치기 전 그림만 화면으로
 window.addEventListener('popstate',e=>{const st=e.state;if(!st||!st.fdw||VIEW.tab!=='field'||!FDV._p)return;FDV._goto=st.fdn||0;fdSetPcw(st.fdw,true)});
-function renderFieldTab(p){fdConnect(p);bdShell(p,'field');drawField(p)}
+
+// 콘티 / 레퍼런스 각각 보던 자리를 기억해요 (앱을 다시 열어도)
+function fdOff(){const b=document.querySelector('.fdbar');return b&&getComputedStyle(b).position==='sticky'?b.getBoundingClientRect().height+8:70}
+function fdBox(e){let r=e.getBoundingClientRect();if(!r.height){const c=e.querySelector('.fdsh')||e.firstElementChild;if(c)r=c.getBoundingClientRect()}return r}
+function fdMode(){return FDV.ref?'ref':'conti'}
+function fdPosLoad(){if(!FDV.pos){try{FDV.pos=JSON.parse(localStorage.getItem('fdPos')||'{}')}catch(e){FDV.pos={}}}return FDV.pos}
+function fdPosSave(){const W=document.getElementById('fdwrap');if(!W||VIEW.tab!=='field')return;const off=fdOff();const ss=[...W.querySelectorAll(':scope>[data-n]')];
+  let cur=null;for(const e of ss){const r=fdBox(e);if(r.top<=off+2)cur=e;else break}
+  const P=fdPosLoad();P[fdMode()]=cur?{n:cur.dataset.n,d:Math.max(0,off-fdBox(cur).top),w:FDV.pcw}:{n:0};try{localStorage.setItem('fdPos',JSON.stringify(P))}catch(e){}}
+function fdPosRestore(){const P=fdPosLoad()[fdMode()];if(!P||!P.n){window.scrollTo(0,0);return}
+  const go=()=>{const e=document.getElementById('fd'+P.n);if(!e)return;const d=P.w===FDV.pcw?P.d:0;window.scrollTo(0,fdBox(e).top+scrollY-fdOff()+d)};
+  go();let mv=0;const st=()=>{mv=1};window.addEventListener('touchstart',st,{once:true,passive:true});window.addEventListener('wheel',st,{once:true,passive:true});setTimeout(()=>{if(!mv)go()},350);setTimeout(()=>{if(!mv)go()},1200);setTimeout(()=>{if(!mv)go()},2500)}
+{let t=0;window.addEventListener('scroll',()=>{if(VIEW.tab!=='field')return;clearTimeout(t);t=setTimeout(fdPosSave,400)},{passive:true})}
+function renderFieldTab(p){fdConnect(p);bdShell(p,'field');drawField(p);requestAnimationFrame(fdPosRestore)}
 const FD_T=200;function fdCwGet(){try{return +localStorage.getItem('fdCw')||400}catch(e){return 400}}
 function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._p=p;if(!FDV.ref)FDV.pic=fdCwGet()<FD_T;else FDV.pic=false;const c=ctCur(p);
   if(!c){m.innerHTML=`<div class="empty" style="padding:60px 0">아직 콘티가 없어요.</div>`;return}
@@ -3304,7 +3317,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._
     const im=e.target.closest('img[data-lb]');if(im){ctLB(LB,+im.dataset.lb);return}
   });
   FDV.pcw=FDV.ref?(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})():fdCwGet();fdSetPcw(FDV.pcw);{const r=document.getElementById('fdpcw');if(r)r.oninput=()=>fdSetPcw(+r.value,true)}
-  document.querySelectorAll('[data-fdm]').forEach(b=>b.onclick=()=>{const k=b.dataset.fdm;FDV.ref=k==='ref';FDV.pic=false;try{localStorage.setItem('fdRef',FDV.ref?'1':'0');localStorage.setItem('fdPic',FDV.pic?'1':'0')}catch(e){}drawField(p);window.scrollTo(0,0)});
+  document.querySelectorAll('[data-fdm]').forEach(b=>b.onclick=()=>{const k=b.dataset.fdm;if(k===fdMode())return;fdPosSave();FDV.ref=k==='ref';FDV.pic=false;try{localStorage.setItem('fdRef',FDV.ref?'1':'0');localStorage.setItem('fdPic',FDV.pic?'1':'0')}catch(e){}drawField(p);requestAnimationFrame(fdPosRestore)});
   document.getElementById('fdfold').onchange=e=>{FDV.fold=e.target.checked;W.classList.toggle('fold',FDV.fold)};
   const J=document.getElementById('fdjump');J.onchange=()=>{const e=document.getElementById('fd'+J.value);if(e)e.scrollIntoView({block:'start'})};
   document.getElementById('fdnext').onclick=()=>{const rs=[...W.querySelectorAll('.fdr:not(.on)')];if(!rs.length){wsToast&&wsToast('다 찍었어요');return}
