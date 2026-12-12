@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797062731";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797064989";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1577,6 +1577,7 @@ main.fdpaper.fddark img{filter:invert(1) hue-rotate(180deg)}
 main.fdpaper.fddark .fdimg:not(.fx-phslot)>img,main.fdpaper.fddark .fdpc .fdimg:not(.fx-phslot) img{filter:brightness(1.08)}
 main.fdpaper.fddark .fdpics .fdsh,main.fdpaper.fddark .fdshn{filter:invert(1) hue-rotate(180deg)}
 .fdpc .fdimg:not(.fx-phslot) img,.fdr .fdimg:not(.fx-phslot) img{aspect-ratio:16/9;object-fit:contain}
+.fdr.on .fdimg.fx-phslot img{outline:1.5px solid #e8111b;outline-offset:-1.5px}
 </style>
 </head>
 <body>
