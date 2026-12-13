@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797065168";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797130591";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=1"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w1"></script>
@@ -1578,6 +1578,7 @@ main.fdpaper.fddark .fdimg:not(.fx-phslot)>img,main.fdpaper.fddark .fdpc .fdimg:
 main.fdpaper.fddark .fdpics .fdsh,main.fdpaper.fddark .fdshn{filter:invert(1) hue-rotate(180deg)}
 .fdpc .fdimg:not(.fx-phslot) img,.fdr .fdimg:not(.fx-phslot) img{aspect-ratio:16/9;object-fit:contain}
 .fdr.on .fdimg.fx-phslot img{outline:1.5px solid #e8111b;outline-offset:-1.5px}
+.fxdrop{outline:3px dashed #7b3fe4!important;outline-offset:2px;background:rgba(123,63,228,.08)!important}
 </style>
 </head>
 <body>
@@ -3176,7 +3177,7 @@ window.FX=(function(){
     },true);
     root.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-fxa]');if(!i)return;const k=i.dataset.fxa;[...i.files].forEach(f=>add(k,f));i.value=''})}
     drawAll()}
-  return {start,mount,drawAll,memo:k=>MEMO[k]||''};
+  return {start,mount,drawAll,memo:k=>MEMO[k]||'',add:(k,f)=>FS?add(k,f):say('아직 연결 중이에요. 잠시 후 다시 놓아 주세요'),ready:()=>!!FS};
 })();
 
 // ---- 브레이크다운에서 바로 보는 씬 체크리스트 ----
@@ -3266,6 +3267,17 @@ function fdPosRestore(){const P=fdPosLoad()[fdMode()];if(!P||!P.n){window.scroll
   const go=()=>{const e=document.getElementById('fd'+P.n);if(!e)return;const d=P.w===FDV.pcw?P.d:0;window.scrollTo(0,fdBox(e).top+scrollY-fdOff()+d)};
   go();let mv=0;const st=()=>{mv=1};window.addEventListener('touchstart',st,{once:true,passive:true});window.addEventListener('wheel',st,{once:true,passive:true});setTimeout(()=>{if(!mv)go()},350);setTimeout(()=>{if(!mv)go()},1200);setTimeout(()=>{if(!mv)go()},2500)}
 {let t=0;window.addEventListener('scroll',()=>{if(VIEW.tab!=='field')return;clearTimeout(t);t=setTimeout(fdPosSave,400)},{passive:true})}
+
+// 바탕화면 스틸을 컷 그림(또는 씬 사진 칸) 위로 끌어다 놓으면 그 컷 사진으로 올라가요
+(()=>{let hov=null;const keyOf=t=>{if(!t||!t.closest)return null;const c=t.closest('.fdr,.fdpc,.ctcw,[data-fxim]');if(c){const im=c.matches('[data-fxim]')?c:c.querySelector('[data-fxim]');if(im)return [im.dataset.fxim,c]}
+    const sb=t.closest('[data-fx$="|S"]');if(sb)return [sb.dataset.fx,sb];const sec=t.closest('#fdwrap [data-n]');if(sec){const b=sec.querySelector('[data-fx$="|S"]');if(b)return [b.dataset.fx,sec.querySelector('.fdsh')||sec]}return null};
+  const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+  const clear=()=>{if(hov){hov.classList.remove('fxdrop');hov=null}};
+  document.addEventListener('dragover',e=>{if(!hasFiles(e))return;const r=keyOf(e.target);if(!r){clear();return}e.preventDefault();e.dataTransfer.dropEffect='copy';if(hov!==r[1]){clear();hov=r[1];hov.classList.add('fxdrop')}});
+  document.addEventListener('dragleave',e=>{if(!e.relatedTarget)clear()});
+  document.addEventListener('drop',e=>{if(!hasFiles(e))return;const r=keyOf(e.target);clear();if(!r)return;e.preventDefault();
+    const fs=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|tiff?)$/i.test(f.name));if(!fs.length)return;fs.forEach(f=>FX.add(r[0],f));try{wsToast&&wsToast(fs.length+'장 올리는 중')}catch(_){}});
+  window.addEventListener('dragend',clear);})();
 function renderFieldTab(p){fdConnect(p);bdShell(p,'field');drawField(p);requestAnimationFrame(fdPosRestore)}
 const FD_T=200;function fdCwGet(){try{return +localStorage.getItem('fdCw')||400}catch(e){return 400}}
 function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._p=p;if(!FDV.ref)FDV.pic=fdCwGet()<FD_T;else FDV.pic=false;const c=ctCur(p);
