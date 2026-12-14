@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797232078";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797239084";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=2"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w2"></script>
@@ -1573,9 +1573,9 @@ body.pcsmall .fdpics .fdsh{cursor:zoom-in}
 body.fdconti #fdwrap .fdscm .fx-ps{display:grid;grid-template-columns:repeat(auto-fill,min(calc(55% - 4px),calc(var(--pcw) * 1.15)));gap:8px;margin:8px 0}
 #fdwrap .fdscm .fx-sth{width:100%;height:auto;object-fit:contain;background:#111;display:block;cursor:zoom-in;border-radius:0}
 #fdwrap .fdscp,#fdwrap .fdscp .fx-ps{display:contents}#fdwrap .fdscp .fx-m,#fdwrap .fdscp .fx-acts,#fdwrap .fdscp .fx-up{display:none}
-main.fdpaper.fddark{filter:invert(1) hue-rotate(180deg);background:#fff}
-main.fdpaper.fddark img{filter:invert(1) hue-rotate(180deg)}
-main.fdpaper.fddark .fdimg:not(.fx-phslot)>img,main.fdpaper.fddark .fdpc .fdimg:not(.fx-phslot) img{filter:brightness(1.08)}
+main.fdpaper.fddark{filter:invert(1) hue-rotate(180deg);background:#ebebeb}
+main.fdpaper.fddark img{filter:brightness(.78) invert(1) hue-rotate(180deg)}
+
 main.fdpaper.fddark .fdpics .fdsh,main.fdpaper.fddark .fdshn{filter:invert(1) hue-rotate(180deg)}
 .fdpc .fdimg:not(.fx-phslot) img,.fdr .fdimg:not(.fx-phslot) img{aspect-ratio:16/9;object-fit:contain}
 .fdr.on .fdimg.fx-phslot img{outline:1.5px solid #e8111b;outline-offset:-1.5px}
@@ -3281,7 +3281,7 @@ function fdPosRestore(){const P=fdPosLoad()[fdMode()];if(!P||!P.n){window.scroll
   window.addEventListener('dragend',clear);})();
 function renderFieldTab(p){fdConnect(p);bdShell(p,'field');drawField(p);requestAnimationFrame(fdPosRestore)}
 const FD_T=200;function fdCwGet(){try{return +localStorage.getItem('fdCw')||400}catch(e){return 400}}
-function drawField(p){const m=document.getElementById('main');if(!m)return;FDV._p=p;if(!FDV.ref)FDV.pic=fdCwGet()<FD_T;else FDV.pic=false;const c=ctCur(p);
+function drawField(p){const m=document.getElementById('main');if(!m)return;if(FDV.dark===undefined){try{FDV.dark=localStorage.getItem('fdDark')==='1'}catch(e){FDV.dark=false}}FDV._p=p;if(!FDV.ref)FDV.pic=fdCwGet()<FD_T;else FDV.pic=false;const c=ctCur(p);
   if(!c){m.innerHTML=`<div class="empty" style="padding:60px 0">아직 콘티가 없어요.</div>`;return}
   const F=p.fieldChecks||(p.fieldChecks={});
   const nums=Object.keys(c.scenes).map(Number).sort((a,b)=>a-b);
