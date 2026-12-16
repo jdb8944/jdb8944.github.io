@@ -3,12 +3,12 @@ const LUM=[.2126,.7152,.0722],mix=(a,b,t)=>a+(b-a)*t,c1=x=>Math.min(1,Math.max(0
 const sat=(p,s)=>{const l=p[0]*LUM[0]+p[1]*LUM[1]+p[2]*LUM[2];return p.map(x=>l+(x-l)*s)},con=(x,k)=>{const s=x*x*(3-2*x);return mix(x,s,k)};
 const split=(p,sh,hi)=>{const l=c1(p[0]*LUM[0]+p[1]*LUM[1]+p[2]*LUM[2]),a=(1-l)*(1-l),b=l*l;return p.map((x,i)=>x+sh[i]*a+hi[i]*b)};
 const LOOKS={
- film:['따뜻한 필름',p=>split(sat(p.map(x=>con(x,.35)*.94+.035),.88),[-.005,.005,.018],[.035,.012,-.04])],
- print:['진한 프린트',p=>split(sat(p.map(x=>con(x,.75)*.97),.95),[-.012,.004,.012],[.02,.008,-.02])],
- dawn:['푸른 새벽',p=>split(sat(p.map(x=>con(x,.2)*.8),.62),[-.02,.008,.06],[-.05,0,.05])],
- tung:['텅스텐 밤',p=>split(sat(p.map(x=>con(x,.5)*.82),.9),[-.02,0,.05],[.07,.015,-.09])],
- bleach:['블리치 바이패스',p=>sat(p.map(x=>con(x,1)),.38)],
- bw:['흑백',p=>{const l=con(c1(p[0]*.35+p[1]*.55+p[2]*.1),.45);return[l,l,l]}]};
+ film:['Warm Film',p=>split(sat(p.map(x=>con(x,.35)*.94+.035),.88),[-.005,.005,.018],[.035,.012,-.04])],
+ print:['Rich Print',p=>split(sat(p.map(x=>con(x,.75)*.97),.95),[-.012,.004,.012],[.02,.008,-.02])],
+ dawn:['Blue Dawn',p=>split(sat(p.map(x=>con(x,.2)*.8),.62),[-.02,.008,.06],[-.05,0,.05])],
+ tung:['Tungsten',p=>split(sat(p.map(x=>con(x,.5)*.82),.9),[-.02,0,.05],[.07,.015,-.09])],
+ bleach:['Bleach Bypass',p=>sat(p.map(x=>con(x,1)),.38)],
+ bw:['Black & White',p=>{const l=con(c1(p[0]*.35+p[1]*.55+p[2]*.1),.45);return[l,l,l]}]};
 const lutCache={};
 function lookLut(id){if(lutCache[id])return lutCache[id];if(!LOOKS[id])return null;const n=33,d=new Uint8Array(n*n*n*4),f=LOOKS[id][1];let i=0;
  for(let b=0;b<n;b++)for(let g=0;g<n;g++)for(let r=0;r<n;r++){const o=f([r/(n-1),g/(n-1),b/(n-1)]);for(let c=0;c<3;c++)d[i++]=Math.round(c1(o[c])*255);d[i++]=255}return lutCache[id]={n,d}}

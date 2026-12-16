@@ -1,5 +1,5 @@
 // 영상 위에 얹는 것: 프레임라인, 가이드, 대역, 해 길, 그림. 좌표는 탄젠트 → px 로 바꿔 그림.
-const FIGS={man:['남자',1.76],woman:['여자',1.64],walk:['걷는 사람',1.74],sit:['앉은 사람',1.3],child:['아이',1.15],car:['자동차',1.45]};
+const FIGS={man:['Man',1.76],woman:['Woman',1.64],walk:['Walking',1.74],sit:['Seated',1.3],child:['Child',1.15],car:['Car',1.45]};
 const CLOTH=['#3f5d7d','#8c3f3a','#4e6b52','#b9b2a3','#2c2e33'];
 function figure(x,t,color){ // 단위 m, 발밑이 원점, 위가 +
  const skin='#c9a084',hair='#2a211d',pant='#2b2f38',shoe='#17181b';x.lineCap='round';x.lineJoin='round';

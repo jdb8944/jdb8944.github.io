@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>ICF 파인더</title>
@@ -20,23 +20,20 @@
 <video id="vid" playsinline muted autoplay></video>
 <div id="hud">
  <div id="ref"></div>
- <div id="top"><button id="bScene" aria-label="프로젝트와 씬"></button><button id="bCam" aria-label="카메라"></button><button id="bLens" aria-label="렌즈"></button><button id="pose" aria-label="수평과 방향 켜기"><span id="pt"></span><span id="ph"></span></button></div>
- <nav id="left" aria-label="도움말과 설정"></nav>
- <nav id="rs"><button id="bGal" aria-label="갤러리"><i></i></button><button id="bFull" aria-label="화면만 보기"></button></nav>
+ <div id="top"><button id="bScene" aria-label="Project and scene"></button><button id="bCam" aria-label="Camera"></button><button id="bLens" aria-label="Lens"></button><button id="pose" aria-label="Turn on level and compass"><span id="pt"></span><span id="ph"></span></button></div>
+ <nav id="left" aria-label="More"></nav><nav id="rs" aria-label="Frame and color"></nav>
  <button id="lm" class="lz"></button><button id="lp" class="lz"></button>
- <div id="col"><button id="foc" aria-label="초점거리와 화각, 누르면 렌즈 고르기"></button><div id="dial"></div></div>
- <nav id="rail" aria-label="도구"></nav>
- <button id="bMode"></button>
- <button id="shot" aria-label="저장"></button>
+ <div id="wh"><div id="dial" role="listbox" aria-label="Lens"></div><output id="wv"></output></div>
+ <div id="cap"><button id="bMode"></button><button id="shot"></button><button id="bGal" aria-label="Gallery"><i></i></button></div>
 </div>
 <div id="help" hidden></div>
 <div id="msg"></div>
-<div id="still" hidden><span></span><button id="sDone" class="pill on">마침</button></div>
-<section id="panel" class="glass" hidden><header><h2></h2><button class="x" aria-label="닫기"></button></header><div class="pb"></div></section>
-<section id="sheet" hidden><header><h2></h2><button class="x" aria-label="닫기"></button></header><div class="cols"></div></section>
+<div id="still" hidden><span></span><button id="sDone" class="pill on">Done</button></div>
+<section id="panel" class="glass" hidden><header><button id="bk" aria-label="Back"></button><h2></h2><button class="x" aria-label="Close"></button></header><div class="pb"></div></section>
+<section id="sheet" hidden><header><h2></h2><button class="x" aria-label="Close"></button></header><div class="cols"></div></section>
 <section id="gal" hidden></section>
-<div id="start" hidden><h1>ICF 파인더</h1><p id="why">실제 카메라와 렌즈의 화각으로 봅니다.</p><button id="go" class="pill on">카메라 켜기</button><button id="goGal" class="pill">저장한 컷 보기</button></div>
-<div id="cal" hidden><canvas></canvas><div class="g"></div><div class="g"></div><div id="calui" class="glass"><p></p><label>종이 너비(mm)<input id="cw" type="number" inputmode="decimal" value="297"></label><label>렌즈까지 거리(cm)<input id="cd" type="number" inputmode="decimal" value="100"></label><button id="cX" class="pill">취소</button><button id="cOk" class="pill on">맞추기</button></div></div>
+<div id="start" hidden><h1>ICF 파인더</h1><p id="why">실제 카메라와 렌즈의 화각으로 봅니다.</p><button id="go" class="pill on">Start camera</button><button id="goGal" class="pill">Saved shots</button></div>
+<div id="cal" hidden><canvas></canvas><div class="g"></div><div class="g"></div><div id="calui" class="glass"><p></p><label>Paper width (mm)<input id="cw" type="number" inputmode="decimal" value="297"></label><label>Distance to lens (cm)<input id="cd" type="number" inputmode="decimal" value="100"></label><button id="cX" class="pill">Cancel</button><button id="cOk" class="pill on">Set</button></div></div>
 <div id="flash"></div><div id="toast" role="status" hidden></div>
 <input id="lutf" type="file" hidden>
 <script src="core.js"></script><script src="sun.js"></script><script src="gl.js"></script><script src="draw.js"></script><script src="app.js"></script>
