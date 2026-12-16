@@ -20,7 +20,7 @@
 <video id="vid" playsinline muted autoplay></video>
 <div id="hud">
  <div id="ref"></div>
- <div id="top"><button id="bScene" aria-label="Project and scene"></button><button id="bCam" aria-label="Camera"></button><button id="bLens" aria-label="Lens"></button></div>
+ <div id="top"><button id="bScene" aria-label="Project and scene"></button><button id="bCam" aria-label="Camera"></button><button id="bMt" aria-label="Meter"></button><button id="bLens" aria-label="Lens"></button></div>
  <nav id="left" aria-label="More"></nav><nav id="rs" aria-label="Frame and color"></nav>
  <button id="lm" class="lz"></button><button id="lp" class="lz"></button>
  <div id="wh"><div id="dial" role="listbox" aria-label="Lens"></div><output id="wv"></output></div>
@@ -36,6 +36,6 @@
 <div id="cal" hidden><canvas></canvas><div class="g"></div><div class="g"></div><div id="calui" class="glass"><p></p><label>Paper width (mm)<input id="cw" type="number" inputmode="decimal" value="297"></label><label>Distance to lens (cm)<input id="cd" type="number" inputmode="decimal" value="100"></label><button id="cX" class="pill">Cancel</button><button id="cOk" class="pill on">Set</button></div></div>
 <button id="ps" class="pill on" hidden>Save to Photos</button><div id="flash"></div><div id="toast" role="status" hidden></div>
 <input id="lutf" type="file" hidden>
-<script src="core.js"></script><script src="sun.js"></script><script src="gl.js"></script><script src="draw.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="meter.js"></script><script src="sun.js"></script><script src="gl.js"></script><script src="draw.js"></script><script src="app.js"></script>
 </body>
 </html>
