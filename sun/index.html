@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ICF 썬</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0f10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ICF 썬">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <header>
+    <button id="bPlace" class="top"><svg><use href="#i-pin"/></svg><span id="tPlace">현재 위치</span></button>
+    <button id="bDate" class="top"><svg><use href="#i-cal"/></svg><span id="tDate"></span></button>
+  </header>
+  <div class="facts up"><div><span id="tLat"></span><span id="tLon"></span></div><div class="r"><span>일출 <b id="tRise"></b></span><span>일몰 <b id="tSet"></b></span></div></div>
+  <div id="dialBox"><canvas id="dial" aria-label="해 방향판"></canvas><button id="bSens" class="chip" hidden>나침반 켜기</button></div>
+  <div class="low">
+    <p id="tPhase"></p>
+    <div class="facts"><div><span><i>방위</i><b id="tAz"></b></span><span><i>고도</i><b id="tEl"></b></span></div><div class="r"><span><i>그림자</i><b id="tSh"></b></span><span><i id="tNextN"></i><b id="tNext"></b></span></div></div>
+    <div class="slot" id="slotHome"></div>
+    <nav><button id="bSet">설정</button><button id="bInfo">상세</button><button id="bMap">지도</button><button id="b3d">3D</button></nav>
+  </div>
+</main>
+
+<section id="mapV" class="full" hidden>
+  <div class="bar"><button id="mHere" aria-label="내 위치로"><svg><use href="#i-nav"/></svg></button><button id="mSat" aria-label="위성과 지도 바꾸기"><svg><use href="#i-layer"/></svg></button><button id="mFind" aria-label="장소 찾기"><svg><use href="#i-find"/></svg></button><button id="mSave" aria-label="이 장소 저장"><svg><use href="#i-star"/></svg></button><button class="done" data-close>닫기</button></div>
+  <div id="mapBox"><div id="map"></div><canvas id="mapO"></canvas><p id="mapT" class="note"></p></div>
+  <div class="slot" id="slotMap"></div>
+</section>
+
+<section id="camV" class="full" hidden>
+  <video id="vid" playsinline muted autoplay></video><canvas id="sky"></canvas>
+  <button id="cZoom" class="round" aria-label="렌즈 바꾸기" hidden>.5x</button>
+  <p id="camT" class="note"></p>
+  <div class="foot"><div class="slot" id="slotCam"></div>
+  <div class="bar"><button id="cShot" aria-label="사진 남기기"><svg><use href="#i-cam"/></svg></button><button id="cGrid" aria-label="눈금 켜고 끄기"><svg><use href="#i-grid"/></svg></button><button id="cFix" aria-label="실제 해에 맞추기"><svg><use href="#i-aim"/></svg></button><button class="done" data-close>닫기</button></div></div>
+</section>
+
+<div id="rule"><button id="rMode" aria-label="시간과 날짜 눈금 바꾸기"></button><canvas id="ruler" tabindex="0" role="slider" aria-label="시각" aria-valuenow="0"></canvas><button id="rNow" aria-label="지금으로"><svg><use href="#i-now"/></svg></button></div>
+
+<dialog id="dPlace"><div class="dh"><h2>장소</h2><button data-x>닫기</button></div>
+  <form id="fFind"><input id="qPlace" type="search" placeholder="주소나 장소 이름" autocomplete="off" enterkeyhint="search"><button>찾기</button></form>
+  <div id="lFind" class="list"></div><div id="lPlace" class="list"></div></dialog>
+<dialog id="dDate"><div class="dh"><h2>날짜와 시각</h2><button data-x>닫기</button></div>
+  <div class="two"><label>날짜<input type="date" id="iDate"></label><label>시각<input type="time" id="iTime"></label></div>
+  <div id="lDate" class="list"></div></dialog>
+<dialog id="dInfo"><div class="dh"><h2>상세</h2><button id="bCopy">복사</button><button data-x>닫기</button></div>
+  <div class="seg" id="iTabs"><button data-i="day">하루</button><button data-i="path">시간별</button><button data-i="month">한 달</button><button data-i="year">절기</button></div>
+  <div id="iBody"></div></dialog>
+<dialog id="dSet"><div class="dh"><h2>설정</h2><button data-x>닫기</button></div><div id="sBody"></div></dialog>
+<dialog id="dName"><form id="fName"><h2>장소 저장</h2><input id="qName" maxlength="30" placeholder="장소 이름" autocomplete="off"><div class="two"><button type="button" data-x>취소</button><button class="w">저장</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.300"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></symbol>
+<symbol id="i-now" viewBox="0 0 24 24"><path d="M4.500 8.500A8.500 8.500 0 1 1 3.500 12M4 4v4.700h4.700M12 8v4.300l3 1.700"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M20.500 3.500 3.500 10.800l7.300 2.400 2.400 7.300Z"/></symbol>
+<symbol id="i-layer" viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5ZM3.500 14l8.500 4.700 8.500-4.700"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M6.500 4h11v16.500L12 16l-5.500 4.500Z"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3.500 8h4l1.700-2.500h5.600L16.500 8h4v11h-17Z"/><circle cx="12" cy="13.200" r="3.500"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18M4.500 7.500c4.500-2 10.500-2 15 0M4.500 16.500c4.500 2 10.500 2 15 0M7.500 4c-2 5-2 11 0 16M16.500 4c2 5 2 11 0 16"/></symbol>
+<symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/></symbol>
+</defs></svg>
+<script src="sun.js"></script><script src="mag.js"></script><script src="tz.js"></script><script src="leaflet.js"></script><script src="app.js"></script>
+</body>
+</html>
