@@ -1,5 +1,5 @@
 // 계산만 모은 파일. 화면과 떨어져 있어서 따로 검산할 수 있다.
-const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 const D65 = [0.3127, 0.3290];
 const mul = (m, v) => m.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
 const SRGB = [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]];
@@ -103,48 +103,6 @@ function exifEV(x) {
   return Number.isFinite(x.bright) ? x.bright + 5 : null;
 }
 
-// 해 위치(NOAA 계산식, 대기 굴절 제외)
-const wrap = d => ((d % 360) + 360) % 360;
-function sunAt(ms, lat, lon) {
-  const { sin, cos } = Math, d = ms / 864e5 + 2440587.5 - 2451545, t = d / 36525;
-  const a = (357.52911 + t * (35999.05029 - 0.0001537 * t)) * RAD, n = (125.04 - 1934.136 * t) * RAD;
-  const c = sin(a) * (1.914602 - t * (0.004817 + 0.000014 * t)) + sin(2 * a) * (0.019993 - 0.000101 * t) + sin(3 * a) * 0.000289;
-  const l = (wrap(280.46646 + t * (36000.76983 + t * 0.0003032)) + c - 0.00569 - 0.00478 * sin(n)) * RAD;
-  const e = (23.4392911 - 0.0130042 * t + 0.00256 * cos(n)) * RAD, dec = Math.asin(sin(e) * sin(l));
-  const ra = Math.atan2(cos(e) * sin(l), cos(l)) / RAD, p = lat * RAD;
-  const h = (wrap(280.46061837 + 360.98564736629 * d) + lon - ra) * RAD;
-  return { ms, el: Math.asin(clamp(sin(p) * sin(dec) + cos(p) * cos(dec) * cos(h), -1, 1)) / RAD,
-    az: wrap(Math.atan2(-cos(dec) * sin(h), cos(p) * sin(dec) - sin(p) * cos(dec) * cos(h)) / RAD) };
-}
-function sunDay(start, lat, lon) {
-  const path = Array.from({ length: 289 }, (_, i) => sunAt(start + i * 3e5, lat, lon));
-  const cross = (lv, up) => {
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1], b = path[i];
-      if (up ? a.el < lv && b.el >= lv : a.el >= lv && b.el < lv) return a.ms + (b.ms - a.ms) * (lv - a.el) / (b.el - a.el);
-    }
-    return null;
-  };
-  return { path, rise: cross(-0.833, 1), set: cross(-0.833, 0), mb: cross(-6, 1), mg: cross(-4, 1), mge: cross(6, 1), eg: cross(6, 0), eb: cross(-4, 0), ebe: cross(-6, 0) };
-}
-
-// 폰 자세(도) → 폰 좌표축 세 개를 땅 좌표(동, 북, 위)로 나타낸 행렬
-function attitude(alpha, beta, gamma) {
-  const { sin, cos } = Math, [a, b, g] = [alpha * RAD, beta * RAD, gamma * RAD];
-  return [[cos(a) * cos(g) - sin(a) * sin(b) * sin(g), -cos(b) * sin(a), cos(g) * sin(a) * sin(b) + cos(a) * sin(g)],
-    [cos(g) * sin(a) + cos(a) * sin(b) * sin(g), cos(a) * cos(b), sin(a) * sin(g) - cos(a) * cos(g) * sin(b)],
-    [-cos(b) * sin(g), sin(b), cos(b) * cos(g)]];
-}
-// 폰 위쪽이 가리키는 방위. 자이로 기준이라 나침반과의 차이(yaw)를 따로 더한다.
-const topAzimuth = R => wrap(Math.atan2(R[0][1], R[1][1]) / RAD);
-const lensAzimuth = R => wrap(Math.atan2(-R[0][2], -R[1][2]) / RAD);
-function project(R, yaw, el, az, w, h, fov, ratio) {
-  const a = (az - yaw) * RAD, e = el * RAD, g = [Math.cos(e) * Math.sin(a), Math.cos(e) * Math.cos(a), Math.sin(e)];
-  const d = [0, 1, 2].map(i => R[0][i] * g[0] + R[1][i] * g[1] + R[2][i] * g[2]);
-  if (-d[2] < 0.05) return null;
-  const f = Math.max(h, w * ratio) / 2 / Math.tan(fov / 2 * RAD);
-  return [w / 2 + f * d[0] / -d[2], h / 2 - f * d[1] / -d[2]];
-}
 // 렌즈 이름 → 역할
 function roleOf(label){const s=label.toLowerCase();
  if(/front|전면|facetime|dual|triple|듀얼|트리플|desk|데스크/.test(s))return null;
@@ -170,4 +128,4 @@ function solve(ev, c, what) {
 // Duv 0.004를 1/8 그린 필터 한 칸(1)으로 본다. + 초록, - 마젠타
 const tintOf = r => (r.duv - neutralDuv(1e6 / r.mired)) / 0.004;
 const luxOf = ev => 2.5 * 2 ** ev;
-if (typeof module !== 'undefined') module.exports = { planck, toMired, fromMired, neutralDuv, readLight, tune, ev100, ndStops, readExif, exifEV, sunAt, sunDay, attitude, topAzimuth, lensAzimuth, project, mul, SRGB, xyToXYZ, D65, roleOf, makePdf, solve, tintOf, luxOf };
+if (typeof module !== 'undefined') module.exports = { planck, toMired, fromMired, neutralDuv, readLight, tune, ev100, ndStops, readExif, exifEV, mul, SRGB, xyToXYZ, D65, roleOf, makePdf, solve, tintOf, luxOf };

@@ -10,6 +10,7 @@ const ICON = {
   expo: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M12 8.5v5M9.5 11h5M9.5 16h5"/>',
   lock: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/>',
   blur: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2.6 2.7"/>',
+  histo: '<path d="M4 19h16M6.5 19v-5M10 19V9M13.5 19V5M17 19v-8"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l-3.5 2"/>',
   flip: '<path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><path d="M9 13a3 3 0 015.4-1.4M15 14a3 3 0 01-5.4 1.4M14.6 9.9v1.9h-1.9M9.4 17.1v-1.9h1.9"/>',
   cmp: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M10 9.8L7.8 12l2.2 2.2M14 9.8l2.2 2.2-2.2 2.2"/>',
@@ -25,11 +26,11 @@ const FPS = [23.976,24,25,29.97,30,48,50,59.94,60,100,119.88,120], ANGLES = [11.
 const STOPS = [1,1.2,1.3,1.4,1.5,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
 
 const S = { tab: 'color', first: 'color', cam: 'FX5 S-Log3 · 800', iso: 800, fps: 23.976, angle: 180, stop: 2.8, ref: '5600', pts: [], off: 0, offK: 0, offT: 0,
-  yawFix: null, place: null, lens: 'wide', tele: 5, blur: false, folder: '', folders: [], X: null,
-  area: 'spot', comp: 0, ndOn: 1, ndFmt: 'dens', sc: 'T', sh: 'angle', unit: 'lx', def: null, lensDef: 'wide', histo: 0, seen: 0 };
+  place: null, lens: 'wide', tele: 5, blur: false, folder: '', folders: [], res: 'nd', nd: 0,
+  area: 'spot', comp: 0, ndFmt: 'dens', sc: 'T', sh: 'angle', unit: 'lx', def: null, lensDef: 'wide', histo: 0, seen: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('icf-meter') || '{}')); } catch {}
 if (!['wide', 'crop', 'tele', 'ultra'].includes(S.lens)) S.lens = 'wide';
-S.tab = S.first; if (S.lensDef !== 'last') S.lens = S.lensDef;
+if (S.first !== 'nd') S.first = 'color'; S.tab = S.first; for (const k of ['X', 'yawFix', 'ndOn']) delete S[k]; if (S.lensDef !== 'last') S.lens = S.lensDef;
 const save = () => { try { localStorage.setItem('icf-meter', JSON.stringify(S)); } catch {} };
 let tt; function toast(t, act) {
   (document.querySelector('dialog[open]') || document.body).append($('toast'));
@@ -48,7 +49,7 @@ const ids = () => { const r = {}; for (const d of devs) { const q = roleOf(d.lab
 const lenses = () => { const r = ids(); return ['wide', 'crop', ...(r.tele ? ['tele'] : []), ...(r.ultra ? ['ultra'] : [])]; };
 const crop = () => !front && S.lens === 'crop' ? 2 : 1;
 const lensName = () => front ? '1×' : { wide: '1×', crop: '2×', tele: S.tele + '×', ultra: '0.5×' }[S.lens];
-const lensFov = () => front ? 70 : { wide: 69, crop: 69, ultra: 104, tele: S.tele == 3 ? 26 : 17 }[S.lens];
+
 
 async function openStream(video) {
   const old = $('v').srcObject; track = null; old?.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop(); });
@@ -76,11 +77,11 @@ async function swap(change) {
   // 1배와 2배는 같은 렌즈라 기준을 다시 잡을 필요가 없다.
   if (!front && !before[1] && ['wide', 'crop'].includes(before[0]) && ['wide', 'crop'].includes(S.lens)) { busy = false; raw = null; save(); fit(); return; }
   lockRef = now = raw = null; state = '렌즈를 바꾸는 중이에요'; paint();
-  try { await openCamera(); state = ''; busy = false; save(); if (S.tab === 'color') await auto(); else paint(); }
+  try { await openCamera(); state = ''; busy = false; save(); if (S.tab === 'color') await auto(); else await meter(); }
   catch { busy = false; [S.lens, front] = before; state = ''; stopped('렌즈를 바꾸지 못했어요. 다시 켜 주세요'); }
 }
 for (const b of all('[data-lens]')) b.onclick = () => front ? toast('앞 카메라는 렌즈가 하나예요') : swap(() => { const l = lenses(); S.lens = l[(l.indexOf(S.lens) + 1) % l.length]; });
-$('tFlip').onclick = () => { if (!front && track && !busy) toast('배우 자리에 서서 얼굴을 비춰 보세요'); swap(() => front = !front); };
+for (const b of all('[data-flip]')) b.onclick = () => { if (!front && track && !busy) toast('배우 자리에 서서 얼굴을 비춰 보세요'); swap(() => front = !front); };
 
 const camera = mode => track.applyConstraints({ advanced: [{ whiteBalanceMode: mode }] });
 const canLock = () => (track?.getCapabilities?.().whiteBalanceMode || []).includes('manual');
@@ -185,18 +186,28 @@ const tintT = t => !t ? '0' : (t > 0 ? '초록 ' : '마젠타 ') + Math.abs(t).t
 let ev = null, evAt = 0;
 const hm = t => t == null ? '없음' : new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 function setEv(e) { ev = e; evAt = Date.now(); paintNd(); }
-function nd() {
-  if (ev == null) return { a: 'ND –', b: '밝기를 재 주세요' };
-  const st = ndStops(ev + S.off, S) - S.comp, w = Math.max(0, Math.round(st)), rest = st - w;
-  const b = Math.abs(rest) < .1 ? '적정' : Math.abs(rest).toFixed(1) + '스톱 ' + (rest > 0 ? '밝음' : w ? '어두움' : '부족');
-  return { a: 'ND ' + (!w ? 0 : S.ndFmt === 'frac' ? '1/' + 2 ** w : (w * .3).toFixed(1)), b: (w ? w + '스톱 · ' : '') + b };
+const ndT = w => !w ? '0' : S.ndFmt === 'frac' ? '1/' + 2 ** w : (w * .3).toFixed(1);
+// 구할 값 하나를 나머지와 밝기로 푼다.
+function result() {
+  const key = S.res, o = { key, w: S.nd, iso: S.iso, angle: S.angle, stop: S.stop };
+  if (ev == null) return { ...o, big: '–', sub: '밝기를 재 주세요' };
+  const light = ev + S.off - S.comp;
+  if (key === 'nd') {
+    const st = ndStops(light, S), w = Math.max(0, Math.round(st)), rest = st - w;
+    const t = Math.abs(rest) < .1 ? '적정' : Math.abs(rest).toFixed(1) + '스톱 ' + (rest > 0 ? '밝음' : w ? '어두움' : '부족');
+    return { ...o, w, big: 'ND ' + ndT(w), sub: (w ? w + '스톱 · ' : '') + t };
+  }
+  const v = solve(light - S.nd, S, key), sub = S.nd ? `ND ${ndT(S.nd)} 끼운 상태` : 'ND 없이';
+  if (key === 'stop') { const x = +(v < 10 ? v.toFixed(1) : v.toFixed(0)); return { ...o, stop: x, big: S.sc + (v < 10 ? v.toFixed(1) : x), sub }; }
+  if (key === 'iso') { const x = v < 100 ? Math.round(v) : +v.toPrecision(2); return { ...o, iso: x, big: 'ISO ' + comma(x), sub }; }
+  if (v > 360) return { ...o, angle: 360, big: '빛 부족', sub: `360°로도 ${Math.max(.1, Math.log2(v / 360)).toFixed(1)}스톱 모자라요` };
+  const x = +v.toFixed(v < 20 ? 1 : 0); return { ...o, angle: x, big: shT(x), sub };
 }
 function paintNd() {
-  const n = nd(), c = $('cond'); c.hidden = !S.ndOn; c.replaceChildren(el('span', { className: 'nd' }, n.a, el('small', { textContent: n.b })));
-  for (const [a, b] of [['FPS', fpsT(S.fps)], ['ISO', S.iso], ['조리개', stT(S.stop)], ['셔터', shT(S.angle)], ...(S.comp ? [['보정', compT(S.comp)]] : [])]) c.append(el('span', {}, el('small', { textContent: a }), String(b)));
+  const x = result(), c = $('cond'); put('xBig', x.big); put('xSub', x.sub); if ($('xIn')) put('xIn', x.big.replace('ISO ', '').replace('ND ', ''));
+  c.replaceChildren(...[['카메라', S.cam.split(' · ')[0]], ['프레임', fpsT(S.fps)], ['노출 보정', compT(S.comp)]].map(([a, b]) => el('span', {}, el('small', { textContent: a }), b)));
+  put('lx', ev == null ? '밝기 –' : '밝기 약 ' + lux(ev)); put('evAt', ev == null ? '' : hm(evAt) + '에 잼');
   $('ev').textContent = ev == null ? 'EV –' : 'EV ' + ev.toFixed(1); $('evm').disabled = $('evp').disabled = ev == null;
-  $('evT').textContent = ev == null ? '아직 재지 않았어요.' : `${hm(evAt)}에 쟀어요. 약 ${lux(ev)}, ${n.a} (${n.b})`;
-  paintEx();
 }
 const luxT = l => { if (S.unit === 'fc') l /= 10.764; return comma(l < 10 ? +l.toFixed(1) : +l.toPrecision(2)) + (S.unit === 'fc' ? ' fc' : ' lx'); }, lux = e => luxT(luxOf(e + S.off)), compT = c => (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c);
 async function meter() {
@@ -207,108 +218,49 @@ async function meter() {
   if (Number.isFinite(e)) { setEv(e); toast('밝기를 다시 쟀어요'); } else toast('노출값을 읽지 못했어요');
   paint();
 }
-$('shot').onclick = $('exShot').onclick = meter;
+$('xRead').onclick = $('bMeter').onclick = meter;
 $('evm').onclick = () => setEv(ev - 1 / 3); $('evp').onclick = () => setEv(ev + 1 / 3);
 $('cond').onclick = () => { paintSet(); $('condD').showModal(); };
 // 자주 쓰는 촬영 조건을 기본값으로 둔다.
-const COND = ['cam', 'iso', 'fps', 'angle', 'stop', 'comp'];
+const COND = ['cam', 'iso', 'fps', 'angle', 'stop', 'comp', 'nd', 'res'];
 $('defSave').onclick = () => { S.def = Object.fromEntries(COND.map(k => [k, S[k]])); save(); paintSet(); toast('지금 조건을 기본값으로 저장했어요'); };
-$('defLoad').onclick = () => { Object.assign(S, S.def); save(); $('cam').value = S.cam; fills(); paintSet(); paintNd(); toast('기본값으로 되돌렸어요'); };
+$('defLoad').onclick = () => { Object.assign(S, S.def); save(); $('cam').value = S.cam; fills(); buildEx(); paintSet(); paintNd(); toast('기본값으로 되돌렸어요'); };
 
-// 노출 도구
-const W = { iso: ['감도', ISOS, num], angle: ['셔터', ANGLES, x => shT(x)], stop: ['조리개', STOPS, x => stT(x)] };
-S.X ||= { iso: S.iso, angle: S.angle, stop: S.stop, res: 'stop' };
+// 네 칸: 이름을 누른 칸이 답이 되고, 나머지는 위아래로 민다.
+const W = { nd: ['ND', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ndT], iso: ['감도', ISOS, num], angle: ['셔터', ANGLES, x => shT(x)], stop: ['조리개', STOPS, x => stT(x)] };
+if (!W[S.res]) S.res = 'nd';
 function buildEx() {
   $('wheels').replaceChildren(...Object.entries(W).map(([key, [name, list, text]]) => {
-    const r = S.X.res === key, box = el('div', { className: 'wh' + (r ? ' r' : '') }, el('button', { textContent: r ? name + ' 계산' : name, onclick: () => { if (S.X.res === key) return; S.X.res = key; save(); buildEx(); } }));
-    if (r) { box.append(el('div', { className: 'res', id: 'exV' })); return box; }
-    const roll = el('div', { className: 'roll', tabIndex: 0 }, ...list.map(v => el('i', { textContent: text(v) }))); roll.setAttribute('aria-label', name);
-    roll.onscroll = () => { const v = list[clamp(Math.round(roll.scrollTop / 26), 0, list.length - 1)]; if (v !== S.X[key]) { S.X[key] = v; save(); paintEx(); } };
+    const on = S.res === key, b = el('button', { textContent: name, onclick: () => { if (S.res !== key) { const x = result(); if (S.res === 'nd' && ev != null) S.nd = Math.min(x.w, 10); S.res = key; save(); buildEx(); } } }), box = el('div', { className: 'wh' + (on ? ' r' : '') }, b);
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', name + ' 구하기');
+    if (on) { box.append(el('div', { className: 'res', id: 'xIn' })); return box; }
+    const near = v => list.reduce((m, x, i) => Math.abs(Math.log((x || .5) / (v || .5))) < Math.abs(Math.log((list[m] || .5) / (v || .5))) ? i : m, 0);
+    const roll = el('div', { className: 'roll', tabIndex: 0 }, ...list.map(v => el('i', { textContent: text(v) }))); roll.setAttribute('aria-label', name); let ready = false;
+    roll.onscroll = () => { if (!ready) return; const v = list[clamp(Math.round(roll.scrollTop / 26), 0, list.length - 1)]; if (v !== S[key]) { S[key] = v; save(); paintNd(); } };
     roll.onclick = e => { const i = [...roll.children].indexOf(e.target); if (i >= 0) roll.scrollTo({ top: i * 26, behavior: 'smooth' }); };
-    box.append(roll); requestAnimationFrame(() => roll.scrollTop = list.indexOf(S.X[key]) * 26); return box;
+    box.append(roll); requestAnimationFrame(() => { roll.scrollTop = near(S[key]) * 26; requestAnimationFrame(() => ready = true); }); return box;
   }));
-  paintEx();
+  paintNd();
 }
-function paintEx() {
-  if ($('exTool').hidden || !$('exV')) return;
-  let big = '–', small = '';
-  if (ev != null) {
-    const x = S.X, v = solve(ev + S.off - S.comp, { ...x, fps: S.fps }, x.res);
-    if (x.res === 'stop') big = S.sc + (v < 10 ? v.toFixed(1) : Math.round(v));
-    if (x.res === 'iso') big = 'ISO ' + comma(v < 100 ? Math.round(v) : +v.toPrecision(2));
-    if (x.res === 'angle') big = v > 360 ? '빛 부족' : S.sh === 'speed' ? spd(v, S.fps) : num(+v.toFixed(v < 20 ? 1 : 0)) + '°';
-    small = `${fpsT(S.fps)} fps · 약 ${lux(ev)} · ${S.comp ? '보정 ' + compT(S.comp) + ' · ' : ''}${hm(evAt)}에 잼`;
-  } else small = '밝기를 재 주세요';
-  $('exR').textContent = big; $('exV').textContent = big.replace('ISO ', ''); $('exI').textContent = small;
-}
-const openEx = on => { $('exTool').hidden = !on; document.querySelector('main').classList.toggle('ex', on); $('tEx').setAttribute('aria-pressed', on); if (on) { openCmp(false); buildEx(); } };
-$('tEx').onclick = () => openEx($('exTool').hidden); $('exX').onclick = () => openEx(false);
-$('exCopy').onclick = () => { Object.assign(S.X, { iso: S.iso, angle: S.angle, stop: S.stop }); save(); buildEx(); };
 
-function fill(id, list, text) { $(id).replaceChildren(...list.map(x => new Option(text(x), x))); $(id).value = S[id]; $(id).onchange = () => { S[id] = +$(id).value; save(); if (id === 'fps' && S.sh === 'speed') { fills(); buildEx(); } paintNd(); }; }
-const fills = () => { fill('iso', ISOS, num); fill('fps', FPS, num); fill('angle', ANGLES, shT); fill('stop', STOPS, stT); }; fills();
+function fill(id, list, text) { $(id).replaceChildren(...list.map(x => new Option(text(x), x))); $(id).value = S[id]; $(id).onchange = () => { S[id] = +$(id).value; save(); if (id === 'fps' && S.sh === 'speed') { buildEx(); } paintNd(); }; }
+const fills = () => { fill('fps', FPS, num); }; fills();
 for (const [n, l] of Object.entries(CAMS)) $('cam').append(el('optgroup', { label: n }, ...l.map(i => new Option(n + ' · ' + i))));
 $('cam').value = S.cam;
-$('cam').onchange = () => { S.cam = $('cam').value; S.iso = +S.cam.split(' · ')[1]; $('iso').value = S.iso; save(); paintNd(); };
+$('cam').onchange = () => { S.cam = $('cam').value; S.iso = +S.cam.split(' · ')[1]; save(); buildEx(); };
 
 // ── 비교 ──
 function openCmp(on) { $('cmp').hidden = !on; $('bCmp').classList.toggle('on', on); if (!on) flashRef = null; }
-$('bCmp').onclick = () => { if (!$('cmp').hidden) return openCmp(false); const v = value(now); if (!v) return toast('색온도가 나온 다음 눌러 주세요'); openEx(false); flashRef = v; openCmp(true); paint(); };
+$('bCmp').onclick = () => { if (!$('cmp').hidden) return openCmp(false); const v = value(now); if (!v) return toast('색온도가 나온 다음 눌러 주세요'); flashRef = v; openCmp(true); paint(); };
 $('cmpX').onclick = () => openCmp(false);
 const diff = (a, b) => { const d = b.k - a.k, t = +(b.t - a.t).toFixed(1); return (d ? (d > 0 ? '+' : '−') + comma(Math.abs(d)) + 'K' : '같은 색온도') + (t ? ` · ${t > 0 ? '초록' : '마젠타'} 쪽 ${Math.abs(t).toFixed(1)}` : ''); };
 
-// ── 해 ──
-let day = null, dayKey = '', sel = Date.now(), live = true, R = null, yaw = null, magBad = false, sunNote = '', tiltOff = false, tiltOn = false;
-const midnight = t => new Date(t).setHours(0, 0, 0, 0), DIR = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'], dir = a => DIR[Math.round(a / 45) % 8];
-// 나침반은 자북을 가리킨다. 한국은 진북보다 약 8.7도 서쪽이라 그만큼 뺀다.
-const declination = () => S.place && S.place[0] > 33 && S.place[0] < 39 && S.place[1] > 124 && S.place[1] < 132 ? -8.7 : 0;
+// ── 위치(기록에만 붙인다) ──
+const DIR = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'], dir = a => DIR[Math.round(a / 45) % 8];
 let placeAt = 0;
 function locate() {
   if (Date.now() - placeAt < 6e4) return; placeAt = Date.now();
-  navigator.geolocation?.getCurrentPosition(p => { S.place = [p.coords.latitude, p.coords.longitude]; sunNote = ''; save(); paintSun(); },
-    () => { placeAt = 0; sunNote = S.place ? '' : '위치 사용을 허용해 주세요'; paint(); }, { maximumAge: 6e5, timeout: 15000 });
-}
-// 방향 센서 허락은 누른 순간에 바로 물어야 한다.
-async function tiltStart() {
-  if (tiltOn) return;
-  const ask = window.DeviceOrientationEvent?.requestPermission ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
-  tiltOff = (await ask) !== 'granted';
-  if (!tiltOff && !tiltOn) { tiltOn = true; addEventListener('deviceorientation', onTilt); }
-  paint();
-}
-function onTilt(e) {
-  if (e.alpha == null) return;
-  R = attitude(e.alpha, e.beta, e.gamma);
-  const h = e.webkitCompassHeading;
-  magBad = e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > 25;
-  // 폰을 세우면 나침반이 튀므로, 적당히 기울었을 때만 방향을 맞추고 나머지는 자이로로 따라간다.
-  if (h >= 0 && !magBad && e.beta > 10 && e.beta < 70 && Math.abs(e.gamma) < 30) {
-    const d = wrap(h + declination() - topAzimuth(R));
-    yaw = yaw == null ? d : wrap(yaw + (wrap(d - yaw + 180) - 180) * .05);
-  }
-}
-const heading = () => yaw == null ? null : wrap(yaw + (S.yawFix || 0));
-function paintSun() {
-  if (live) sel = Date.now();
-  const d = new Date(sel);
-  $('clock').textContent = hm(sel) + ' · ' + d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }); if (document.activeElement !== $('min') || live) $('min').value = d.getHours() * 60 + d.getMinutes();
-  $('date').value = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-  if (!S.place) return;
-  const key = midnight(sel) + S.place.join();
-  if (key !== dayKey) {
-    dayKey = key; day = sunDay(midnight(sel), ...S.place);
-    const i = clamp(day.path.reduce((m, s, j, l) => s.el > l[m].el ? j : m, 0), 1, 287), [p, q, r3] = [day.path[i - 1].el, day.path[i].el, day.path[i + 1].el];
-    const top = sunAt(day.path[i].ms + 3e5 * (p - r3) / (2 * (p - 2 * q + r3)), ...S.place), at = t => t == null ? null : sunAt(t, ...S.place);
-    day.noon = top;
-    const tile = (n, t, sub) => el('button', { onclick: () => $('hours').hidden = !$('hours').hidden }, el('small', { textContent: n }), hm(t), el('small', { textContent: sub }));
-    const r = at(day.rise), s = at(day.set);
-    $('tiles').replaceChildren(tile('일출', day.rise, r ? dir(r.az) + ' ' + Math.round(r.az) + '°' : '–'), tile('남중', top.ms, '고도 ' + Math.round(top.el) + '°'), tile('일몰', day.set, s ? dir(s.az) + ' ' + Math.round(s.az) + '°' : '–'));
-    $('hours').replaceChildren(...[['아침 블루아워', day.mb, day.mg], ['아침 골든아워', day.mg, day.mge], ['저녁 골든아워', day.eg, day.eb], ['저녁 블루아워', day.eb, day.ebe]].map(([n, a, b]) => el('p', {}, el('span', { textContent: n }), `${hm(a)} – ${hm(b)}`)));
-    const pc = day.path.filter((_, i) => i % 6 === 0).map((s, i, l) => `${s.el < -6 ? '#55575a' : s.el < -4 ? '#7fa5c8' : s.el < 6 ? '#f0a65a' : '#f6ecd2'} ${(i / (l.length - 1) * 100).toFixed(1)}%`);
-    $('min').style.setProperty('--g', `linear-gradient(90deg,${pc.join()})`);
-  }
-  const s = sunAt(sel, ...S.place);
-  $('pos').textContent = `고도 ${Math.round(s.el)}° · ${dir(s.az)} ${Math.round(s.az)}°`;
+  navigator.geolocation?.getCurrentPosition(p => { S.place = [p.coords.latitude, p.coords.longitude]; save(); }, () => placeAt = 0, { maximumAge: 6e5, timeout: 15000 });
 }
 function canvas(c) {
   const w = c.clientWidth, h = c.clientHeight, q = devicePixelRatio || 1;
@@ -316,54 +268,6 @@ function canvas(c) {
   const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h];
 }
 const FONT = '-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
-let look = null; // 지금 렌즈가 보는 방위
-function drawSky() {
-  if (S.tab === 'sun' && !document.hidden) {
-    const [g, w, h] = canvas($('sky')), v = $('v'), y = heading(), fov = 2 * Math.atan(Math.tan(lensFov() / 2 * RAD) / crop()) / RAD;
-    const rt = v.videoWidth ? Math.max(v.videoWidth, v.videoHeight) / Math.min(v.videoWidth, v.videoHeight) : 16 / 9;
-    look = R && y != null ? wrap(lensAzimuth(R) + y) : null;
-    g.strokeStyle = '#ffffffb0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w / 2 - 11, h / 2); g.lineTo(w / 2 + 11, h / 2); g.moveTo(w / 2, h / 2 - 11); g.lineTo(w / 2, h / 2 + 11); g.stroke();
-    if (R && y != null) {
-      const at = s => project(R, y, s.el, s.az, w, h, fov, rt), far = p => !p || Math.abs(p[0]) > 4000 || Math.abs(p[1]) > 4000;
-      const line = (pts, color, width) => { g.lineWidth = width; g.strokeStyle = color; g.beginPath(); let on = false; for (const s of pts) { const p = s && at(s); if (far(p)) on = false; else { on ? g.lineTo(...p) : g.moveTo(...p); on = true; } } g.stroke(); };
-      line(Array.from({ length: 73 }, (_, i) => ({ el: 0, az: i * 5 })), '#ffffff70', 1);
-      if (day) {
-        line(day.path.map(s => s.el > -1 ? s : null), '#ffc46b', 2.5); g.font = '600 13px ' + FONT; g.textAlign = 'center';
-        for (let i = 0; i < 288; i += 12) { const s = day.path[i], p = s.el > -1 ? at(s) : null; if (far(p)) continue; g.fillStyle = '#ffc46b'; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(new Date(s.ms).getHours() + '시', p[0], p[1] - 12); g.shadowBlur = 0; }
-        const s = sunAt(sel, ...S.place), p = at(s);
-        if (!far(p)) { g.lineWidth = 4; g.strokeStyle = s.el > -.833 ? '#ffc46b' : '#999'; g.beginPath(); g.arc(p[0], p[1], 18, 0, 7); g.stroke(); }
-      }
-    }
-    drawTape(); paint();
-  }
-  requestAnimationFrame(drawSky);
-}
-function drawTape() {
-  const [g, w, h] = canvas($('tape')), c = look ?? 180, pd = w / 62; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let a = Math.ceil((c - 32) / 5) * 5; a <= c + 32; a += 5) {
-    const x = w / 2 + (a - c) * pd, b = wrap(a), big = b % 10 === 0; if (Math.abs(x - w / 2) < 34) continue;
-    g.globalAlpha = Math.max(.12, 1 - Math.abs(x - w / 2) / (w / 2)) * (look == null ? .4 : 1); g.fillStyle = '#b9b8b4';
-    g.fillRect(x - .5, 8, 1, big ? 8 : 4); if (big) { g.font = '12px ' + FONT; g.fillText(b % 90 === 0 ? DIR[b / 45] : b, x, 28); }
-  }
-  g.globalAlpha = 1; g.fillStyle = '#f4f5f5'; g.font = '600 16px ' + FONT; g.fillText(look == null ? '방향 –' : Math.round(look) % 360 + '°', w / 2, h / 2);
-  if (look != null) { g.fillStyle = magBad ? '#ff6b5e' : '#5fe07a'; g.beginPath(); g.arc(w / 2 + 27, h / 2, 3, 0, 7); g.fill(); }
-}
-$('min').oninput = () => { live = false; sel = midnight(sel) + $('min').value * 6e4; paintSun(); };
-$('date').onchange = () => { if (!$('date').value) return paintSun(); const [y, m, d] = $('date').value.split('-'), o = new Date(sel); live = false; sel = new Date(y, m - 1, d, o.getHours(), o.getMinutes()).getTime(); paintSun(); };
-$('date').onclick = () => { try { $('date').showPicker(); } catch {} };
-$('now').onclick = () => { live = true; paintSun(); };
-setInterval(() => { if (S.tab === 'sun' && live && !document.hidden) paintSun(); }, 15000);
-// 화면 가운데에 실제 해를 두고 누르면 나침반 오차를 없앤다.
-$('align').onclick = () => {
-  if (!S.place || !R || yaw == null) return toast('먼저 방향이 잡혀야 해요');
-  const s = sunAt(Date.now(), ...S.place); if (s.el < 0) return toast('해가 떠 있을 때 맞출 수 있어요');
-  S.yawFix = wrap(s.az - lensAzimuth(R) - yaw); live = true; save(); paintSun(); toast('해에 맞췄어요');
-};
-// 좌우로 밀어서 조금씩 맞춘다.
-let drag = null;
-$('view').onpointerdown = e => { if (S.tab === 'sun' && yaw != null && e.target === $('sky')) { drag = [e.clientX, S.yawFix || 0]; $('view').setPointerCapture(e.pointerId); } };
-$('view').onpointermove = e => { if (drag) S.yawFix = wrap(drag[1] - (e.clientX - drag[0]) * .08); };
-$('view').onpointerup = $('view').onpointercancel = () => { if (drag) save(); drag = null; };
 
 // ── 화면 ──
 for (const [id, l] of [['kl', [2000, 3000, 4000, 5000, 6000, 7000, 8000].map(comma)], ['tl', ['G 5', '2.5', '0', '2.5', 'M 5']]]) $(id).replaceChildren(...l.map(t => el('span', { textContent: t })));
@@ -372,7 +276,7 @@ function paint() {
   let m = '';
   if (track || state) {
     if (S.tab === 'color') m = state || (held ? '고정했어요' : lockRef ? '' : now ? '이 브라우저에서는 실시간으로 바뀌지 않아요' : note || '숫자를 누르면 다시 재요');
-    else m = state || sunNote || (!S.place ? '위치를 찾고 있어요' : tiltOff ? '앱을 다시 열고 방향 센서를 허용해 주세요' : !tiltOn || !R ? '화면을 누르면 해 길이 나와요' : magBad ? '나침반이 부정확해요. 폰을 8자로 돌려 주세요' : yaw == null ? '폰을 비스듬히 눕혀 방향을 잡아 주세요' : '');
+    else m = state || (ev == null ? '회색 카드를 채우고 밝기를 재 주세요' : '');
   }
   if ($('msg').textContent !== m) $('msg').replaceChildren(...(m ? [el('span', { textContent: m })] : []));
   const v = value(now), bk = $('kb').lastChild, bt = $('tb').lastChild;
@@ -381,11 +285,11 @@ function paint() {
   if (v) { bk.style.left = clamp((v.k - 2000) / 60 , 0, 100) + '%'; bt.style.left = clamp((5 - v.t) * 10, 0, 100) + '%'; }
   { const sk = scene && value(tune(scene, S.pts)).k, d = sk && v ? Math.round((v.k - sk) / 10) * 10 : null; put('scene', '장면 전체 ' + (sk ? comma(sk) + 'K' : '–')); put('sdiff', d == null ? '' : Math.abs(d) < 30 ? '거의 같아요' : comma(Math.abs(d)) + 'K ' + (d > 0 ? '더 높아요' : '더 낮아요')); }
   if (flashRef) { const f = x => x ? `${comma(x.k)}K · ${tintT(x.t)}` : '–'; put('cR', f(flashRef)); put('cN', f(v)); put('cD', v ? diff(flashRef, v) : '–'); }
-  for (const id of ['lock', 'read', 'shot', 'exShot', 'tFlip']) $(id).disabled = !track || busy;
-  $('bSet').classList.toggle('on', !!(S.offK || S.offT || S.off)); $('tHist').classList.toggle('new', !!caps.length && caps[0].id > S.seen);
+  for (const b of [$('lock'), $('read'), $('xRead'), $('bMeter'), ...all('[data-flip]')]) b.disabled = !track || busy;
+  $('bSet').classList.toggle('on', !!(S.offK || S.offT || S.off)); for (const b of all('[data-hist]')) b.classList.toggle('new', !!caps.length && caps[0].id > S.seen);
   for (const b of $('area').children) b.setAttribute('aria-pressed', S.area === b.dataset.a);
-  $('area').hidden = S.tab !== 'color' || !track; $('aim').hidden = S.tab !== 'color' || S.area === 'full'; $('hg').hidden = S.tab !== 'color' || !S.histo || !track;
-  $('tHold').disabled = !now; $('tBlur').setAttribute('aria-pressed', S.blur); $('tFlip').setAttribute('aria-pressed', front);
+  $('area').hidden = S.tab !== 'color' || !track; $('aim').hidden = S.tab !== 'color' || S.area === 'full'; $('hg').hidden = S.tab !== 'nd' || !S.histo || !track;
+  $('tHold').disabled = !now; for (const b of all('[data-blur]')) b.setAttribute('aria-pressed', S.blur); for (const b of all('[data-flip]')) b.setAttribute('aria-pressed', front); $('tHg').setAttribute('aria-pressed', !!S.histo);
 }
 function paintSet() {
   for (const b of all('[data-s]')) { const [k, v] = b.dataset.s.split(':'); b.classList.toggle('w', String(S[k]) === v); }
@@ -399,31 +303,25 @@ function paintSet() {
 }
 $('ref').append(new Option('5600K 조명', '5600'), new Option('3200K 조명', '3200')); $('ref').value = S.ref === '3200' ? '3200' : '5600';
 function show(t) {
-  S.tab = t; save(); for (const id of ['color', 'sun']) $(id).hidden = id !== t;
+  S.tab = t; save(); for (const id of ['color', 'nd']) $(id).hidden = id !== t;
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
-  $('sky').hidden = t !== 'sun'; $('v').classList.toggle('blur', S.blur && t === 'color');
-  if (t === 'sun') { openEx(false); openCmp(false); $('lamp').hidden = true; if (track) locate(); paintSun(); }
+  $('v').classList.toggle('blur', S.blur);
+  if (t === 'nd') { openCmp(false); $('lamp').hidden = true; hold(false); state = busy ? state : ''; buildEx(); if (track && ev == null) meter(); }
   else if (track && !lockRef && !now) auto();
   paint();
 }
-$('tabs').onclick = e => { const t = e.target.dataset.t; if (!t) return; if (t === 'sun') tiltStart(); show(t); };
-$('sky').onclick = () => { if (!tiltOn) tiltStart(); };
+$('tabs').onclick = e => { const t = e.target.dataset.t; if (t) show(t); };
 for (const b of $('area').children) b.onclick = () => { S.area = b.dataset.a; raw = null; hold(false); save(); paint(); };
-// 숫자를 누르면 다시 재고, 길게 누르면 히스토그램을 켜고 끈다.
-let press = null, long = false;
-$('read').onpointerdown = () => { long = false; clearTimeout(press); press = setTimeout(() => { long = true; S.histo = S.histo ? 0 : 1; save(); paint(); }, 500); };
-$('read').onpointerup = $('read').onpointerleave = $('read').onpointercancel = () => clearTimeout(press);
-$('read').oncontextmenu = e => e.preventDefault();
-$('read').onclick = () => { if (long) { long = false; return; } auto(); };
+$('read').onclick = auto; $('tHg').onclick = () => { S.histo = S.histo ? 0 : 1; save(); paint(); };
 const hp = document.createElement('canvas'); hp.width = hp.height = 64; const hx = hp.getContext('2d', { willReadFrequently: true });
 setInterval(() => {
-  const v = $('v'); if ($('hg').hidden || document.hidden || held || v.readyState < 2) return;
+  const v = $('v'); if ($('hg').hidden || document.hidden || v.readyState < 2) return;
   const [a, b] = seenBox(), n = Array(64).fill(0); hx.drawImage(v, (v.videoWidth - a) / 2, (v.videoHeight - b) / 2, a, b, 0, 0, 64, 64);
   const d = hx.getImageData(0, 0, 64, 64).data; for (let i = 0; i < d.length; i += 4) n[Math.min(63, (d[i] * .2126 + d[i + 1] * .7152 + d[i + 2] * .0722) >> 2)]++;
   const [g, w, h] = canvas($('hg')), top = Math.max(...n) ** .5; g.fillStyle = '#fff'; n.forEach((c, i) => { const y = c ** .5 / top * (h - 12); g.fillRect(8 + i * (w - 16) / 64, h - 6 - y, (w - 16) / 64 - .5, y); });
 }, 200);
 $('tHold').onclick = () => { hold(!held); paint(); };
-$('tBlur').onclick = () => { S.blur = !S.blur; save(); $('v').classList.toggle('blur', S.blur); fit(); paint(); };
+for (const b of all('[data-blur]')) b.onclick = () => { S.blur = !S.blur; save(); $('v').classList.toggle('blur', S.blur); fit(); paint(); };
 $('ref').onchange = () => { S.ref = $('ref').value; save(); }; $('lock').onclick = lock;
 for (const b of all('[data-close]')) b.onclick = () => b.closest('dialog').close();
 for (const d of all('dialog')) d.onclick = e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); };
@@ -433,7 +331,7 @@ $('bSet').onclick = () => { say(''); paintSet(); $('setD').showModal(); };
 $('reload').onclick = () => location.reload();
 for (const b of all('[data-o]')) b.onclick = () => { const [k, d] = b.dataset.o.split(':'); S[k] = +clamp(S[k] + +d, k === 'offK' ? -1000 : -5, k === 'offK' ? 1000 : 5).toFixed(1); save(); paintSet(); paint(); paintNd(); };
 for (const b of all('[data-s]')) b.onclick = () => {
-  const [k, v] = b.dataset.s.split(':'); S[k] = isNaN(v) ? v : +v; save(); fills(); if (!$('exTool').hidden) buildEx(); paintSet(); paintNd(); paint();
+  const [k, v] = b.dataset.s.split(':'); S[k] = isNaN(v) ? v : +v; save(); fills(); if (S.tab === 'nd') buildEx(); paintSet(); paintNd(); paint();
 };
 for (const b of all('[data-first]')) b.onclick = () => { S.first = b.dataset.first; save(); paintSet(); };
 for (const b of all('[data-tele]')) b.onclick = () => { S.tele = +b.dataset.tele; save(); paintSet(); fit(); };
@@ -458,18 +356,13 @@ const url = c => { if (!urls.has(c.id)) urls.set(c.id, URL.createObjectURL(new B
 const loaded = db('readonly', s => s.getAll()).then(l => caps = l.sort((a, b) => b.id - a.id)).catch(() => {});
 
 async function capture() {
-  const v = $('v'); if (!track || !v.videoWidth || (busy && S.tab === 'color')) return toast('카메라가 준비되면 눌러 주세요');
+  const v = $('v'); if (!track || !v.videoWidth || busy) return toast('카메라가 준비되면 눌러 주세요');
   const z = crop(), w = v.videoWidth / z, h = v.videoHeight / z, q = Math.min(1, 1440 / Math.max(w, h)), c = el('canvas', { width: Math.round(w * q), height: Math.round(h * q) }), g = c.getContext('2d');
   g.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
-  if (S.tab === 'sun') { // 화면에 겹친 해 길도 같은 자리에 넣는다.
-    const b = $('view').getBoundingClientRect(), s = Math.max(b.width / c.width, b.height / c.height), W = b.width / s, H = b.height / s;
-    g.drawImage($('sky'), (c.width - W) / 2, (c.height - H) / 2, W, H);
-  }
   $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
-  const x = value(now), n = nd(), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
-  const sun = S.place ? sunAt(S.tab === 'sun' ? sel : Date.now(), ...S.place) : null;
-  const rec = { id: Date.now(), img: await blob.arrayBuffer(), tab: S.tab, k: x?.k ?? null, t: x?.t ?? null, duv: x?.duv ?? null, ev: ev == null ? null : ev + S.off, evAt, nd: n.a, ndT: n.b, cam: S.cam, fps: S.fps, iso: S.iso, stop: S.stop, angle: S.angle, sc: S.sc, comp: S.comp, area: S.area,
-    lens: lensName(), place: S.place, look: S.tab === 'sun' ? look : null, sun: sun && { el: sun.el, az: sun.az, ms: sun.ms }, note: '', folder: S.folder };
+  const x = S.tab === 'color' ? value(now) : null, n = result(), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+  const rec = { id: Date.now(), img: await blob.arrayBuffer(), tab: S.tab, k: x?.k ?? null, t: x?.t ?? null, duv: x?.duv ?? null, ev: ev == null ? null : ev + S.off, evAt, big: n.big, sub: n.sub, nd: 'ND ' + ndT(n.w), ndT: n.key === 'nd' ? n.sub : '끼운 상태', cam: S.cam, fps: S.fps, iso: n.iso, stop: n.stop, angle: n.angle, sc: S.sc, comp: S.comp, area: S.area,
+    lens: lensName(), place: S.place, look: null, sun: null, note: '', folder: S.folder };
   try { await loaded; await db('readwrite', s => s.put(rec)); caps.unshift(rec); paint(); toast('저장했어요' + (S.folder ? ' · ' + S.folder : ''), ['보기', () => { hist(); detail(rec); }]); navigator.storage?.persist?.().catch(() => {}); locate(); }
   catch { toast('저장하지 못했어요. 폰 저장 공간을 확인해 주세요'); }
 }
@@ -479,7 +372,7 @@ let view = null; // null이면 전체, ''이면 폴더 없음
 const folders = () => [...new Set([...S.folders, ...caps.map(c => c.folder).filter(Boolean)])];
 async function hist() { await loaded; picked = null; S.seen = caps[0]?.id || 0; save(); paint(); $('hist').hidden = false; drawHist(); }
 const when = t => new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }) + ' ' + hm(t);
-const main = c => c.tab === 'sun' ? '해 ' + (c.sun ? Math.round(c.sun.el) + '°' : '–') : c.k ? comma(c.k) + 'K' : 'K 없음';
+const main = c => c.tab === 'nd' ? c.big : c.tab === 'sun' ? '해 ' + (c.sun ? Math.round(c.sun.el) + '°' : '–') : c.k ? comma(c.k) + 'K' : 'K 없음';
 const shown = () => caps.filter(c => view == null || c.folder === view);
 function drawHist() {
   if (view && !folders().includes(view)) view = null;
@@ -494,7 +387,7 @@ function drawHist() {
   const p = l.filter(c => picked.has(c.id)), b = (t, f, off, cl = '') => el('button', { className: 'btn ' + cl, textContent: t, onclick: f, disabled: off });
   $('bar').replaceChildren(b('비교', () => compare(p), p.length !== 2 || p.some(c => !c.k)), b('폴더', () => moveTo(p), !p.length), b('PDF', () => pdf(p), !p.length), b('지우기', () => toast(p.length + '개를 지울까요? 되돌릴 수 없어요', ['지우기', () => remove(p)]), !p.length, 'del'));
 }
-$('tHist').onclick = $('sHist').onclick = hist; $('hX').onclick = () => $('hist').hidden = true;
+for (const b of all('[data-hist]')) b.onclick = hist; $('hX').onclick = () => $('hist').hidden = true;
 $('hSel').onclick = () => { picked = picked ? null : new Set(); drawHist(); };
 function compare([b, a]) { toast(`${comma(a.k)}K → ${comma(b.k)}K  ${diff(a, b)}`, ['닫기', () => {}]); }
 async function remove(l) {
@@ -520,10 +413,10 @@ const rows = c => [
   c.sun && ['해', `${Math.abs(c.sun.ms - c.id) > 6e4 ? when(c.sun.ms) + ' · ' : ''}고도 ${Math.round(c.sun.el)}° · ${dir(c.sun.az)} ${Math.round(c.sun.az)}°`], c.look != null && ['보는 방향', `${dir(c.look)} ${Math.round(c.look)}°`],
   ['렌즈', c.lens], c.place && ['위치', c.place.map(x => x.toFixed(5)).join(', ')]].filter(Boolean);
 function detail(c) {
-  open = c; $('dT').textContent = c.tab === 'sun' ? '해' : '색온도';
+  open = c; $('dT').textContent = c.tab === 'sun' ? '해' : c.tab === 'nd' ? '노출' : '색온도';
   const memo = el('textarea', { rows: 3, placeholder: '메모', value: c.note }); memo.setAttribute('aria-label', '메모');
   memo.onchange = () => { c.note = memo.value; db('readwrite', s => s.put(c)).catch(() => toast('메모를 저장하지 못했어요')); };
-  $('dBody').replaceChildren(el('img', { src: url(c), alt: '' }), el('div', { className: 'big' }, main(c), el('small', { textContent: c.tab !== 'sun' && c.t != null ? tintS(c.t) : '' })),
+  $('dBody').replaceChildren(el('img', { src: url(c), alt: '' }), el('div', { className: 'big' }, main(c), el('small', { textContent: c.tab === 'nd' ? c.sub : c.tab !== 'sun' && c.t != null ? tintS(c.t) : '' })),
     el('dl', {}, ...rows(c).map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', {}, a === '위치' ? el('a', { href: `https://maps.apple.com/?q=${encodeURIComponent('ICF 미터')}&ll=${c.place}`, target: '_blank', rel: 'noopener', textContent: b }) : b)))),
     memo, el('div', { className: 'row' }, el('button', { className: 'btn', textContent: '폴더', onclick: () => moveTo([c]) }), el('button', { className: 'btn del', textContent: '지우기', onclick: () => toast('이 기록을 지울까요? 되돌릴 수 없어요', ['지우기', () => remove([c])]) })));
   $('det').hidden = false; $('dBody').scrollTop = 0;
@@ -560,16 +453,16 @@ async function send(f) {
 function stopped(why) { track = null; $('start').hidden = false; $('startText').textContent = why; $('go').disabled = false; paint(); }
 async function start() {
   if (track || $('go').disabled) return; $('go').disabled = true;
-  try { await openCamera(); $('start').hidden = true; navigator.wakeLock?.request('screen').catch(() => {}); S.tab === 'color' ? auto() : locate(); locate(); }
+  try { await openCamera(); $('start').hidden = true; navigator.wakeLock?.request('screen').catch(() => {}); S.tab === 'color' ? auto() : meter(); locate(); }
   catch (e) { stopped(e?.name === 'NotAllowedError' ? '카메라를 쓰려면 눌러서 허용해 주세요. 안 되면 아이폰 설정에서 사파리 카메라를 허용해 주세요' : '카메라를 켜지 못했어요. 다른 앱이 쓰고 있는지 보고 다시 눌러 주세요'); }
   $('go').disabled = false;
 }
-$('go').onclick = () => { if (S.tab === 'sun') tiltStart(); start(); };
+$('go').onclick = start;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return dropRef('앱을 나갔다 왔어요. 숫자를 눌러 다시 재 주세요');
   if (track?.readyState === 'ended') { track = null; start(); }
   else if (track) { $('v').play().catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); if (S.tab === 'color' && !lockRef) auto(); }
 });
-paintNd(); show(S.tab); fit(); drawSky(); start();
+paintNd(); show(S.tab); fit(); start();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

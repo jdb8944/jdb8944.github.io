@@ -19,16 +19,10 @@
 <main>
   <div id="top">
     <button id="bHelp" aria-label="사용법" data-i="info"></button>
-    <div id="tabs"><button data-t="color">색온도</button><button data-t="sun">해</button></div>
+    <div id="tabs"><button data-t="color">색온도</button><button data-t="nd">노출</button></div>
     <button id="bSet" aria-label="설정" data-i="gear"></button>
   </div>
 
-  <section class="card" id="exTool" hidden>
-    <header>노출 도구<button class="x" id="exX" aria-label="노출 도구 닫기" data-i="x"></button></header>
-    <div id="exH"><span id="exR">–</span><span id="exI"></span></div>
-    <div id="wheels"></div>
-    <div id="exF"><button id="exCopy">촬영 조건 가져오기</button><button id="exShot">밝기 다시 재기</button></div>
-  </section>
   <section class="card" id="cmp" hidden>
     <header>비교<button class="x" id="cmpX" aria-label="비교 닫기" data-i="x"></button></header>
     <table><tr><td>기준</td><td id="cR"></td></tr><tr><td>지금</td><td id="cN"></td></tr><tr><td>차이</td><td id="cD"></td></tr></table>
@@ -40,7 +34,6 @@
   <div id="paper">
   <div id="view">
     <video id="v" playsinline muted autoplay></video>
-    <canvas id="sky" hidden></canvas>
     <div id="aim"></div>
     <div id="area" hidden><button data-a="spot">흰 종이</button><button data-a="full">공간 전체</button></div>
     <canvas id="hg" hidden></canvas>
@@ -48,27 +41,27 @@
     <div id="flash"></div>
     <div id="start"><p id="startText">카메라를 켤게요</p><button id="go" class="btn w" style="min-height:52px;padding:0 34px">시작</button></div>
   </div>
-  <div id="foot"><div class="fc"><span id="scene"></span><span id="sdiff"></span></div><div class="fs"><b id="clock"></b><span id="pos"></span></div></div>
+  <div id="foot"><div class="fc"><span id="scene"></span><span id="sdiff"></span></div><div class="fs"><b id="lx"></b><span id="evAt"></span></div></div>
   </div>
 
   <section class="panel" id="color">
-    <div id="tools">
-      <button id="tEx" data-i="expo">노출 도구</button><button id="tHold" data-i="lock">고정</button><button id="tBlur" data-i="blur">흐리게</button><button id="tHist" data-i="clock">기록</button><button id="tFlip" data-i="flip">앞 카메라</button>
+    <div class="tools">
+      <button id="tHold" data-i="lock">고정</button><button data-blur data-i="blur">흐리게</button><button data-hist data-i="clock">기록</button><button data-flip data-i="flip">앞 카메라</button>
     </div>
     <button id="read" aria-label="색온도, 누르면 다시 재기"><b id="k">– –</b><i>K</i><span id="tint"></span></button>
-    <button id="cond" aria-label="촬영 조건 바꾸기"></button>
     <div class="scale"><div id="kl"></div><div class="bar" id="kb"><u hidden></u></div></div>
     <div class="scale"><div id="tl"></div><div class="bar" id="tb"><u hidden></u></div></div>
     <div class="ctl"><button id="bCmp" data-i="cmp">비교</button><button class="shut" data-shot aria-label="지금 값 저장"></button><button class="z" data-lens aria-label="렌즈 바꾸기"></button></div>
   </section>
 
-  <section class="panel" id="sun" hidden>
-    <canvas id="tape"></canvas>
-    <div class="tiles" id="tiles"></div>
-    <div id="hours" hidden></div>
-    <div class="time"><input type="range" id="min" min="0" max="1439" aria-label="시각"></div>
-    <div class="ctl"><div style="display:flex"><label class="pick"><span data-i="cal"></span>날짜<input type="date" id="date"></label></div><button class="shut" data-shot aria-label="지금 값 저장"></button><button class="z" data-lens aria-label="렌즈 바꾸기"></button></div>
-    <div class="row"><button class="btn" id="now">지금</button><button class="btn" id="align">해에 맞추기</button><button class="btn" id="sHist">기록</button></div>
+  <section class="panel" id="nd" hidden>
+    <div class="tools">
+      <button id="tHg" data-i="histo">히스토그램</button><button data-blur data-i="blur">흐리게</button><button data-hist data-i="clock">기록</button><button data-flip data-i="flip">앞 카메라</button>
+    </div>
+    <button id="xRead" aria-label="노출 결과, 누르면 밝기 다시 재기"><b id="xBig"></b><span id="xSub"></span></button>
+    <div id="wheels"></div>
+    <button id="cond" aria-label="카메라와 노출 보정 바꾸기"></button>
+    <div class="ctl"><button id="bMeter" data-i="expo">밝기 재기</button><button class="shut" data-shot aria-label="지금 값 저장"></button><button class="z" data-lens aria-label="렌즈 바꾸기"></button></div>
   </section>
 </main>
 
@@ -83,22 +76,20 @@
 
 <dialog id="condD"><header><h2>촬영 조건</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header>
   <label class="sel">카메라 베이스 감도<select id="cam"></select></label>
-  <div class="row" style="margin-top:8px"><label class="sel">감도<select id="iso"></select></label><label class="sel">조리개<select id="stop"></select></label></div>
-  <div class="row"><label class="sel">프레임<select id="fps"></select></label><label class="sel">셔터<select id="angle"></select></label></div>
+  <label class="sel" style="margin-top:8px">프레임<select id="fps"></select></label>
   <h3>노출 보정</h3><div class="row seven"><button class="btn" data-s="comp:-3">−3</button><button class="btn" data-s="comp:-2">−2</button><button class="btn" data-s="comp:-1">−1</button><button class="btn" data-s="comp:0">0</button><button class="btn" data-s="comp:1">+1</button><button class="btn" data-s="comp:2">+2</button><button class="btn" data-s="comp:3">+3</button></div>
-  <p style="margin-top:8px">+1이면 한 스톱 밝게 찍는 조건으로 ND와 노출 도구를 계산해요.</p>
+  <p style="margin-top:8px">+1이면 한 스톱 밝게 찍는 조건으로 계산해요.</p>
   <div class="row"><button class="btn" id="defSave">기본값으로 저장</button><button class="btn" id="defLoad">기본값 불러오기</button></div>
-  <h3>잰 밝기</h3><p id="evT"></p>
-  <div class="row"><button class="btn s" id="evm" aria-label="어둡게">−</button><output id="ev"></output><button class="btn s" id="evp" aria-label="밝게">+</button><button class="btn w" id="shot" style="flex:1.4">밝기 다시 재기</button></div>
+  <h3>밝기 직접 고치기</h3>
+  <div class="row"><button class="btn s" id="evm" aria-label="어둡게">−</button><output id="ev"></output><button class="btn s" id="evp" aria-label="밝게">+</button></div>
 </dialog>
 
 <dialog id="moveD"><header><h2 id="mT">폴더로 옮기기</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header><div id="mList"></div>
   <div class="row"><input type="text" id="mNew" placeholder="새 폴더 이름" aria-label="새 폴더 이름" autocomplete="off" style="flex:2"><button class="btn w" id="mAdd">만들기</button></div></dialog>
 
 <dialog id="help"><header><h2>사용법</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header>
-  <h3>색온도</h3><ul><li><b>흰 종이</b>는 동그라미 안만 읽어요. 조명이나 카메라 값을 정확히 맞출 때 쓰세요.</li><li><b>공간 전체</b>는 화면에 보이는 만큼을 읽어요. 카메라와 비슷한 구도로 비추고, 구도가 바뀌면 숫자를 눌러 다시 재세요.</li><li><b>앞 카메라</b>로 배우 자리에서 얼굴을 비추면 배우가 받을 빛을 볼 수 있어요.</li><li>나온 색온도를 카메라에 그대로 넣으면 그 빛이 흰색으로 보여요.</li><li><b>숫자를 누르면</b> 기준을 새로 잡고 다시 재요. 빛이 크게 바뀌었거나 렌즈를 바꿨을 때 쓰세요. <b>길게 누르면</b> 밝기 히스토그램이 켜져요.</li><li>초록·마젠타 1은 1/8 그린 필터 한 장 정도예요.</li><li><b>비교</b>를 누르면 그때 값이 기준이 되고, 옮겨 가며 차이를 봐요.</li></ul>
-  <h3>노출</h3><ul><li>밝기는 다시 재기를 누른 순간의 값이에요. 빛이 바뀌면 다시 재 주세요.</li><li>촬영 조건 줄을 누르면 카메라, 감도, 조리개를 바꿔요.</li><li><b>노출 도구</b>는 감도, 셔터, 조리개 중 하나를 나머지 둘로 계산해요. 구할 항목의 이름을 누르세요.</li><li>밝기는 회색 카드를 화면에 채우고 재는 게 좋아요. 흰 종이로 재면 ND가 많게 나와요.</li></ul>
-  <h3>해</h3><ul><li>화면을 좌우로 밀면 방향을 조금씩 맞출 수 있어요.</li><li>해가 보이면 화면 가운데에 두고 '해에 맞추기'를 누르세요.</li></ul>
+  <h3>색온도</h3><ul><li><b>흰 종이</b>는 동그라미 안만 읽어요. 조명이나 카메라 값을 정확히 맞출 때 쓰세요.</li><li><b>공간 전체</b>는 화면에 보이는 만큼을 읽어요. 카메라와 비슷한 구도로 비추고, 구도가 바뀌면 숫자를 눌러 다시 재세요.</li><li><b>앞 카메라</b>로 배우 자리에서 얼굴을 비추면 배우가 받을 빛을 볼 수 있어요.</li><li>나온 색온도를 카메라에 그대로 넣으면 그 빛이 흰색으로 보여요.</li><li><b>숫자를 누르면</b> 기준을 새로 잡고 다시 재요. 빛이 크게 바뀌었거나 렌즈를 바꿨을 때 쓰세요.</li><li>초록·마젠타 1은 1/8 그린 필터 한 장 정도예요.</li><li><b>비교</b>를 누르면 그때 값이 기준이 되고, 옮겨 가며 차이를 봐요.</li></ul>
+  <h3>노출</h3><ul><li>네 칸 중 <b>이름을 누른 칸</b>이 답이 되고, 나머지 세 칸은 위아래로 밀어 맞춰요.</li><li>필요한 ND가 궁금하면 ND를, ND를 끼운 채 조리개를 정하려면 조리개를 누르세요.</li><li>밝기는 <b>밝기 재기</b>나 큰 숫자를 누른 순간의 값이에요. 빛이 바뀌면 다시 재 주세요.</li><li>회색 카드를 화면에 채우고 재는 게 좋아요. 흰 종이로 재면 ND가 많게 나와요.</li><li>아래 줄을 누르면 카메라, 프레임, 노출 보정을 바꿔요. 카메라를 고르면 베이스 감도가 들어가요.</li></ul>
   <h3>기록</h3><ul><li>흰 단추를 누르면 사진과 값, 위치가 폰에만 저장돼요. 앱을 지우면 기록도 사라지니 중요한 건 PDF로 보내 두세요.</li></ul>
 </dialog>
 
@@ -112,16 +103,15 @@
   <h3>조명으로 맞추기</h3>
   <p>안 해도 쓸 수 있어요. 흰 종이에 아는 조명을 비추고 동그라미 안에 채운 뒤 누르면 계속 기억해요.</p>
   <div class="row"><button class="btn" data-k="3200"></button><button class="btn" data-k="5600"></button><button class="btn" id="unfix" style="flex:.7">지우기</button></div>
-  <h3>ND 줄</h3><div class="row"><button class="btn" data-s="ndOn:1">보이기</button><button class="btn" data-s="ndOn:0">숨기기</button></div>
   <h3>ND 표기</h3><div class="row"><button class="btn" data-s="ndFmt:dens">0.9</button><button class="btn" data-s="ndFmt:frac">1/8</button></div>
   <h3>조리개 표기</h3><div class="row"><button class="btn" data-s="sc:T">T</button><button class="btn" data-s="sc:F">F</button></div>
   <h3>셔터 표기</h3><div class="row"><button class="btn" data-s="sh:angle">180°</button><button class="btn" data-s="sh:speed">1/48</button></div>
   <h3>밝기 단위</h3><div class="row"><button class="btn" data-s="unit:lx">럭스</button><button class="btn" data-s="unit:fc">풋캔들</button></div>
   <h3>열 때 렌즈</h3><div class="row"><button class="btn" data-s="lensDef:wide">1×</button><button class="btn" data-s="lensDef:crop">2×</button><button class="btn" data-s="lensDef:last">마지막에 쓴 것</button></div>
-  <h3>열 때 첫 화면</h3><div class="row"><button class="btn" data-first="color">색온도</button><button class="btn" data-first="sun">해</button></div>
+  <h3>열 때 첫 화면</h3><div class="row"><button class="btn" data-first="color">색온도</button><button class="btn" data-first="nd">노출</button></div>
   <h3>망원 렌즈 배율</h3><div class="row"><button class="btn" data-tele="3">3×</button><button class="btn" data-tele="5">5×</button></div>
   <h3>마지막으로 읽은 사진 정보</h3><p id="diag">아직 없음</p>
-  <div class="row" style="margin-top:16px"><span style="color:var(--m)">2026. 12. 16. · 5</span><button class="btn" id="reload">새로고침</button></div>
+  <div class="row" style="margin-top:16px"><span style="color:var(--m)">2026. 12. 16. · 6</span><button class="btn" id="reload">새로고침</button></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script src="core.js"></script><script src="app.js"></script>
