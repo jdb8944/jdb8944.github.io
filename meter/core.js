@@ -145,4 +145,29 @@ function project(R, yaw, el, az, w, h, fov, ratio) {
   const f = Math.max(h, w * ratio) / 2 / Math.tan(fov / 2 * RAD);
   return [w / 2 + f * d[0] / -d[2], h / 2 - f * d[1] / -d[2]];
 }
-if (typeof module !== 'undefined') module.exports = { planck, toMired, fromMired, neutralDuv, readLight, tune, ev100, ndStops, readExif, exifEV, sunAt, sunDay, attitude, topAzimuth, lensAzimuth, project, mul, SRGB, xyToXYZ, D65 };
+// 렌즈 이름 → 역할
+function roleOf(label){const s=label.toLowerCase();
+ if(/front|전면|facetime|dual|triple|듀얼|트리플|desk|데스크/.test(s))return null;
+ if(/ultra|초광각|울트라/.test(s))return'ultra';if(/tele|망원/.test(s))return'tele';
+ if(/back|rear|후면|환경|environment/.test(s))return'wide';return null}
+// 기록을 PDF 한 묶음으로
+function makePdf(pages){const E=new TextEncoder(),out=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?E.encode(x):x;out.push(b);len+=b.length},obj=(i,f)=>{off[i]=len;put(i+' 0 obj\n');f();put('\nendobj\n')};
+ put('%PDF-1.4\n');const N=pages.length;
+ obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put(`<</Type/Pages/Count ${N}/Kids[${pages.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
+ pages.forEach((p,i)=>{const a=3+i*3,c=`q ${p.W} 0 0 ${p.H} 0 0 cm /I Do Q`;
+  obj(a,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${p.W} ${p.H}]/Contents ${a+1} 0 R/Resources<</XObject<</I ${a+2} 0 R>>>>>>`));
+  obj(a+1,()=>put(`<</Length ${c.length}>>stream\n${c}\nendstream`));
+  obj(a+2,()=>{put(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpg.length}>>stream\n`);put(p.jpg);put('\nendstream')})});
+ const x=len,n=3+N*3;put(`xref\n0 ${n}\n0000000000 65535 f \n`);for(let i=1;i<n;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');put(`trailer<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+ const r=new Uint8Array(len);let o=0;for(const b of out){r.set(b,o);o+=b.length}return r}
+// 노출 도구: 셋 중 하나를 나머지 둘과 밝기로 푼다.
+function solve(ev, c, what) {
+  const t = c.angle / 360 / c.fps, k = 2 ** ev / 100;
+  if (what === 'stop') return Math.sqrt(k * t * c.iso);
+  if (what === 'iso') return c.stop ** 2 / t / k;
+  return c.stop ** 2 / c.iso / k * 360 * c.fps;
+}
+// Duv 0.004를 1/8 그린 필터 한 칸(1)으로 본다. + 초록, - 마젠타
+const tintOf = r => (r.duv - neutralDuv(1e6 / r.mired)) / 0.004;
+const luxOf = ev => 2.5 * 2 ** ev;
+if (typeof module !== 'undefined') module.exports = { planck, toMired, fromMired, neutralDuv, readLight, tune, ev100, ndStops, readExif, exifEV, sunAt, sunDay, attitude, topAzimuth, lensAzimuth, project, mul, SRGB, xyToXYZ, D65, roleOf, makePdf, solve, tintOf, luxOf };

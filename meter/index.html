@@ -3,392 +3,112 @@
 <head>
 <meta charset="utf-8">
 <title>ICF 미터</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0c0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ICF 미터">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<style>
-:root{color-scheme:dark;--p:#1b1b1d;--q:#2c2c2f;--m:#a0a0a8;--y:#ffd60a}
-*{box-sizing:border-box;min-width:0;margin:0}
-html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
-body{color:#fff;font:16px/1.4 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button,select,input{font:inherit;color:inherit}
-button{border:0;background:var(--q);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;touch-action:manipulation}
-button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--y);outline-offset:2px}
-[hidden]{display:none!important}
-main{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 10px)}
-header,.row{display:flex;gap:8px;align-items:center}header{justify-content:space-between}
-.seg{display:flex;background:var(--p);border-radius:12px;padding:3px}.seg button{min-height:40px;min-width:68px;white-space:nowrap;padding:0 12px;background:none;border-radius:9px;color:var(--m)}.seg [aria-pressed=true]{background:#5c5c62;color:#fff}
-.view{flex:1;position:relative;border-radius:14px;overflow:hidden;background:var(--p);min-height:120px}
-video,#sky{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.aim{position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:10px;box-shadow:0 0 0 1px #0006}
-#msg{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-size:14px;pointer-events:none}#msg:empty{display:none}
-#msg span{display:inline-block;background:#000b;border-radius:16px;padding:7px 13px}
-#start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:var(--p);text-align:center;padding:20px}#start button{background:#fff;color:#000;padding:0 34px;min-height:52px}
-.page{display:flex;flex-direction:column;gap:12px}
-.big{display:flex;justify-content:space-between;align-items:baseline}.big b{font:600 62px/1 ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1px}.big i{font-style:normal;color:var(--m);font-size:22px;margin-left:4px}
-.side{text-align:right;font-weight:600}.side small,.mut{display:block;color:var(--m);font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
-.box{background:var(--p);border-radius:14px;padding:12px;display:grid;gap:8px}
-.nd{display:flex;justify-content:space-between;align-items:baseline}.nd b{font-size:27px;font-variant-numeric:tabular-nums}
-.sel{flex:1;position:relative;background:var(--q);border-radius:10px;padding:5px 10px;min-height:50px}.sel span{display:block;font-size:13px;color:var(--m);line-height:1.3}
-.sel select{appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;padding:0;font-size:16px;text-overflow:ellipsis}.sel::before{content:"";position:absolute;inset:0;pointer-events:none}.sel select::after{content:""}
-.sel select{position:absolute;inset:0;padding:22px 10px 4px}
-.g{flex:1}.w{background:#fff;color:#000}
-.ev button{width:44px;padding:0}.ev b{flex:1;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
-.three{display:flex;justify-content:space-between}.three b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.t{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}.t span{color:var(--m)}
-input[type=range]{width:100%;height:32px;accent-color:var(--y)}input[type=date]{background:var(--q);border:0;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
-dialog{border:0;background:#161618;color:#fff;width:100%;max-width:520px;margin:auto auto 0;border-radius:20px 20px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:88dvh;overflow:auto}dialog::backdrop{background:#000a}
-dialog h2{font-size:20px}dialog h3{font-size:16px;margin:18px 0 4px}dialog p{font-size:14px;color:var(--m);margin-bottom:10px}
-</style>
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <header>
-    <div class="seg" id="tabs"><button data-t="color">색온도</button><button data-t="nd">노출</button><button data-t="sun">해</button></div>
-    <button id="openCal">보정</button>
-  </header>
-
-  <div class="view">
-    <video id="v" playsinline muted autoplay></video>
-    <canvas id="sky" hidden></canvas>
-    <div class="aim" id="aim"></div>
-    <div id="msg" role="status"></div>
-    <div id="start"><p id="startText">카메라와 방향 센서를 켤게요</p><button id="go">시작</button></div>
+  <div id="top">
+    <button id="bHelp" aria-label="사용법" data-i="info"></button>
+    <div id="tabs"><button data-t="color">색온도</button><button data-t="sun">해</button></div>
+    <button id="bSet" aria-label="설정" data-i="gear"></button>
   </div>
 
-  <section class="page" id="color">
-    <div class="big"><div><b id="k">––––</b><i>K</i></div><div class="side"><span id="tint">–</span><small id="duv">Duv –</small></div></div>
-    <p class="mut" id="scene">장면 전체 –</p>
-    <div class="row" id="lamp" hidden><div class="sel"><span>기준광</span><select id="ref" aria-label="기준광"></select></div><button class="g" id="lock" style="min-height:50px" disabled>기준 잡기</button></div>
-    <div class="row"><button class="g w" id="again" style="min-height:52px" disabled>다시 재기</button><button class="g" id="hold" style="min-height:52px" disabled>값 고정</button></div>
+  <section class="card" id="exTool" hidden>
+    <header>노출 도구<button class="x" id="exX" aria-label="노출 도구 닫기" data-i="x"></button></header>
+    <div id="exH"><span id="exR">–</span><span id="exI"></span></div>
+    <div id="wheels"></div>
+    <div id="exF"><button id="exCopy">촬영 조건 가져오기</button><button id="exShot">밝기 다시 재기</button></div>
+  </section>
+  <section class="card" id="cmp" hidden>
+    <header>비교<button class="x" id="cmpX" aria-label="비교 닫기" data-i="x"></button></header>
+    <table><tr><td>기준</td><td id="cR"></td></tr><tr><td>지금</td><td id="cN"></td></tr><tr><td>차이</td><td id="cD"></td></tr></table>
+  </section>
+  <section class="card" id="lamp" style="padding-top:12px" hidden>
+    <div class="row"><label class="sel">기준광<select id="ref"></select></label><button class="btn w" id="lock" style="min-height:54px">기준 잡기</button></div>
   </section>
 
-  <section class="page" id="nd" hidden>
-    <div class="box">
-      <div class="nd"><b id="ndv">ND –</b><span class="mut" id="ndd">노출 재기를 눌러 주세요</span></div>
-      <div class="row"><div class="sel"><span>카메라</span><select id="cam" aria-label="카메라와 베이스 감도"></select></div><div class="sel"><span>감도</span><select id="iso" aria-label="감도"></select></div></div>
-      <div class="row"><div class="sel"><span>프레임</span><select id="fps" aria-label="프레임"></select></div><div class="sel"><span>셔터</span><select id="angle" aria-label="셔터 각도"></select></div><div class="sel"><span>조리개</span><select id="stop" aria-label="조리개"></select></div></div>
+  <div id="view">
+    <video id="v" playsinline muted autoplay></video>
+    <canvas id="sky" hidden></canvas>
+    <div id="aim"></div>
+    <div id="msg" role="status"></div>
+    <div id="flash"></div>
+    <div id="start"><p id="startText">카메라를 켤게요</p><button id="go" class="btn w" style="min-height:52px;padding:0 34px">시작</button></div>
+  </div>
+
+  <section class="panel" id="color">
+    <div id="tools">
+      <button id="tEx" data-i="expo">노출 도구</button><button id="tHold" data-i="lock">고정</button><button id="tBlur" data-i="blur">흐리게</button><button id="tHist" data-i="clock">기록</button><button id="tFlip" data-i="flip">앞 카메라</button>
     </div>
-    <div class="row ev"><button id="evm" aria-label="노출값 내리기">−</button><b id="ev">EV –</b><button id="evp" aria-label="노출값 올리기">+</button><button class="w" id="shot" style="flex:1.6" disabled>노출 재기</button></div>
+    <button id="read" aria-label="색온도, 누르면 다시 재기"><b id="k">– –</b><i>K</i><span id="tint"></span><span id="scene"></span></button>
+    <button id="cond" aria-label="촬영 조건 바꾸기"></button>
+    <div class="scale"><div id="kl"></div><div class="bar" id="kb"><u hidden></u></div></div>
+    <div class="scale"><div id="tl"></div><div class="bar" id="tb"><u hidden></u></div></div>
+    <div class="ctl"><button id="bCmp" data-i="cmp">비교</button><button class="shut" data-shot aria-label="지금 값 저장"></button><button class="z" data-lens aria-label="렌즈 바꾸기"></button></div>
   </section>
 
-  <section class="page" id="sun" hidden>
-    <div class="three"><div><span class="mut">고도</span><b id="el">–</b></div><div><span class="mut">방위</span><b id="az">–</b></div><div><span class="mut">시각</span><b id="clock">–</b></div></div>
-    <div class="box" id="times" style="gap:6px"></div>
-    <input type="range" id="min" min="0" max="1439" aria-label="시각">
-    <div class="row"><input type="date" id="date" aria-label="날짜"><span class="g"></span><button id="align">해에 맞추기</button><button id="now">지금</button></div>
+  <section class="panel" id="sun" hidden>
+    <canvas id="tape"></canvas>
+    <div class="tiles" id="tiles"></div>
+    <div id="hours" hidden></div>
+    <div class="time"><p><b id="clock"></b><span id="pos"></span></p><input type="range" id="min" min="0" max="1439" aria-label="시각"></div>
+    <div class="ctl"><div style="display:flex"><label class="pick"><span data-i="cal"></span>날짜<input type="date" id="date"></label></div><button class="shut" data-shot aria-label="지금 값 저장"></button><button class="z" data-lens aria-label="렌즈 바꾸기"></button></div>
+    <div class="row" style="padding:8px"><button class="btn" id="now">지금</button><button class="btn" id="align">해에 맞추기</button><button class="btn" id="sHist">기록</button></div>
   </section>
 </main>
 
-<dialog id="cal">
-  <div class="row" style="justify-content:space-between"><h2>보정</h2><button id="closeCal">닫기</button></div>
-  <p id="calNow" style="margin-top:8px"></p>
-  <h3>색온도 맞추기</h3>
-  <p>안 해도 쓸 수 있어요. 아는 조명으로 한 번 맞추면 계속 기억해요. 흰 종이에 조명을 비추고 네모 안에 채운 뒤 누르세요.</p>
-  <div class="row"><button class="g" data-k="3200">3200K 조명</button><button class="g" data-k="5600">5600K 조명</button><button id="unfix">지우기</button></div>
-  <h3>노출 맞추기</h3>
-  <p>회색 카드를 노출계나 카메라와 비교해서 앱의 ND가 적으면 올리고, 많으면 내리세요.</p>
-  <div class="row ev"><button id="om" aria-label="보정 내리기">−</button><b id="off"></b><button id="op" aria-label="보정 올리기">+</button></div>
-  <h3>마지막으로 읽은 사진 정보</h3>
-  <p id="diag">아직 없음</p>
-  <h3>앱 버전</h3>
-  <div class="row" style="justify-content:space-between"><span class="mut">2026. 12. 16. · 2</span><button id="reload">새로고침</button></div>
+<section class="full" id="hist" hidden>
+  <header><button class="x" id="hX" aria-label="기록 닫기" data-i="x"></button><h2>기록</h2><button id="hSel">고르기</button></header>
+  <div id="chips"></div><div id="grid"></div><div id="bar" hidden></div>
+</section>
+<section class="full" id="det" hidden>
+  <header><button class="x" id="dX" aria-label="닫기" data-i="back"></button><h2 id="dT"></h2><button id="dShare" aria-label="보내기" data-i="share" style="display:grid;place-items:center"></button></header>
+  <div id="dBody"></div>
+</section>
+
+<dialog id="condD"><header><h2>촬영 조건</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header>
+  <label class="sel">카메라 베이스 감도<select id="cam"></select></label>
+  <div class="row" style="margin-top:8px"><label class="sel">감도<select id="iso"></select></label><label class="sel">조리개<select id="stop"></select></label></div>
+  <div class="row"><label class="sel">프레임<select id="fps"></select></label><label class="sel">셔터<select id="angle"></select></label></div>
+  <h3>잰 밝기</h3><p id="evT"></p>
+  <div class="row"><button class="btn s" id="evm" aria-label="어둡게">−</button><output id="ev"></output><button class="btn s" id="evp" aria-label="밝게">+</button><button class="btn w" id="shot" style="flex:1.4">밝기 다시 재기</button></div>
 </dialog>
 
-<script src="core.js"></script>
-<script>
-{
-const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+<dialog id="moveD"><header><h2 id="mT">폴더로 옮기기</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header><div id="mList"></div>
+  <div class="row"><input type="text" id="mNew" placeholder="새 폴더 이름" aria-label="새 폴더 이름" autocomplete="off" style="flex:2"><button class="btn w" id="mAdd">만들기</button></div></dialog>
 
-// 카메라를 바꾸거나 더할 때는 이 목록만 고치면 된다.
-const CAMS = { 'FX5 S-Log3': [800, 4000, 12800], 'FX5 S-Cinetone': [320, 1600, 5000], 'FX3 S-Log3': [800, 12800], 'FX3 S-Cinetone': [100, 2000],
-  'FX2 S-Log3': [800, 4000], 'FX2 S-Cinetone': [125, 500], 'S1M2 V-Log': [640, 5000], 'S1M2 LogC3': [500, 4000], '알렉사 미니': [800], '포켓 4P D-Log': [400], '포켓 4P D-Log2': [1600] };
-const ISOS = [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600];
-const FPS = [23.976,24,25,29.97,30,48,50,59.94,60,100,119.88,120], ANGLES = [11.25,22.5,45,90,144,172.8,180,216,270,360];
-const STOPS = [1,1.2,1.3,1.4,1.5,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
+<dialog id="help"><header><h2>사용법</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header>
+  <h3>색온도</h3><ul><li>흰 종이를 동그라미 안에 두면 가장 정확해요.</li><li><b>숫자를 누르면</b> 기준을 새로 잡고 다시 재요. 빛이 크게 바뀌었거나 렌즈를 바꿨을 때 쓰세요.</li><li>초록·마젠타 1은 1/8 그린 필터 한 장 정도예요.</li><li><b>비교</b>를 누르면 그때 값이 기준이 되고, 옮겨 가며 차이를 봐요.</li></ul>
+  <h3>노출</h3><ul><li>밝기는 다시 재기를 누른 순간의 값이에요. 빛이 바뀌면 다시 재 주세요.</li><li>촬영 조건 줄을 누르면 카메라, 감도, 조리개를 바꿔요.</li><li><b>노출 도구</b>는 감도, 셔터, 조리개 중 하나를 나머지 둘로 계산해요. 구할 항목의 이름을 누르세요.</li></ul>
+  <h3>해</h3><ul><li>화면을 좌우로 밀면 방향을 조금씩 맞출 수 있어요.</li><li>해가 보이면 화면 가운데에 두고 '해에 맞추기'를 누르세요.</li></ul>
+  <h3>기록</h3><ul><li>흰 단추를 누르면 사진과 값, 위치가 폰에만 저장돼요. 앱을 지우면 기록도 사라지니 중요한 건 PDF로 보내 두세요.</li></ul>
+</dialog>
 
-const S = { tab: 'color', cam: 'FX5 S-Log3 · 800', iso: 800, fps: 23.976, angle: 180, stop: 2.8, ref: '5600', pts: [], off: 0, yawFix: null, place: null };
-try { Object.assign(S, JSON.parse(localStorage.getItem('icf-meter') || '{}')); } catch {}
-const save = () => { try { localStorage.setItem('icf-meter', JSON.stringify(S)); } catch {} };
-
-// ── 카메라 ──
-let track = null, lockRef = null, held = false, busy = false, raw = null, now = null, note = '', state = '', scene = null;
-const pix = document.createElement('canvas'); pix.width = pix.height = 24;
-const px = pix.getContext('2d', { willReadFrequently: true });
-const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-
-async function openCamera() {
-  const get = video => navigator.mediaDevices.getUserMedia({ video, audio: false });
-  const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
-  let stream = await get({ facingMode: { ideal: 'environment' }, ...size });
-  // 렌즈가 저절로 바뀌면 값이 틀어지므로 메인 카메라 하나를 고른다.
-  const main = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /^(back camera|후면 카메라)$/i.test(d.label.trim()));
-  if (main && stream.getVideoTracks()[0].getSettings().deviceId !== main.deviceId) {
-    stream.getTracks().forEach(t => t.stop());
-    try { stream = await get({ deviceId: { exact: main.deviceId }, ...size }); } catch { stream = await get({ facingMode: { ideal: 'environment' }, ...size }); }
-  }
-  track = stream.getVideoTracks()[0];
-  track.onended = track.onmute = () => dropRef('카메라가 잠깐 멈췄어요. 다시 재기를 눌러 주세요');
-  $('v').srcObject = stream;
-  await $('v').play().catch(() => {});
-}
-const camera = mode => track.applyConstraints({ advanced: [{ whiteBalanceMode: mode }] });
-const canLock = () => (track?.getCapabilities?.().whiteBalanceMode || []).includes('manual');
-function dropRef(why) { if (busy) return; if (lockRef) note = why || ''; lockRef = null; now = null; hold(false); paint(); }
-// 화면 안에서 찍은 사진에는 아이폰이 계산한 색온도와 노출값이 그대로 들어 있다.
-async function shoot() {
-  const late = wait(8000).then(() => { throw new Error('시간 초과'); });
-  const blob = await Promise.race([new ImageCapture(track).takePhoto(), late]);
-  const x = readExif(await blob.slice(0, 262144).arrayBuffer()) || {};
-  $('diag').textContent = `색온도 ${x.kelvin ?? '없음'} · 감도 ${x.iso ?? '없음'} · 셔터 ${x.time ? '1/' + Math.round(1 / x.time) : '없음'} · 조리개 ${x.stop ? x.stop.toFixed(2) : '없음'}`;
-  return x;
-}
-
-function sample() {
-  const v = $('v'), w = v.videoWidth, h = v.videoHeight;
-  if (!w || v.readyState < 2) return null;
-  // 화면에 보이는 네모와 같은 자리를 읽는다.
-  const box = v.getBoundingClientRect(), s = Math.max(box.width / w, box.height / h), a = box.width * 0.36 / s;
-  px.drawImage(v, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 24, 24);
-  const d = px.getImageData(0, 0, 24, 24).data, c = [0, 0, 0]; let clip = 0;
-  for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) c[j] += lin(d[i + j]) / 576; if (Math.max(d[i], d[i + 1], d[i + 2]) > 250) clip++; }
-  return { rgb: c, dark: c[1] < 0.015, clip: clip > 60 };
-}
-async function average(n = 12) {
-  const c = [0, 0, 0]; let k = 0;
-  for (let i = 0; i < n; i++) { const s = sample(); if (s && !s.clip && !s.dark) { s.rgb.forEach((x, j) => c[j] += x); k++; } await wait(60); }
-  return k > n / 2 ? c.map(x => x / k) : null;
-}
-// 색 비율이 멈출 때까지 기다린다.
-async function settle(max = 5000) {
-  let last = null, calm = 0;
-  for (let t = 0; t < max && calm < 5; t += 200) {
-    await wait(200); const s = sample(); if (!s) continue;
-    const q = [Math.log(s.rgb[0] / s.rgb[1]), Math.log(s.rgb[2] / s.rgb[1])];
-    calm = last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.012 ? calm + 1 : 0; last = q;
-  }
-}
-const ratio = c => [Math.log(c[0] / c[1]), Math.log(c[2] / c[1])];
-
-// 내장 기준: 자동 화이트밸런스가 멈추면 사진으로 그 순간의 색온도를 읽고, 바로 고정한다.
-async function auto() {
-  if (busy || !track) return false;
-  busy = true; hold(false); lockRef = null; now = null; raw = null; note = ''; state = '색온도를 재는 중이에요. 잠시 그대로 들고 계세요'; paint();
-  let x = null, ok = false;
-  try {
-    for (let turn = 0; turn < 2 && !ok; turn++) {
-      if (canLock()) await camera('continuous');
-      await wait(500); await settle(4000);
-      const before = sample(); x = await shoot();
-      if (canLock()) { await camera('manual'); await wait(350); }
-      // 찍는 사이에 화이트밸런스가 움직였으면 한 번 더 한다.
-      const after = sample(), a = before && ratio(before.rgb), b = after && ratio(after.rgb);
-      ok = !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
-    }
-  } catch {}
-  const e = exifEV(x), k = x?.kelvin;
-  if (ev == null && Number.isFinite(e)) { ev = e; paintNd(); }
-  state = '';
-  if (k >= 1500 && k <= 15000) {
-    const base = { mired: 1e6 / k, duv: neutralDuv(k) };
-    scene = base;
-    if (canLock()) lockRef = { id: 'auto', rgb: [1, 1, 1], ...base }; else now = tune(base, S.pts);
-    $('lamp').hidden = true;
-  } else { note = '아이폰 색온도를 읽지 못했어요. 조명으로 기준을 잡아 주세요'; $('lamp').hidden = false; }
-  busy = false; paint(); return !!lockRef;
-}
-// 사진에 색온도가 없을 때만 쓰는 예비 방법: 아는 조명으로 기준을 잡는다.
-async function lock() {
-  if (busy || !track) return;
-  if (!canLock()) { state = '이 브라우저는 화이트밸런스를 고정할 수 없어요'; return paint(); }
-  const k = +S.ref;
-  busy = true; hold(false); lockRef = null; now = null; raw = null; note = ''; state = k + 'K 기준을 잡는 중이에요. 움직이지 마세요'; paint();
-  try {
-    await camera('continuous'); await wait(800); await settle(); await camera('manual'); await wait(500);
-    const rgb = await average();
-    if (rgb) { lockRef = { id: 'lamp', rgb, mired: 1e6 / k, duv: neutralDuv(k) }; state = ''; } else state = '너무 밝거나 어두워요. 흰 종이를 다시 비춰 주세요';
-  } catch { state = '기준을 잡지 못했어요. 앱을 닫았다 열어 주세요'; }
-  busy = false; paint();
-}
-const measure = (rgb, tuned = true) => {
-  const r = readLight(rgb, lockRef.rgb, fromMired(lockRef.mired, lockRef.duv));
-  return tuned && lockRef.id === 'auto' ? tune(r, S.pts) : r;
-};
-setInterval(() => {
-  if (S.tab !== 'color' || busy || held || !lockRef || document.hidden) return;
-  const s = sample(); if (!s) return;
-  state = s.clip ? '너무 밝아요. 카드를 조금 돌려 주세요' : s.dark ? '너무 어두워요' : '';
-  if (!state) {
-    const r = measure(s.rgb);
-    if (r) { raw = raw && Math.abs(raw.mired - r.mired) < 40 ? { mired: raw.mired + (r.mired - raw.mired) * .25, duv: raw.duv + (r.duv - raw.duv) * .25 } : r; now = raw; }
-  }
-  paint();
-}, 120);
-function hold(on) { held = on; $('hold').textContent = on ? '다시 재기' : '값 고정'; $('hold').classList.toggle('w', on); }
-
-// ── 노출 ──
-let ev = null;
-const num = v => String(+(+v).toPrecision(6));
-function paintNd() {
-  $('ev').textContent = ev == null ? 'EV –' : 'EV ' + ev.toFixed(1);
-  $('evm').disabled = $('evp').disabled = ev == null;
-  if (ev == null) return;
-  const st = ndStops(ev + S.off, S), w = Math.round(st), rest = st - w;
-  $('ndv').textContent = w > 0 ? 'ND ' + (w * .3).toFixed(1) : w === 0 ? 'ND 필요 없음' : '빛 부족';
-  $('ndd').textContent = w < 0 ? (-st).toFixed(1) + '스톱 모자라요' : (w > 0 ? w + '스톱 · ' : '') + (Math.abs(rest) < .1 ? '적정' : Math.abs(rest).toFixed(1) + '스톱 ' + (rest > 0 ? '밝음' : '어두움'));
-}
-$('shot').onclick = async () => {
-  if (busy || !track) return;
-  busy = true; paint(); $('ndd').textContent = '재는 중이에요';
-  let e = null; try { e = exifEV(await shoot()); } catch {}
-  busy = false;
-  if (Number.isFinite(e)) { ev = e; paintNd(); } else $('ndd').textContent = '노출값을 읽지 못했어요';
-  paint();
-};
-$('evm').onclick = () => { ev -= 1 / 3; paintNd(); }; $('evp').onclick = () => { ev += 1 / 3; paintNd(); };
-
-function fill(id, list, text) { $(id).replaceChildren(...list.map(x => new Option(text(x), x))); $(id).value = S[id]; $(id).onchange = () => { S[id] = +$(id).value; save(); paintNd(); }; }
-fill('iso', ISOS, num); fill('fps', FPS, num); fill('angle', ANGLES, x => num(x) + '°'); fill('stop', STOPS, x => 'T' + num(x));
-for (const [n, l] of Object.entries(CAMS)) { const g = document.createElement('optgroup'); g.label = n; g.append(...l.map(i => new Option(n + ' · ' + i))); $('cam').append(g); }
-$('cam').value = S.cam;
-$('cam').onchange = () => { S.cam = $('cam').value; S.iso = +S.cam.split(' · ')[1]; $('iso').value = S.iso; save(); paintNd(); };
-
-// ── 해 ──
-let day = null, dayKey = '', sel = Date.now(), R = null, yaw = null, magBad = false, sunNote = '', tiltOff = false;
-const hm = t => t == null ? '없음' : new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const midnight = t => new Date(t).setHours(0, 0, 0, 0);
-// 나침반은 자북을 가리킨다. 한국은 진북보다 약 8.7도 서쪽이라 그만큼 뺀다.
-const declination = () => S.place && S.place[0] > 33 && S.place[0] < 39 && S.place[1] > 124 && S.place[1] < 132 ? -8.7 : 0;
-function locate() {
-  navigator.geolocation?.getCurrentPosition(p => { S.place = [p.coords.latitude, p.coords.longitude]; sunNote = ''; save(); paintSun(); },
-    () => { sunNote = S.place ? '' : '위치 사용을 허용해 주세요'; paint(); }, { maximumAge: 6e5, timeout: 15000 });
-}
-function onTilt(e) {
-  if (e.alpha == null) return;
-  R = attitude(e.alpha, e.beta, e.gamma);
-  const h = e.webkitCompassHeading;
-  magBad = e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > 25;
-  // 폰을 세우면 나침반이 튀므로, 적당히 기울었을 때만 방향을 맞추고 나머지는 자이로로 따라간다.
-  if (h >= 0 && !magBad && e.beta > 10 && e.beta < 70 && Math.abs(e.gamma) < 30) {
-    const d = wrap(h + declination() - topAzimuth(R));
-    yaw = yaw == null ? d : wrap(yaw + (wrap(d - yaw + 180) - 180) * .05);
-  }
-}
-const heading = () => yaw == null ? null : wrap(yaw + (S.yawFix || 0));
-function paintSun() {
-  const d = new Date(sel);
-  $('clock').textContent = hm(sel); $('min').value = d.getHours() * 60 + d.getMinutes();
-  $('date').value = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-  if (!S.place) return;
-  const key = midnight(sel) + S.place.join();
-  if (key !== dayKey) {
-    dayKey = key; day = sunDay(midnight(sel), ...S.place);
-    const t = [['일출 · 일몰', day.rise, day.set], ['아침 블루아워', day.mb, day.mg], ['아침 골든아워', day.mg, day.mge], ['저녁 골든아워', day.eg, day.eb], ['저녁 블루아워', day.eb, day.ebe]];
-    $('times').innerHTML = t.map(([n, a, b]) => `<div class="t"><span>${n}</span>${hm(a)} – ${hm(b)}</div>`).join('');
-  }
-  const s = sunAt(sel, ...S.place);
-  $('el').textContent = Math.round(s.el) + '°'; $('az').textContent = Math.round(s.az) + '° ' + ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(s.az / 45) % 8];
-}
-function drawSky() {
-  if (S.tab === 'sun' && !document.hidden) {
-    const c = $('sky'), w = c.clientWidth, h = c.clientHeight, q = devicePixelRatio || 1, g = c.getContext('2d'), v = $('v');
-    if (c.width !== Math.round(w * q) || c.height !== Math.round(h * q)) { c.width = Math.round(w * q); c.height = Math.round(h * q); }
-    g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h);
-    const y = heading(), ratio = v.videoWidth ? Math.max(v.videoWidth, v.videoHeight) / Math.min(v.videoWidth, v.videoHeight) : 16 / 9;
-    if (day && R && y != null) {
-      const at = s => project(R, y, s.el, s.az, w, h, 69, ratio), far = p => !p || Math.abs(p[0]) > 4000 || Math.abs(p[1]) > 4000;
-      g.lineWidth = 2; g.strokeStyle = g.fillStyle = '#ffd60a'; g.beginPath(); let on = false;
-      for (const s of day.path) { const p = s.el > -1 ? at(s) : null; if (far(p)) on = false; else { on ? g.lineTo(...p) : g.moveTo(...p); on = true; } }
-      g.stroke(); g.font = '600 13px -apple-system,sans-serif'; g.textAlign = 'center';
-      for (let i = 0; i < 288; i += 12) { const s = day.path[i], p = s.el > -1 ? at(s) : null; if (far(p)) continue; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(hm(s.ms), p[0], p[1] - 12); g.shadowBlur = 0; }
-      const s = sunAt(sel, ...S.place), p = at(s);
-      if (!far(p)) { g.lineWidth = 4; g.strokeStyle = s.el > -.833 ? '#ffd60a' : '#999'; g.beginPath(); g.arc(p[0], p[1], 18, 0, 7); g.stroke(); }
-    }
-    paint();
-  }
-  requestAnimationFrame(drawSky);
-}
-$('min').oninput = () => { sel = midnight(sel) + $('min').value * 6e4; paintSun(); };
-$('date').onchange = () => { if (!$('date').value) return paintSun(); const [y, m, d] = $('date').value.split('-'), o = new Date(sel); sel = new Date(y, m - 1, d, o.getHours(), o.getMinutes()).getTime(); paintSun(); };
-$('now').onclick = () => { sel = Date.now(); paintSun(); };
-// 화면 가운데에 실제 해를 두고 누르면 나침반 오차를 없앤다.
-$('align').onclick = () => {
-  if (!S.place || !R || yaw == null) return;
-  const s = sunAt(Date.now(), ...S.place); if (s.el < 0) { sunNote = '해가 떠 있을 때 맞출 수 있어요'; setTimeout(() => sunNote = '', 2500); return; }
-  S.yawFix = wrap(s.az - lensAzimuth(R) - yaw); sel = Date.now(); save(); paintSun();
-};
-
-// ── 화면 ──
-function paint() {
-  let m = '';
-  if (track) {
-    if (S.tab === 'color') m = state || (lockRef ? '흰 종이를 네모 안에 두면 가장 정확해요' : note || '다시 재기를 눌러 주세요');
-    if (S.tab === 'nd') m = '회색 카드를 화면 가득 채우면 가장 정확해요';
-    if (S.tab === 'sun') m = sunNote || (!S.place ? '위치를 찾고 있어요' : tiltOff ? '해 길을 겹쳐 보려면 앱을 다시 열고 방향 센서를 허용해 주세요' : magBad ? '나침반이 부정확해요. 폰을 8자로 돌려 주세요' : yaw == null ? '폰을 비스듬히 눕혀 방향을 잡아 주세요' : '');
-  }
-  if ($('msg').textContent !== m) { $('msg').replaceChildren(); if (m) { const s = document.createElement('span'); s.textContent = m; $('msg').append(s); } }
-  const k = now && 1e6 / now.mired, t = now && now.duv - neutralDuv(k);
-  $('k').textContent = k ? Math.round(k / 50) * 50 : '––––';
-  $('tint').textContent = !now ? '–' : Math.abs(t) < .003 ? '거의 중립' : (t > 0 ? '초록' : '마젠타') + (Math.abs(t) < .006 ? ' 조금' : ' 많음');
-  $('tint').style.color = !now || Math.abs(t) < .003 ? '' : t > 0 ? '#5fe07a' : '#ff6fae';
-  $('duv').textContent = now ? 'Duv ' + (now.duv >= 0 ? '+' : '−') + Math.abs(now.duv).toFixed(4) : 'Duv –';
-  $('lock').disabled = !track || busy; $('hold').disabled = !now;
-  $('again').disabled = $('shot').disabled = !track || busy;
-  $('scene').textContent = '장면 전체 ' + (scene ? Math.round(1e6 / tune(scene, S.pts).mired / 50) * 50 + 'K' : '–');
-  for (const b of document.querySelectorAll('[data-k]')) { b.disabled = !track || busy; b.textContent = b.dataset.k + 'K ' + (S.pts.some(p => p.k === +b.dataset.k) ? '저장됨' : '조명'); }
-  $('unfix').disabled = !S.pts.length;
-  $('off').textContent = (S.off > 0 ? '+' : '') + S.off.toFixed(1) + '스톱';
-}
-$('ref').append(new Option('5600K 조명', '5600'), new Option('3200K 조명', '3200')); $('ref').value = S.ref === '3200' ? '3200' : '5600';
-function show(t) {
-  S.tab = t; save(); for (const id of ['color', 'nd', 'sun']) $(id).hidden = id !== t;
-  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
-  $('sky').hidden = t !== 'sun'; $('aim').hidden = t !== 'color' || !track; if (t === 'sun') { if (track) locate(); paintSun(); } paint();
-}
-$('tabs').onclick = e => e.target.dataset.t && show(e.target.dataset.t);
-$('ref').onchange = () => { S.ref = $('ref').value; save(); paint(); };
-$('lock').onclick = lock; $('again').onclick = auto; $('hold').onclick = () => { hold(!held); paint(); };
-const say = t => $('calNow').textContent = t;
-$('openCal').onclick = () => { say(''); paint(); $('cal').showModal(); };
-$('reload').onclick = () => location.reload();
-$('closeCal').onclick = () => $('cal').close();
-for (const b of document.querySelectorAll('[data-k]')) b.onclick = async () => {
-  const k = +b.dataset.k; say('재는 중이에요. 움직이지 마세요.');
-  if (!await auto()) return say('재지 못했어요. 다시 해 주세요.');
-  busy = true; paint(); const rgb = await average(), r = rgb && measure(rgb, false); busy = false;
-  const dm = r && 1e6 / k - r.mired;
-  if (r && Math.abs(dm) < 80) {
-    S.pts = [...S.pts.filter(p => p.k !== k), { k, m: r.mired, dm, dd: neutralDuv(k) - r.duv }]; save(); raw = null;
-    say(`${k}K로 저장했어요. 맞추기 전 값은 ${Math.round(1e6 / r.mired)}K였어요.`);
-  } else say(r ? `${Math.round(1e6 / r.mired)}K로 나와서 저장하지 않았어요. 조명이 ${k}K인지 확인해 주세요.` : '종이가 너무 밝거나 어두워요.');
-  paint();
-};
-$('unfix').onclick = () => { S.pts = []; save(); say('맞춘 값을 지웠어요.'); paint(); };
-$('om').onclick = () => { S.off = +(S.off - .1).toFixed(1); save(); paint(); paintNd(); }; $('op').onclick = () => { S.off = +(S.off + .1).toFixed(1); save(); paint(); paintNd(); };
-
-$('go').onclick = async () => {
-  $('go').disabled = true;
-  // 방향 센서 허락은 누른 순간에 바로 물어야 한다.
-  const tilt = window.DeviceOrientationEvent?.requestPermission ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
-  tiltOff = (await tilt) !== 'granted';
-  if (!tiltOff) addEventListener('deviceorientation', onTilt);
-  try { await openCamera(); $('start').hidden = true; show(S.tab); navigator.wakeLock?.request('screen').catch(() => {}); auto(); }
-  catch { $('startText').textContent = '카메라를 켜지 못했어요. 설정에서 카메라를 허용해 주세요'; }
-  $('go').disabled = false;
-};
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return dropRef('앱을 나갔다 왔어요. 다시 재기를 눌러 주세요');
-  if (track?.readyState === 'ended') { track = null; $('start').hidden = false; $('startText').textContent = '카메라를 다시 켤게요'; }
-  else if (track) { $('v').play().catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
-});
-paintNd(); show(S.tab); drawSky();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-}
-</script>
+<dialog id="setD"><header><h2>설정</h2><button class="x" data-close aria-label="닫기" data-i="x"></button></header>
+  <p id="calNow"></p>
+  <h3>값 더하고 빼기</h3>
+  <div class="row"><button class="btn s" data-o="offK:-50" aria-label="색온도 내리기">−</button><output id="offK"></output><button class="btn s" data-o="offK:50" aria-label="색온도 올리기">+</button></div>
+  <div class="row"><button class="btn s" data-o="offT:-0.1" aria-label="마젠타 쪽으로">−</button><output id="offT"></output><button class="btn s" data-o="offT:0.1" aria-label="초록 쪽으로">+</button></div>
+  <div class="row"><button class="btn s" data-o="off:-0.1" aria-label="노출 내리기">−</button><output id="off"></output><button class="btn s" data-o="off:0.1" aria-label="노출 올리기">+</button></div>
+  <h3>조명으로 맞추기</h3>
+  <p>안 해도 쓸 수 있어요. 흰 종이에 아는 조명을 비추고 동그라미 안에 채운 뒤 누르면 계속 기억해요.</p>
+  <div class="row"><button class="btn" data-k="3200"></button><button class="btn" data-k="5600"></button><button class="btn" id="unfix" style="flex:.7">지우기</button></div>
+  <h3>열 때 첫 화면</h3><div class="row"><button class="btn" data-first="color">색온도</button><button class="btn" data-first="sun">해</button></div>
+  <h3>망원 렌즈 배율</h3><div class="row"><button class="btn" data-tele="3">3×</button><button class="btn" data-tele="5">5×</button></div>
+  <h3>마지막으로 읽은 사진 정보</h3><p id="diag">아직 없음</p>
+  <div class="row" style="margin-top:16px"><span style="color:var(--m)">2026. 12. 16. · 3</span><button class="btn" id="reload">새로고침</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="core.js"></script><script src="app.js"></script>
 </body>
 </html>
