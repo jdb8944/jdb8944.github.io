@@ -9,7 +9,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 .pill{min-height:44px;border-radius:22px;padding:0 20px;background:var(--fill);font-weight:600}.pill.on{background:var(--ink);color:#111}
 #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .2s}#hud>*{pointer-events:auto;position:absolute}body.clean #hud{opacity:0}body.clean #hud>*{pointer-events:none}
 .tt{text-align:left;text-shadow:0 1px 4px rgba(0,0,0,.7);min-height:44px;line-height:1.25}.tt b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}.tt small{display:block;font-size:12px;color:var(--dim);white-space:nowrap}.tt.r{text-align:right}
-#pose{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 4px rgba(0,0,0,.7);display:flex;gap:12px;pointer-events:none;white-space:nowrap}
+#pose{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 4px rgba(0,0,0,.7);display:flex;gap:12px;align-items:center;white-space:nowrap;min-height:34px}#hud #pose:not(.ask){pointer-events:none}#pose.ask{background:var(--fill);border-radius:17px;padding:0 14px}
 #rail button,#left button,#bFull{display:grid;justify-items:center;align-content:center;gap:2px;width:50px;height:44px;border-radius:13px;color:var(--ink);filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}#rail small{font-size:10.5px;line-height:1.1;letter-spacing:-.02em}
 #rail button.use,#left button.use{color:var(--b2)}#rail button.on,#left button.on{background:var(--ink);color:#111;filter:none}
 #dial{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;justify-content:safe center;gap:2px;-webkit-mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent);padding:0 14px}#dial::-webkit-scrollbar{display:none}
@@ -28,7 +28,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:none;height
 /* 가로: 왼쪽 도움말·설정, 오른쪽 도구, 아래 갤러리 · 초점거리 · 셔터 */
 @media(orientation:landscape){
 :root{--L:max(calc(var(--l) - 4px),8px);--R:max(calc(var(--r) - 4px),8px);--B:calc(var(--b)*.45 + 4px)}
-#bCam{left:calc(var(--L) + 12px);top:calc(var(--t) + 5px)}#bLens{right:calc(var(--R) + 12px);top:calc(var(--t) + 5px)}#pose{top:calc(var(--t) + 12px);left:50%;transform:translateX(-50%)}
+#bCam{left:calc(var(--L) + 12px);top:calc(var(--t) + 5px)}#bLens{right:calc(var(--R) + 12px);top:calc(var(--t) + 5px)}#pose{top:calc(var(--t) + 6px);left:50%;transform:translateX(-50%)}
 #left{left:var(--L);top:calc(var(--t) + 60px);bottom:calc(var(--B) + 62px);display:flex;flex-direction:column;justify-content:space-between}
 #rail{right:var(--R);top:calc(var(--t) + 52px);bottom:calc(var(--B) + 58px);display:flex;flex-direction:column;justify-content:space-between}#rail button{height:min(44px,14.2%)}#rail small,#left small{display:none}
 #bGal{left:calc(var(--L) + 6px);bottom:calc(var(--B) + 5px)}#bScene{left:calc(var(--L) + 60px);bottom:calc(var(--B) + 4px);width:170px}
@@ -39,7 +39,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:none;height
 .pan #bLens{opacity:0;pointer-events:none}.pan #pose,.pan #msg,.pan #still{left:calc(50% - 150px)}}
 /* 세로 */
 @media(orientation:portrait){
-#bCam{left:18px;top:calc(var(--t) + 6px);max-width:48%}#bLens{right:18px;top:calc(var(--t) + 6px);max-width:48%}.tt b,.tt small{overflow:hidden;text-overflow:ellipsis}#pose{top:calc(var(--t) + 63px);left:50%;transform:translateX(-50%)}
+#bCam{left:18px;top:calc(var(--t) + 6px);max-width:48%}#bLens{right:18px;top:calc(var(--t) + 6px);max-width:48%}.tt b,.tt small{overflow:hidden;text-overflow:ellipsis}#pose{top:calc(var(--t) + 55px);left:50%;transform:translateX(-50%)}
 #left{left:6px;right:6px;top:calc(var(--t) + 50px);display:flex;justify-content:space-between;pointer-events:none}#left button{pointer-events:auto}#left small{display:none}
 #bGal{left:30px;bottom:calc(var(--b) + 92px)}#shot{left:50%;margin-left:-33px;width:66px;height:66px;bottom:calc(var(--b) + 80px)}#bMode{right:26px;bottom:calc(var(--b) + 90px)}#bFull,#foc{display:none}
 #dial{left:0;right:0;bottom:calc(var(--b) + 160px);height:54px}#rail{left:6px;right:6px;bottom:calc(var(--b) + 14px);display:flex;justify-content:space-between}#rail button{height:48px}
