@@ -39,6 +39,7 @@ function overlay(x,V,o){const u=o.u||1,P=(a,b)=>[V.c[0]+a*V.s,V.c[1]+b*V.s],box=
  if(o.sun){const s=o.sun;x.save();x.lineWidth=2*u;x.lineJoin='round';x.strokeStyle='#ffd479';x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=3*u;let on=false;x.beginPath();for(const p of s.path){if(!p){on=false;continue}const q=P(...p);on?x.lineTo(...q):x.moveTo(...q);on=true}x.stroke();
   x.font=`600 ${12*u}px ${o.font}`;x.textAlign='center';x.fillStyle='#ffe6ad';for(const[p,t]of s.hours){const q=P(...p);x.beginPath();x.arc(...q,3*u,0,7);x.fill();x.fillText(t,q[0],q[1]-9*u)}
   if(s.now){const q=P(...s.now);x.fillStyle='#ffd479';x.beginPath();x.arc(...q,11*u,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2*u;x.stroke()}x.restore()}
+ if(o.clip){const[a,b,w,h]=o.clip;x.fillStyle='#0b0c0d';x.beginPath();x.rect(0,0,o.W,o.H);x.rect(a,b,w,h);x.fill('evenodd');x.save();x.beginPath();x.rect(a-1,b-1,w+2,h+2);x.clip()}
  x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=2*u;
  if(o.guide){x.lineWidth=u;x.strokeStyle='rgba(255,255,255,.55)';guideLines(x,o.guide,M)}
  const lab=(t,a,b,c)=>{x.font=`600 ${11*u}px ${o.font}`;x.textAlign='left';x.fillStyle=c;x.fillText(t,a,b)};
@@ -47,4 +48,4 @@ function overlay(x,V,o){const u=o.u||1,P=(a,b)=>[V.c[0]+a*V.s,V.c[1]+b*V.s],box=
  if(o.b){const b=box(o.b.w/o.b.f,o.b.h/o.b.f),c='#6ec8ff';x.lineWidth=2*u;x.strokeStyle=c;x.strokeRect(b.x,b.y,b.w,b.h);x.font=`600 ${12*u}px ${o.font}`;const w=x.measureText(o.b.t).width+12*u,bx=Math.max(2,b.x),by=Math.min(o.H-20*u,b.y+b.h-20*u);x.shadowBlur=0;x.fillStyle=c;x.fillRect(bx,by,w,20*u);x.fillStyle='#08222f';x.textAlign='left';x.fillText(o.b.t,bx+6*u,by+14.5*u)}
  if(o.center){const[a,b]=V.c;x.lineWidth=1.25*u;x.strokeStyle='#fff';x.beginPath();x.moveTo(a-9*u,b);x.lineTo(a+9*u,b);x.moveTo(a,b-9*u);x.lineTo(a,b+9*u);x.stroke()}
  if(o.roll!=null){const[a,b]=V.c,r=-o.roll*Math.PI/180,ok=Math.abs(o.roll)<.6;x.translate(a,b);x.rotate(r);x.lineWidth=2*u;x.strokeStyle=ok?'#9be7a6':'#fff';x.beginPath();for(const s of[-1,1]){x.moveTo(s*34*u,0);x.lineTo(s*92*u,0)}x.stroke()}
- x.restore();return M}
+ x.restore();if(o.clip)x.restore();return M}
