@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ICF 미터</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ICF 미터">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:dark;--p:#1b1b1d;--q:#2c2c2f;--m:#a0a0a8;--y:#ffd60a}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{color:#fff;font:16px/1.4 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{border:0;background:var(--q);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;touch-action:manipulation}
+button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+main{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 10px)}
+header,.row{display:flex;gap:8px;align-items:center}header{justify-content:space-between}
+.seg{display:flex;background:var(--p);border-radius:12px;padding:3px}.seg button{min-height:40px;min-width:68px;white-space:nowrap;padding:0 12px;background:none;border-radius:9px;color:var(--m)}.seg [aria-pressed=true]{background:#5c5c62;color:#fff}
+.view{flex:1;position:relative;border-radius:14px;overflow:hidden;background:var(--p);min-height:120px}
+video,#sky{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aim{position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:10px;box-shadow:0 0 0 1px #0006}
+#msg{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-size:14px;pointer-events:none}#msg:empty{display:none}
+#msg span{display:inline-block;background:#000b;border-radius:16px;padding:7px 13px}
+#start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:var(--p);text-align:center;padding:20px}#start button{background:#fff;color:#000;padding:0 34px;min-height:52px}
+.page{display:flex;flex-direction:column;gap:12px}
+.big{display:flex;justify-content:space-between;align-items:baseline}.big b{font:600 62px/1 ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1px}.big i{font-style:normal;color:var(--m);font-size:22px;margin-left:4px}
+.side{text-align:right;font-weight:600}.side small,.mut{display:block;color:var(--m);font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
+.box{background:var(--p);border-radius:14px;padding:12px;display:grid;gap:8px}
+.nd{display:flex;justify-content:space-between;align-items:baseline}.nd b{font-size:27px;font-variant-numeric:tabular-nums}
+.sel{flex:1;position:relative;background:var(--q);border-radius:10px;padding:5px 10px;min-height:50px}.sel span{display:block;font-size:13px;color:var(--m);line-height:1.3}
+.sel select{appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;padding:0;font-size:16px;text-overflow:ellipsis}.sel::before{content:"";position:absolute;inset:0;pointer-events:none}.sel select::after{content:""}
+.sel select{position:absolute;inset:0;padding:22px 10px 4px}
+.g{flex:1}.w{background:#fff;color:#000}
+.ev button{width:44px;padding:0}.ev b{flex:1;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
+label.cam{flex:1.6;display:grid;place-items:center;min-height:44px;background:#fff;color:#000;border-radius:12px;font-weight:600}label.cam input{position:absolute;opacity:0;width:1px;height:1px}label.cam:focus-within{outline:2px solid var(--y);outline-offset:2px}
+.three{display:flex;justify-content:space-between}.three b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.t{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}.t span{color:var(--m)}
+input[type=range]{width:100%;height:32px;accent-color:var(--y)}input[type=date]{background:var(--q);border:0;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+dialog{border:0;background:#161618;color:#fff;width:100%;max-width:520px;margin:auto auto 0;border-radius:20px 20px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:88dvh;overflow:auto}dialog::backdrop{background:#000a}
+dialog h2{font-size:20px}dialog h3{font-size:16px;margin:18px 0 4px}dialog p{font-size:14px;color:var(--m);margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="seg" id="tabs"><button data-t="color">색온도</button><button data-t="nd">노출</button><button data-t="sun">해</button></div>
+    <button id="openCal">보정</button>
+  </header>
+
+  <div class="view">
+    <video id="v" playsinline muted autoplay></video>
+    <canvas id="sky" hidden></canvas>
+    <div class="aim" id="aim"></div>
+    <div id="msg" role="status"></div>
+    <div id="start"><p id="startText">카메라와 방향 센서를 켤게요</p><button id="go">시작</button></div>
+  </div>
+
+  <section class="page" id="color">
+    <div class="big"><div><b id="k">––––</b><i>K</i></div><div class="side"><span id="tint">–</span><small id="duv">Duv –</small></div></div>
+    <div class="row"><div class="sel"><span>기준광</span><select id="ref" aria-label="기준광"></select></div><button class="g w" id="lock" style="min-height:50px" disabled>기준 잡기</button></div>
+    <button id="hold" style="min-height:50px" disabled>값 고정</button>
+  </section>
+
+  <section class="page" id="nd" hidden>
+    <div class="box">
+      <div class="nd"><b id="ndv">ND –</b><span class="mut" id="ndd">노출을 먼저 재주세요</span></div>
+      <div class="row"><div class="sel"><span>카메라</span><select id="cam" aria-label="카메라와 베이스 감도"></select></div><div class="sel"><span>감도</span><select id="iso" aria-label="감도"></select></div></div>
+      <div class="row"><div class="sel"><span>프레임</span><select id="fps" aria-label="프레임"></select></div><div class="sel"><span>셔터</span><select id="angle" aria-label="셔터 각도"></select></div><div class="sel"><span>조리개</span><select id="stop" aria-label="조리개"></select></div></div>
+    </div>
+    <div class="row ev"><button id="evm" aria-label="노출값 내리기">−</button><b id="ev">EV –</b><button id="evp" aria-label="노출값 올리기">+</button><label class="cam">사진으로 재기<input type="file" id="shot" accept="image/jpeg,image/*" capture="environment"></label></div>
+  </section>
+
+  <section class="page" id="sun" hidden>
+    <div class="three"><div><span class="mut">고도</span><b id="el">–</b></div><div><span class="mut">방위</span><b id="az">–</b></div><div><span class="mut">시각</span><b id="clock">–</b></div></div>
+    <div class="box" id="times" style="gap:6px"></div>
+    <input type="range" id="min" min="0" max="1439" aria-label="시각">
+    <div class="row"><input type="date" id="date" aria-label="날짜"><span class="g"></span><button id="align">해에 맞추기</button><button id="now">지금</button></div>
+  </section>
+</main>
+
+<dialog id="cal">
+  <div class="row" style="justify-content:space-between"><h2>보정</h2><button id="closeCal">닫기</button></div>
+  <p id="calNow" style="margin-top:8px"></p>
+  <h3>1. 두 번째 빛으로 맞추기</h3>
+  <p>5600K로 기준을 잡은 뒤 조명을 3200K로 바꿔 저장하세요. 텅스텐 쪽 값이 더 잘 맞아요. 기준이 3200K면 반대로 하면 돼요.</p>
+  <div class="row"><button class="g" id="fix">저장</button><button id="unfix">지우기</button></div>
+  <h3>2. 폰 플래시 등록</h3>
+  <p>한 번 등록하면 현장에서는 조명 없이 플래시로 기준을 잡을 수 있어요. 어두운 방에서 기준을 잡고 다른 불을 끈 뒤, 흰 종이를 한 뼘 앞에 두고 누르세요.</p>
+  <div class="row"><button class="g" id="torch">플래시 등록</button></div>
+  <h3>3. 노출 맞추기</h3>
+  <p>회색 카드를 노출계나 카메라와 비교해서 앱의 ND가 적으면 올리고, 많으면 내리세요.</p>
+  <div class="row ev"><button id="om" aria-label="보정 내리기">−</button><b id="off"></b><button id="op" aria-label="보정 올리기">+</button></div>
+  <h3>앱 버전</h3>
+  <div class="row" style="justify-content:space-between"><span class="mut">2026. 12. 16. · 1</span><button id="reload">새로고침</button></div>
+</dialog>
+
+<script src="core.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+
+// 카메라를 바꾸거나 더할 때는 이 목록만 고치면 된다.
+const CAMS = { 'FX5 S-Log3': [800, 4000, 12800], 'FX5 S-Cinetone': [320, 1600, 5000], 'FX3 S-Log3': [800, 12800], 'FX3 S-Cinetone': [100, 2000],
+  'FX2 S-Log3': [800, 4000], 'FX2 S-Cinetone': [125, 500], 'S1M2 V-Log': [640, 5000], 'S1M2 LogC3': [500, 4000], '알렉사 미니': [800], '포켓 4P D-Log': [400], '포켓 4P D-Log2': [1600] };
+const ISOS = [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600];
+const FPS = [23.976,24,25,29.97,30,48,50,59.94,60,100,119.88,120], ANGLES = [11.25,22.5,45,90,144,172.8,180,216,270,360];
+const STOPS = [1,1.2,1.3,1.4,1.5,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
+
+const S = { tab: 'color', cam: 'FX5 S-Log3 · 800', iso: 800, fps: 23.976, angle: 180, stop: 2.8, ref: '5600', fix: {}, flash: null, off: 0, yawFix: null, place: null };
+try { Object.assign(S, JSON.parse(localStorage.getItem('icf-meter') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('icf-meter', JSON.stringify(S)); } catch {} };
+
+// ── 카메라 ──
+let track = null, lockRef = null, held = false, busy = false, raw = null, now = null, note = '', state = '';
+const pix = document.createElement('canvas'); pix.width = pix.height = 24;
+const px = pix.getContext('2d', { willReadFrequently: true });
+const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+
+async function openCamera() {
+  const get = video => navigator.mediaDevices.getUserMedia({ video, audio: false });
+  const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  let stream = await get({ facingMode: { ideal: 'environment' }, ...size });
+  // 렌즈가 저절로 바뀌면 값이 틀어지므로 메인 카메라 하나를 고른다.
+  const main = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /^(back camera|후면 카메라)$/i.test(d.label.trim()));
+  if (main && stream.getVideoTracks()[0].getSettings().deviceId !== main.deviceId) {
+    stream.getTracks().forEach(t => t.stop());
+    try { stream = await get({ deviceId: { exact: main.deviceId }, ...size }); } catch { stream = await get({ facingMode: { ideal: 'environment' }, ...size }); }
+  }
+  track = stream.getVideoTracks()[0];
+  track.onended = track.onmute = () => dropRef('카메라가 멈췄다 켜져서 기준을 다시 잡아야 해요');
+  $('v').srcObject = stream;
+  await $('v').play().catch(() => {});
+}
+const camera = (mode, torch = false) => track.applyConstraints({ advanced: [{ whiteBalanceMode: mode, ...(torch || camera.torch ? { torch } : {}) }] }).then(() => { camera.torch = torch; });
+function dropRef(why) { if (lockRef) note = why || ''; lockRef = null; now = null; hold(false); paint(); }
+
+function sample() {
+  const v = $('v'), w = v.videoWidth, h = v.videoHeight;
+  if (!w || v.readyState < 2) return null;
+  // 화면에 보이는 네모와 같은 자리를 읽는다.
+  const box = v.getBoundingClientRect(), s = Math.max(box.width / w, box.height / h), a = box.width * 0.36 / s;
+  px.drawImage(v, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 24, 24);
+  const d = px.getImageData(0, 0, 24, 24).data, c = [0, 0, 0]; let clip = 0;
+  for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) c[j] += lin(d[i + j]) / 576; if (Math.max(d[i], d[i + 1], d[i + 2]) > 250) clip++; }
+  return { rgb: c, dark: c[1] < 0.015, clip: clip > 60 };
+}
+async function average(n = 12) {
+  const c = [0, 0, 0]; let k = 0;
+  for (let i = 0; i < n; i++) { const s = sample(); if (s && !s.clip && !s.dark) { s.rgb.forEach((x, j) => c[j] += x); k++; } await wait(60); }
+  return k > n / 2 ? c.map(x => x / k) : null;
+}
+// 색 비율이 멈출 때까지 기다린다.
+async function settle(max = 5000) {
+  let last = null, calm = 0;
+  for (let t = 0; t < max && calm < 5; t += 200) {
+    await wait(200); const s = sample(); if (!s) continue;
+    const q = [Math.log(s.rgb[0] / s.rgb[1]), Math.log(s.rgb[2] / s.rgb[1])];
+    calm = last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.012 ? calm + 1 : 0; last = q;
+  }
+}
+const refInfo = id => id === 'flash' ? S.flash : { mired: 1e6 / id, duv: neutralDuv(+id) };
+const refName = id => id === 'flash' ? '폰 플래시' : id + 'K';
+
+async function lock() {
+  if (busy || !track) return;
+  const id = S.ref, info = refInfo(id); if (!info) return;
+  if (!(track.getCapabilities?.().whiteBalanceMode || []).includes('manual')) { state = '이 브라우저는 화이트밸런스를 고정할 수 없어요'; return paint(); }
+  busy = true; hold(false); lockRef = null; now = null; note = ''; state = refName(id) + ' 기준을 잡는 중이에요. 움직이지 마세요'; paint();
+  try {
+    await camera('continuous', id === 'flash'); await wait(800); await settle();
+    await camera('manual', id === 'flash'); await wait(500);
+    const rgb = await average();
+    if (id === 'flash') { await camera('manual', false); await wait(300); }
+    if (rgb) { lockRef = { id, rgb, ...info }; raw = null; state = ''; } else state = '너무 밝거나 어두워요. 카드를 다시 비춰 주세요';
+  } catch { state = '기준을 잡지 못했어요. 앱을 닫았다 열어 주세요'; }
+  busy = false; paint();
+}
+const measure = (rgb, fixed = true) => {
+  const r = readLight(rgb, lockRef.rgb, fromMired(lockRef.mired, lockRef.duv));
+  return fixed ? correct(r, lockRef.mired, S.fix[lockRef.id]) : r;
+};
+setInterval(() => {
+  if (S.tab !== 'color' || busy || held || !lockRef || document.hidden) return;
+  const s = sample(); if (!s) return;
+  state = s.clip ? '너무 밝아요. 카드를 조금 돌려 주세요' : s.dark ? '너무 어두워요' : '';
+  if (!state) {
+    const r = measure(s.rgb);
+    if (r) { raw = raw && Math.abs(raw.mired - r.mired) < 40 ? { mired: raw.mired + (r.mired - raw.mired) * .25, duv: raw.duv + (r.duv - raw.duv) * .25 } : r; now = raw; }
+  }
+  paint();
+}, 120);
+function hold(on) { held = on; $('hold').textContent = on ? '다시 재기' : '값 고정'; $('hold').classList.toggle('w', on); }
+
+// ── 노출 ──
+let ev = null;
+const num = v => String(+(+v).toPrecision(6));
+function paintNd() {
+  $('ev').textContent = ev == null ? 'EV –' : 'EV ' + ev.toFixed(1);
+  $('evm').disabled = $('evp').disabled = ev == null;
+  if (ev == null) return;
+  const st = ndStops(ev + S.off, S), w = Math.round(st), rest = st - w;
+  $('ndv').textContent = w > 0 ? 'ND ' + (w * .3).toFixed(1) : w === 0 ? 'ND 필요 없음' : '빛 부족';
+  $('ndd').textContent = w < 0 ? (-st).toFixed(1) + '스톱 모자라요' : (w > 0 ? w + '스톱 · ' : '') + (Math.abs(rest) < .1 ? '적정' : Math.abs(rest).toFixed(1) + '스톱 ' + (rest > 0 ? '밝음' : '어두움'));
+}
+$('shot').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const got = exifEV(readExif(await f.slice(0, 262144).arrayBuffer()));
+  if (got == null || !Number.isFinite(got)) $('ndd').textContent = '사진에 노출 정보가 없어요'; else { ev = got; paintNd(); }
+};
+$('evm').onclick = () => { ev -= 1 / 3; paintNd(); }; $('evp').onclick = () => { ev += 1 / 3; paintNd(); };
+
+function fill(id, list, text) { $(id).replaceChildren(...list.map(x => new Option(text(x), x))); $(id).value = S[id]; $(id).onchange = () => { S[id] = +$(id).value; save(); paintNd(); }; }
+fill('iso', ISOS, num); fill('fps', FPS, num); fill('angle', ANGLES, x => num(x) + '°'); fill('stop', STOPS, x => 'T' + num(x));
+for (const [n, l] of Object.entries(CAMS)) { const g = document.createElement('optgroup'); g.label = n; g.append(...l.map(i => new Option(n + ' · ' + i))); $('cam').append(g); }
+$('cam').value = S.cam;
+$('cam').onchange = () => { S.cam = $('cam').value; S.iso = +S.cam.split(' · ')[1]; $('iso').value = S.iso; save(); paintNd(); };
+
+// ── 해 ──
+let day = null, dayKey = '', sel = Date.now(), R = null, yaw = null, magBad = false, sunNote = '', tiltOff = false;
+const hm = t => t == null ? '없음' : new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const midnight = t => new Date(t).setHours(0, 0, 0, 0);
+// 나침반은 자북을 가리킨다. 한국은 진북보다 약 8.7도 서쪽이라 그만큼 뺀다.
+const declination = () => S.place && S.place[0] > 33 && S.place[0] < 39 && S.place[1] > 124 && S.place[1] < 132 ? -8.7 : 0;
+function locate() {
+  navigator.geolocation?.getCurrentPosition(p => { S.place = [p.coords.latitude, p.coords.longitude]; sunNote = ''; save(); paintSun(); },
+    () => { sunNote = S.place ? '' : '위치 사용을 허용해 주세요'; paint(); }, { maximumAge: 6e5, timeout: 15000 });
+}
+function onTilt(e) {
+  if (e.alpha == null) return;
+  R = attitude(e.alpha, e.beta, e.gamma);
+  const h = e.webkitCompassHeading;
+  magBad = e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > 25;
+  // 폰을 세우면 나침반이 튀므로, 적당히 기울었을 때만 방향을 맞추고 나머지는 자이로로 따라간다.
+  if (h >= 0 && !magBad && e.beta > 10 && e.beta < 70 && Math.abs(e.gamma) < 30) {
+    const d = wrap(h + declination() - topAzimuth(R));
+    yaw = yaw == null ? d : wrap(yaw + (wrap(d - yaw + 180) - 180) * .05);
+  }
+}
+const heading = () => yaw == null ? null : wrap(yaw + (S.yawFix || 0));
+function paintSun() {
+  const d = new Date(sel);
+  $('clock').textContent = hm(sel); $('min').value = d.getHours() * 60 + d.getMinutes();
+  $('date').value = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  if (!S.place) return;
+  const key = midnight(sel) + S.place.join();
+  if (key !== dayKey) {
+    dayKey = key; day = sunDay(midnight(sel), ...S.place);
+    const t = [['일출 · 일몰', day.rise, day.set], ['아침 블루아워', day.mb, day.mg], ['아침 골든아워', day.mg, day.mge], ['저녁 골든아워', day.eg, day.eb], ['저녁 블루아워', day.eb, day.ebe]];
+    $('times').innerHTML = t.map(([n, a, b]) => `<div class="t"><span>${n}</span>${hm(a)} – ${hm(b)}</div>`).join('');
+  }
+  const s = sunAt(sel, ...S.place);
+  $('el').textContent = Math.round(s.el) + '°'; $('az').textContent = Math.round(s.az) + '° ' + ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(s.az / 45) % 8];
+}
+function drawSky() {
+  if (S.tab === 'sun' && !document.hidden) {
+    const c = $('sky'), w = c.clientWidth, h = c.clientHeight, q = devicePixelRatio || 1, g = c.getContext('2d'), v = $('v');
+    if (c.width !== Math.round(w * q) || c.height !== Math.round(h * q)) { c.width = Math.round(w * q); c.height = Math.round(h * q); }
+    g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h);
+    const y = heading(), ratio = v.videoWidth ? Math.max(v.videoWidth, v.videoHeight) / Math.min(v.videoWidth, v.videoHeight) : 16 / 9;
+    if (day && R && y != null) {
+      const at = s => project(R, y, s.el, s.az, w, h, 69, ratio), far = p => !p || Math.abs(p[0]) > 4000 || Math.abs(p[1]) > 4000;
+      g.lineWidth = 2; g.strokeStyle = g.fillStyle = '#ffd60a'; g.beginPath(); let on = false;
+      for (const s of day.path) { const p = s.el > -1 ? at(s) : null; if (far(p)) on = false; else { on ? g.lineTo(...p) : g.moveTo(...p); on = true; } }
+      g.stroke(); g.font = '600 13px -apple-system,sans-serif'; g.textAlign = 'center';
+      for (let i = 0; i < 288; i += 12) { const s = day.path[i], p = s.el > -1 ? at(s) : null; if (far(p)) continue; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(hm(s.ms), p[0], p[1] - 12); g.shadowBlur = 0; }
+      const s = sunAt(sel, ...S.place), p = at(s);
+      if (!far(p)) { g.lineWidth = 4; g.strokeStyle = s.el > -.833 ? '#ffd60a' : '#999'; g.beginPath(); g.arc(p[0], p[1], 18, 0, 7); g.stroke(); }
+    }
+    paint();
+  }
+  requestAnimationFrame(drawSky);
+}
+$('min').oninput = () => { sel = midnight(sel) + $('min').value * 6e4; paintSun(); };
+$('date').onchange = () => { if (!$('date').value) return paintSun(); const [y, m, d] = $('date').value.split('-'), o = new Date(sel); sel = new Date(y, m - 1, d, o.getHours(), o.getMinutes()).getTime(); paintSun(); };
+$('now').onclick = () => { sel = Date.now(); paintSun(); };
+// 화면 가운데에 실제 해를 두고 누르면 나침반 오차를 없앤다.
+$('align').onclick = () => {
+  if (!S.place || !R || yaw == null) return;
+  const s = sunAt(Date.now(), ...S.place); if (s.el < 0) { sunNote = '해가 떠 있을 때 맞출 수 있어요'; setTimeout(() => sunNote = '', 2500); return; }
+  S.yawFix = wrap(s.az - lensAzimuth(R) - yaw); sel = Date.now(); save(); paintSun();
+};
+
+// ── 화면 ──
+function paint() {
+  let m = '';
+  if (track) {
+    if (S.tab === 'color') m = state || (lockRef ? '흰 카드를 네모 안에 비춰 주세요' : note || `${refName(S.ref)} 빛을 흰 카드에 비추고 기준을 잡아 주세요`);
+    if (S.tab === 'nd') m = '회색 카드를 화면 가득 찍으면 가장 정확해요';
+    if (S.tab === 'sun') m = sunNote || (!S.place ? '위치를 찾고 있어요' : tiltOff ? '해 길을 겹쳐 보려면 앱을 다시 열고 방향 센서를 허용해 주세요' : magBad ? '나침반이 부정확해요. 폰을 8자로 돌려 주세요' : yaw == null ? '폰을 비스듬히 눕혀 방향을 잡아 주세요' : '');
+  }
+  if ($('msg').textContent !== m) { $('msg').replaceChildren(); if (m) { const s = document.createElement('span'); s.textContent = m; $('msg').append(s); } }
+  const k = now && 1e6 / now.mired, t = now && now.duv - neutralDuv(k);
+  $('k').textContent = k ? Math.round(k / 50) * 50 : '––––';
+  $('tint').textContent = !now ? '–' : Math.abs(t) < .003 ? '거의 중립' : (t > 0 ? '초록' : '마젠타') + (Math.abs(t) < .006 ? ' 조금' : ' 많음');
+  $('tint').style.color = !now || Math.abs(t) < .003 ? '' : t > 0 ? '#5fe07a' : '#ff6fae';
+  $('duv').textContent = now ? 'Duv ' + (now.duv >= 0 ? '+' : '−') + Math.abs(now.duv).toFixed(4) : 'Duv –';
+  $('lock').disabled = !track || busy; $('hold').disabled = !now;
+  const lamp = lockRef && lockRef.id !== 'flash', other = lockRef?.id === '3200' ? 5600 : 3200;
+  $('fix').disabled = !lamp || busy; $('fix').textContent = lamp ? other + 'K로 저장' : '먼저 조명으로 기준을 잡아 주세요';
+  $('unfix').disabled = !Object.keys(S.fix).length; $('torch').disabled = !lamp || busy; $('torch').textContent = S.flash ? `다시 등록 (지금 ${Math.round(1e6 / S.flash.mired)}K)` : '플래시 등록';
+  $('off').textContent = (S.off > 0 ? '+' : '') + S.off.toFixed(1) + '스톱';
+}
+function refs() {
+  $('ref').replaceChildren(new Option('5600K 조명', '5600'), new Option('3200K 조명', '3200'), ...(S.flash ? [new Option('폰 플래시', 'flash')] : []));
+  if (S.ref === 'flash' && !S.flash) S.ref = '5600'; $('ref').value = S.ref;
+}
+function show(t) {
+  S.tab = t; save(); for (const id of ['color', 'nd', 'sun']) $(id).hidden = id !== t;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
+  $('sky').hidden = t !== 'sun'; $('aim').hidden = t !== 'color' || !track; if (t === 'sun') { if (track) locate(); paintSun(); } paint();
+}
+$('tabs').onclick = e => e.target.dataset.t && show(e.target.dataset.t);
+$('ref').onchange = () => { S.ref = $('ref').value; save(); paint(); };
+$('lock').onclick = lock; $('hold').onclick = () => { hold(!held); paint(); };
+const say = t => $('calNow').textContent = t;
+$('openCal').onclick = () => { say(lockRef ? `지금 기준: ${refName(lockRef.id)}` : '아직 기준이 없어요. 색온도 화면에서 먼저 기준을 잡아 주세요.'); paint(); $('cal').showModal(); };
+$('reload').onclick = () => location.reload();
+$('closeCal').onclick = () => $('cal').close();
+$('fix').onclick = async () => {
+  const k = lockRef.id === '3200' ? 5600 : 3200; busy = true; paint(); const rgb = await average(), r = rgb && lockRef && measure(rgb, false); busy = false;
+  const dm = r && 1e6 / k - r.mired;
+  if (r && Math.abs(dm) < 70) { S.fix[lockRef.id] = { mired: r.mired, dm, dd: neutralDuv(k) - r.duv }; save(); say(k + 'K로 저장했어요.'); } else say(`저장하지 못했어요. 조명이 ${k}K인지, 카드가 네모 안에 있는지 확인해 주세요.`);
+  paint();
+};
+$('unfix').onclick = () => { S.fix = {}; save(); say('보정을 지웠어요.'); paint(); };
+$('torch').onclick = async () => {
+  busy = true; say('플래시를 재는 중이에요. 움직이지 마세요.'); paint(); let r = null;
+  try { await camera('manual', true); await wait(1200); const rgb = await average(); r = rgb && lockRef && measure(rgb); await camera('manual', false); } catch {}
+  busy = false;
+  if (r && r.mired > 125 && r.mired < 400) { S.flash = { mired: r.mired, duv: r.duv }; save(); refs(); say(`플래시를 ${Math.round(1e6 / r.mired)}K로 등록했어요.`); } else say('플래시를 재지 못했어요. 종이를 조금 멀리 두고 다시 해 주세요.');
+  paint();
+};
+$('om').onclick = () => { S.off = +(S.off - .1).toFixed(1); save(); paint(); paintNd(); }; $('op').onclick = () => { S.off = +(S.off + .1).toFixed(1); save(); paint(); paintNd(); };
+
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  // 방향 센서 허락은 누른 순간에 바로 물어야 한다.
+  const tilt = window.DeviceOrientationEvent?.requestPermission ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
+  tiltOff = (await tilt) !== 'granted';
+  if (!tiltOff) addEventListener('deviceorientation', onTilt);
+  try { await openCamera(); $('start').hidden = true; show(S.tab); navigator.wakeLock?.request('screen').catch(() => {}); }
+  catch { $('startText').textContent = '카메라를 켜지 못했어요. 설정에서 카메라를 허용해 주세요'; }
+  $('go').disabled = false;
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return dropRef('앱을 나갔다 와서 기준을 다시 잡아야 해요');
+  if (track?.readyState === 'ended') { track = null; $('start').hidden = false; $('startText').textContent = '카메라를 다시 켤게요'; }
+  else if (track) { $('v').play().catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
+});
+refs(); paintNd(); show(S.tab); drawSky();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
