@@ -10,8 +10,15 @@ let saveT;const save=()=>{if(still)return;clearTimeout(saveT);saveT=setTimeout((
 let still=null,live=null,luts={},clean=false,panel='',penTool={on:false,c:'#ff5b4d',a:false},selFig=-1;
 const cam=(id=S.cam)=>CAMS.find(c=>c.id===id)||CAMS[0],mode=()=>cam().m[S.mode[S.cam]||0]||cam().m[0],lset=()=>S.sets.find(s=>s.n===S.set)||S.sets[0],G=()=>gate(mode(),S.sq,S.vert),F=()=>S.f*S.ext;
 const focals=()=>{const s=lset(),o=S.off[s.n]||[];return s.z?null:s.f.filter(f=>!o.includes(f))};
-const ang=()=>still?still.rec.ang||0:screen.orientation?.angle!=null?(screen.orientation.angle===270?-90:screen.orientation.angle):(window.orientation||0);
-const portrait=()=>innerHeight>innerWidth;
+const ang=()=>still?still.rec.ang||0:rot?90:screen.orientation?.angle!=null?(screen.orientation.angle===270?-90:screen.orientation.angle):(window.orientation||0);
+// 항상 가로: 창이 세로면 화면 전체를 시계 방향으로 90도 돌림 (폰 위쪽이 왼쪽으로 가게 눕힌 자세)
+let rot=false;const VW=()=>rot?innerHeight:innerWidth,VH=()=>rot?innerWidth:innerHeight,XY=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
+const box=e=>{const r=e.getBoundingClientRect();if(!rot)return r;const W=innerWidth;return{left:r.top,right:r.bottom,top:W-r.right,bottom:W-r.left,width:r.height,height:r.width}};
+function turn(){rot=innerHeight>innerWidth;const b=document.body;b.classList.toggle('rot',rot);b.style.setProperty('--w',VW()+'px');b.style.setProperty('--h',VH()+'px');b.style.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:''}
+turn();
+// 세로 영상이 들어오면 같이 돌림
+const vrot=()=>rot&&!still&&vid.videoHeight>vid.videoWidth;
+function drawVid(x,a,b,w,h){if(!vrot()){x.drawImage(vid,a,b,w,h);return}x.save();x.translate(a,b+h);x.rotate(-Math.PI/2);x.drawImage(vid,0,0,h,w);x.restore()}
 const actLines=()=>{const g=G(),L=S.lines.filter(l=>l.on).map(l=>({...inner(g,l.r,l.s),c:l.c,t:rn(l.r)+(l.s<100?' '+l.s+'%':''),n:l.n}));return L.length?L:[{...inner(g,0),c:0,t:'센서'}]};
 const rn=r=>!r?'센서':(RATIOS.find(q=>Math.abs(q[1]-r)<.004)||[num2(r)])[0],num2=x=>x.toFixed(2);
 let tt;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2400)};
@@ -30,7 +37,7 @@ async function start(){if(!view){fail('이 브라우저에서는 화면을 그�
  busy=false;sync();setTimeout(()=>{if(on&&!document.hidden&&!vid.videoWidth)fail('카메라는 켜졌는데 화면이 안 들어와요. 다시 켜보고, 그래도 검으면 사파리에서 주소로 열어보세요.')},6000)}
 const wake=()=>navigator.wakeLock?.request('screen').catch(()=>{});
 function fail(t){stop();on=false;cur=null;busy=false;$('start').hidden=false;$('why').textContent=t}
-function want(){const a=avail();if(calRole)return calRole;if(S.lens!=='auto'&&a.includes(S.lens))return S.lens;return pickLens(actLines()[0],F(),S.cal,portrait(),a)}
+function want(){const a=avail();if(calRole)return calRole;if(S.lens!=='auto'&&a.includes(S.lens))return S.lens;return pickLens(actLines()[0],F(),S.cal,false,a)}
 async function sync(){dirty=true;if(!on||busy||still||rec)return;const w=want();if(w===cur)return;busy=true;const id=roles()[w];
  try{if(id)await open_({deviceId:{exact:id}});else if(!stream)await open_({facingMode:{ideal:'environment'}});cur=w}catch(e){fail('카메라를 바꾸다가 멈췄어요. 다시 켜주세요. ('+e.name+')');return}
  busy=false;dirty=true;if(want()!==cur)sync()}
@@ -52,27 +59,26 @@ function locate(){navigator.geolocation?.getCurrentPosition(p=>{S.place=[p.coord
 /* 그리기 */
 let view=null,dirty=true,V={s:1,c:[0,0]},area=null,Mr=null;try{view=new View($('gl'))}catch{}
 const ov=$('ov'),ox=ov.getContext('2d'),lutNow=()=>S.look?luts[S.look.slice(3)]&&S.look.startsWith('내: ')?luts[S.look.slice(3)]:lookLut(S.look):null;
-const srcSize=()=>still?[still.bmp.width,still.bmp.height]:[vid.videoWidth||(portrait()?1080:1920),vid.videoHeight||(portrait()?1920:1080)];
+const srcSize=()=>still?[still.bmp.width,still.bmp.height]:vrot()?[vid.videoHeight,vid.videoWidth]:[vid.videoWidth||1920,vid.videoHeight||1080];
 const colorOpt=()=>({...S.ctl,lut:lutNow(),amt:S.amt/100,ilog:S.look.startsWith('내: ')?S.ilog:0});
-function layoutArea(){const w=innerWidth,h=innerHeight;if(clean)return[0,0,w,h];const b=i=>$(i).getBoundingClientRect(),P=!$('panel').hidden&&b('panel');
- return portrait()?[4,b('bCam').bottom+(sens?34:12),w-4,(P?P.top:b('bScene').top)-8]:[b('left').right+6,b('bCam').bottom+1,(P?P.left-10:b('rail').left-6),b('foc').top-4]}
-function ovOpt(L,o={}){const g=G(),R=RR(),ps=R?pose(R,ang()):null;return{W:innerWidth,H:innerHeight,f:F(),gate:g,lines:L,main:L[0],figs:S.figs,pen:S.pen,guide:S.guide,sensor:S.sensor,center:S.center,mask:S.mask,font:FONT,sun:sunData(),roll:S.lvl&&!still?ps?.roll:null,
+function layoutArea(){const w=VW(),h=VH();if(clean)return[0,0,w,h];const b=i=>box($(i)),P=!$('panel').hidden&&b('panel');return[b('left').right+6,b('bCam').bottom+1,(P?P.left-10:b('rail').left-6),b('foc').top-4]}
+function ovOpt(L,o={}){const g=G(),R=RR(),ps=R?pose(R,ang()):null;return{W:VW(),H:VH(),f:F(),gate:g,lines:L,main:L[0],figs:S.figs,pen:S.pen,guide:S.guide,sensor:S.sensor,center:S.center,mask:S.mask,font:FONT,sun:sunData(),roll:S.lvl&&!still?ps?.roll:null,
  b:S.B.on?(()=>{const m=cam(S.B.cam).m[S.B.mode]||cam(S.B.cam).m[0],bg=gate(m,S.B.sq,S.vert),l=S.lines.find(l=>l.on);return{...inner(bg,l?.r||0,l?.s||100),f:S.B.f*S.B.ext,t:cam(S.B.cam).n.split(' ').slice(-1)[0]+' '+num(S.B.f)+'mm'}})():null,...o}}
 function frame(){requestAnimationFrame(frame);if(!view||!$('gal').hidden||document.hidden)return;const isLive=on&&!still&&vid.readyState>=2;if(!isLive&&!dirty&&!still)return;if(still&&!dirty)return;
- const q=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,W=Math.round(w*q),H=Math.round(h*q);for(const c of[view.cv,ov])if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+ const q=Math.min(devicePixelRatio||1,2),w=VW(),h=VH(),W=Math.round(w*q),H=Math.round(h*q);for(const c of[view.cv,ov])if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  if(calRole){calDraw();return}
  const L=actLines(),f=F(),g0=G(),a=area=layoutArea(),all=S.sensor&&!clean,fw=L[0].w/f,fh=L[0].h/f,tw=all?g0.W/f:fw,th=all?g0.H/f:fh,aw=Math.max(60,a[2]-a[0]),ah=Math.max(40,a[3]-a[1]),s=Math.min(aw/tw,ah/th);V={s,c:[(a[0]+a[2])/2,(a[1]+a[3])/2]};
  // 영상은 센서 영역 안에만. 비교나 해 길을 켜면 도구 사이 빈 곳까지 넓힘
  const wide=S.B.on||S.sunOn||!all,cw=wide?aw:tw*s,ch=wide?ah:th*s,clip=clean?null:[V.c[0]-cw/2,V.c[1]-ch/2,cw,ch];
- if(isLive&&!busy)view.src(vid);const[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);view.draw(Q,[V.c[0]*q,V.c[1]*q],V.s*q,colorOpt());
+ if(isLive&&!busy)view.src(vid);const[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);view.draw(Q,[V.c[0]*q,V.c[1]*q],V.s*q,{...colorOpt(),rot:vrot()});
  ox.setTransform(q,0,0,q,0,0);ox.clearRect(0,0,w,h);Mr=overlay(ox,V,ovOpt(L,{clip,sensor:all&&wide}));
  if(panel==='fig'&&S.figs[selFig]){const b=figBox(S.figs[selFig],V);ox.strokeStyle='#fff';ox.lineWidth=1;ox.setLineDash([3,3]);ox.strokeRect(b.x-5,b.y-5,b.w+10,b.h+10);ox.setLineDash([])}
  if(rec)recFrame(q);let m='';
- if(fw/2>Q.x+1e-4||fh/2>Q.y+1e-4)m=portrait()&&!still&&fw/2<=cover(kNow(),16,9).x?'폰을 눕히면 다 보여요':'빗금은 아이폰 화각 밖이에요';else if(!still&&Q.x/(fw/2)>3&&(cur==='tele'||S.lens!=='auto'))m=num(Q.x/(fw/2))+'배 확대라 거칠어요';
+ if(fw/2>Q.x+1e-4||fh/2>Q.y+1e-4)m='빗금은 아이폰 화각 밖이에요';else if(!still&&Q.x/(fw/2)>3&&(cur==='tele'||S.lens!=='auto'))m=num(Q.x/(fw/2))+'배 확대라 거칠어요';
  if(S.sunOn&&!m&&!sunData())m=!place()?'위치를 찾고 있어요':!RR()?'위쪽의 수평·방향 켜기를 눌러주세요':magBad?'나침반이 부정확해요. 폰을 8자로 돌려주세요':'방향을 잡고 있어요';
  if(rec)m='● '+recTime();if(clean&&!rec)m='';if($('msg').textContent!==m)$('msg').textContent=m;
  const R=RR(),ps=R&&pose(R,ang()),y=YW();$('pose').classList.toggle('ask',!sens&&!R&&!still);$('pt').textContent=!ps&&!sens&&!still?'수평·방향 켜기':ps?(Math.abs(ps.tilt)<.5?'0°':(ps.tilt>0?'↑':'↓')+Math.round(Math.abs(ps.tilt))+'°'):'';$('ph').textContent=R&&y!=null?(z=>Math.round(z)%360+'° '+['북','북동','동','남동','남','남서','서','북서'][Math.round(z/45)%8])(wrap(lensAzimuth(R)+y)):'';dirty=false}
-addEventListener('resize',()=>{dirty=true;setTimeout(sync,250)});vid.addEventListener('resize',()=>dirty=true);
+addEventListener('resize',()=>{turn();dirty=true;setTimeout(sync,250)});vid.addEventListener('resize',()=>dirty=true);
 
 /* 화면 글자 */
 const RAIL=[['ab','비교'],['fav','즐겨찾기'],['tune','색과 밝기','색'],['look','룩'],['sun','해 경로','해'],['fig','가상 대역','대역'],['frame','프레임라인','프레임']];
@@ -97,12 +103,12 @@ function full(v){clean=v;document.body.classList.toggle('clean',v);if(v){strip(f
 const step=d=>{const L=focals();if(!L)return;const f=L[L.indexOf(S.f)+d];if(f){S.f=f;all()}};
 
 /* 화면 만지기 */
-let pt=null,lastTap=0;const tan=e=>[(e.clientX-V.c[0])/V.s,(e.clientY-V.c[1])/V.s];
-ov.onpointerdown=e=>{ov.setPointerCapture(e.pointerId);const t=tan(e);pt={x:e.clientX,y:e.clientY,t};
+let pt=null,lastTap=0;const tan=e=>{const[x,y]=XY(e);return[(x-V.c[0])/V.s,(y-V.c[1])/V.s]};
+ov.onpointerdown=e=>{ov.setPointerCapture(e.pointerId);const t=tan(e),[ex,ey]=XY(e);pt={x:ex,y:ey,t};
  if(panel==='pen'&&still){pt.pen={c:penTool.c,a:penTool.a,w:4/V.s,p:[t]};S.pen.push(pt.pen);dirty=true;return}
- for(let i=S.figs.length-1;i>=0;i--){const b=figBox(S.figs[i],V);if(e.clientX>b.x-8&&e.clientX<b.x+b.w+8&&e.clientY>b.y-8&&e.clientY<b.y+b.h+8){selFig=i;pt.fig=S.figs[i];pt.o=[S.figs[i].x-t[0],S.figs[i].y-t[1]];if(panel!=='fig')show('fig');else show('fig');dirty=true;return}}};
+ for(let i=S.figs.length-1;i>=0;i--){const b=figBox(S.figs[i],V);if(ex>b.x-8&&ex<b.x+b.w+8&&ey>b.y-8&&ey<b.y+b.h+8){selFig=i;pt.fig=S.figs[i];pt.o=[S.figs[i].x-t[0],S.figs[i].y-t[1]];if(panel!=='fig')show('fig');else show('fig');dirty=true;return}}};
 ov.onpointermove=e=>{if(!pt)return;const t=tan(e);if(pt.pen){pt.pen.p.push(t.map(x=>+x.toFixed(4)));dirty=true}else if(pt.fig){pt.fig.x=t[0]+pt.o[0];pt.fig.y=t[1]+pt.o[1];dirty=true}};
-ov.onpointerup=ov.onpointercancel=e=>{const p=pt;pt=null;if(!p)return;if(p.pen){ui();return}if(p.fig){save();return}const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ov.onpointerup=ov.onpointercancel=e=>{const p=pt;pt=null;if(!p)return;if(p.pen){ui();return}if(p.fig){save();return}const[ex,ey]=XY(e),dx=ex-p.x,dy=ey-p.y;
  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){step(dx>0?1:-1);return}if(Math.hypot(dx,dy)>10)return;const n=performance.now();if(n-lastTap<330){full(!clean);lastTap=0}else{lastTap=n;strip(false);if(panel&&!clean&&panel!=='pen')hide()}};
 
 /* 도구 창 */
@@ -112,7 +118,7 @@ const slide=(k,n,min,max,v,t)=>`<div class="sl"><span>${n}</span><input type="ra
 function hide(){panel='';document.body.classList.remove('pan');$('panel').hidden=true;selFig=-1;ui();centerDial()}
 function show(p){const same=panel===p,y=same?PB.scrollTop:0;panel=p;const[t,h,a]=PAN[p]();$('panel').querySelector('h2').textContent=t;PB.innerHTML=h;act=a;$('panel').hidden=false;document.body.classList.add('pan');PB.scrollTop=y;a.after?.();ui();centerDial()}
 $('panel').querySelector('.x').onclick=hide;$('rail').onclick=$('left').onclick=e=>{if(e.target.closest('[data-h]'))return help();const b=e.target.closest('[data-p]');if(b){strip(false);panel===b.dataset.p?hide():show(b.dataset.p)}};
-function help(){hide();strip(false);const h=$('help'),P=portrait(),o=[];const add=(e,t,side)=>{const r=e.getBoundingClientRect();if(!r.width||e.style.visibility==='hidden')return;const st=side==='l'?`right:${innerWidth-r.left+8}px;top:${r.top+r.height/2-9}px`:side==='r'?`left:${r.right+8}px;top:${r.top+r.height/2-9}px`:side==='b'?`left:${r.left+r.width/2}px;top:${r.bottom+3}px;transform:translateX(-50%)`:`left:${r.left+r.width/2}px;top:${r.top-21}px;transform:translateX(-50%)`;o.push(`<i style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"></i><span style="${st}">${t}</span>`)};
+function help(){hide();strip(false);const h=$('help'),P=false,o=[];const add=(e,t,side)=>{const r=box(e);if(!r.width||e.style.visibility==='hidden')return;const st=side==='l'?`right:${VW()-r.left+8}px;top:${r.top+r.height/2-9}px`:side==='r'?`left:${r.right+8}px;top:${r.top+r.height/2-9}px`:side==='b'?`left:${r.left+r.width/2}px;top:${r.bottom+3}px;transform:translateX(-50%)`:`left:${r.left+r.width/2}px;top:${r.top-21}px;transform:translateX(-50%)`;o.push(`<i style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"></i><span style="${st}">${t}</span>`)};
  add($('bCam'),'카메라와 촬영 모드','b');add($('bLens'),'렌즈 세트',P?'b':'l');if(!P){$('rail').querySelectorAll('button').forEach((b,i)=>add(b,RAIL[i][1],'l'));$('left').querySelectorAll('button').forEach(b=>add(b,b.getAttribute('aria-label'),'r'));add($('foc'),'렌즈 바꾸기','t');add($('bFull'),'','t')}add($('bGal'),'저장한 컷','t');if(!P)add($('bScene'),'프로젝트와 씬','t');add($('shot'),'저장',P?'t':'l');
  h.innerHTML=o.join('')+'<div>왼쪽으로 밀면 넓은 렌즈<br>오른쪽으로 밀면 긴 렌즈<br>두 번 누르면 화면만 보기</div>';h.hidden=false;h.onclick=()=>h.hidden=true}
 PB.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const r=act[b.dataset.a]?.(b.dataset.v,b);if(r!==false&&panel){save();show(panel);sync()}};
@@ -131,7 +137,7 @@ frame(){const L=S.lines,gs=[['third','삼등분'],['gold','황금 분할'],['dia
 look(){const L=[['','원본'],...Object.entries(LOOKS).map(([k,v])=>[k,v[0]]),...Object.keys(luts).map(n=>['내: '+n,n])],my=S.look.startsWith('내: ');
  return['룩','<div class="lk">'+L.map(([k,n])=>`<button data-a="k" data-v="${esc(k)}" class="${S.look===k?'on':''}"><canvas data-l="${esc(k)}"></canvas><span>${esc(n)}</span></button>`).join('')+'</div>'+(S.look?slide('amt','세기',0,100,S.amt,Math.round(S.amt)+'%'):'')+(my?'<h3>이 LUT가 받는 영상</h3>'+chips('il',[['일반',0],['ARRI LogC3',1],['S-Log3',2]],S.ilog)+'<p>로그용 LUT면 폰 영상을 로그처럼 바꿔서 입혀요. 느낌을 보는 용도예요.</p><button class="pill" data-a="rm">이 LUT 지우기</button>':'')+'<h3></h3><button class="pill" data-a="im">LUT 불러오기 (.cube)</button>',
  {k(v){S.look=v},s(k,v){S.amt=v;return Math.round(v)+'%'},il(v){S.ilog=+v},im(){$('lutf').click();return false},async rm(){const n=S.look.slice(3);S.look='';delete luts[n];await db('luts','readwrite',s=>s.delete(n)).catch(()=>{});show('look')},
- after(){const c=$('gl'),r=Mr;if(!view?.ok||!r)return;const q=c.width/innerWidth,t=document.createElement('canvas');thumbs(t,(k,el)=>{el.width=240;el.height=135;el.getContext('2d').drawImage(t,0,0)})}}]},
+ after(){if(!view?.ok)return;const t=document.createElement('canvas');thumbs(t,(k,el)=>{el.width=240;el.height=135;el.getContext('2d').drawImage(t,0,0)})}}]},
 tune(){const C=S.ctl,r=(k,n,m)=>slide(k,n,-m,m,C[k]*(k==='ev'?1:100),k==='ev'?sgn(C[k]):Math.round(C[k]*100));return['색과 밝기',r('ev','노출',3)+r('ct','대비',60)+r('sa','채도',100)+r('wb','따뜻하게',100)+r('ti','마젠타',100)+'<h3></h3><button class="pill" data-a="z">처음으로</button><p>폰이 자동으로 맞춘 밝기 위에 더하는 값이에요. 노출 측정용은 아니에요.</p>',{s(k,v){if(k==='ev'){C.ev=Math.abs(v)<.08?0:v;return sgn(C.ev)}C[k]=Math.abs(v)<3?0:v/100;return Math.round(C[k]*100)},z(){S.ctl={ev:0,ct:0,sa:0,wb:0,ti:0}}}]},
 fig(){const f=S.figs[selFig];return['가상 대역',(f?`<h3>${FIGS[f.t][0]}</h3>`+slide('d','거리',0,100,100*Math.log(f.d/.8)/Math.log(40/.8),num(f.d)+'m')+`<div class="sw">${CLOTH.map((c,i)=>`<button data-a="c" data-v="${i}" class="${(f.c||0)===i?'on':''}" style="background:${c}" aria-label="색 ${i+1}"></button>`).join('')}</div><h3></h3><div class="ch"><button data-a="fl">좌우 뒤집기</button><button data-a="del">빼기</button></div>`:'')+'<h3>추가</h3><div class="fg">'+Object.entries(FIGS).map(([k,v])=>`<button data-a="add" data-v="${k}"><canvas width="160" height="148" data-fg="${k}"></canvas>${v[0]}</button>`).join('')+'</div><p>거리에 맞는 실제 크기로 들어가고, 렌즈를 바꾸면 같이 변해요. 끌어서 발 위치를 맞추세요.</p>'+(S.figs.length?'<button class="pill" data-a="clr">모두 빼기</button>':''),
  {add(v){const d=v==='car'?8:4,L=actLines()[0];S.figs.push({t:v,d,x:0,y:Math.min(L.h/F()/2*.9,1.2/d),c:S.figs.length%5});selFig=S.figs.length-1},s(k,v){const o=f.d;f.d=.8*Math.pow(40/.8,v/100);f.d=f.d<5?Math.round(f.d*10)/10:Math.round(f.d*2)/2;const p=RR()?Math.tan(pose(RR(),ang()).tilt*Math.PI/180):0;f.y=p+(f.y-p)*o/f.d;return num(f.d)+'m'},c(v){f.c=+v},fl(){f.flip=!f.flip},del(){S.figs.splice(selFig,1);selFig=-1},clr(){S.figs=[];selFig=-1},
@@ -143,7 +149,7 @@ pen(){const c=['#ff5b4d','#ffd479','#6ec8ff','#ffffff','#111111'];return['그리
 set(){const a=avail(),ro=roles();return['설정',tgl('sa','켤 때 수평·방향도 켜기',S.sensAuto)+'<p>켜두면 앱을 열고 화면을 처음 누를 때 동작 및 방향 허용을 물어봐요.</p><h3>아이폰 렌즈</h3>'+chips('l',[['자동','auto'],...Object.keys(PHONE).filter(r=>a.includes(r)).map(r=>[PHONE[r].n,r])],S.lens)+'<h3>화각 보정</h3><p>A4 종이로 한 번 재거나, 실제 카메라 화면과 비교하면서 0.5%씩 맞추세요.</p>'+Object.keys(PHONE).map(r=>`<div class="ln"><b>${PHONE[r].n}<small>${((S.cal[r]||1)*100).toFixed(1)}%</small></b><button data-a="n" data-v="${r}:-" aria-label="줄이기">−</button><button data-a="n" data-v="${r}:+" aria-label="늘리기">+</button><button data-a="cal" data-v="${r}" ${on&&a.includes(r)?'':'disabled style="opacity:.35"'}>재기</button></div>`).join('')+'<button class="pill" data-a="rs">보정 처음으로</button><h3>렌즈 연결</h3><p>자동으로 잘못 잡혔을 때만 바꾸세요.</p>'+(devs.length?Object.keys(PHONE).map(r=>`<label>${PHONE[r].n}<select data-c="dev" data-r="${r}"><option value="">자동</option>${devs.map(d=>`<option ${S.dev[r]===d.label?'selected':''} value="${esc(d.label)}">${esc(d.label||'이름 없음')}${d.deviceId===ro[r]?' (지금)':''}</option>`).join('')}</select></label>`).join(''):''),
  {async sa(){S.sensAuto=!S.sensAuto;if(S.sensAuto)await sensors(true)},l(v){S.lens=v},n(v){const[r,d]=v.split(':');S.cal[r]=Math.min(1.5,Math.max(.6,(S.cal[r]||1)+(d==='+'?.005:-.005)))},rs(){S.cal={}},cal(v){hide();calStart(v);return false},dev(v,e){const r=e.dataset.r;if(v)S.dev[r]=v;else delete S.dev[r];cur=on?'?':null}}]}};
 async function thumbs(t,done){if(!ex())return;const L=actLines(),f=F(),[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);X.cv.width=240;X.cv.height=135;X.src(still?still.bmp:vid);const s=Math.max(240/(L[0].w/f),135/(L[0].h/f));t.width=240;t.height=135;
- PB.querySelectorAll('[data-l]').forEach(c=>{const k=c.dataset.l;X.draw(Q,[120,67],s,{...S.ctl,lut:!k?null:k.startsWith('내: ')?luts[k.slice(3)]:lookLut(k),ilog:k.startsWith('내: ')?S.ilog:0});t.getContext('2d').drawImage(X.cv,0,0);done(k,c)})}
+ PB.querySelectorAll('[data-l]').forEach(c=>{const k=c.dataset.l;X.draw(Q,[120,67],s,{...S.ctl,lut:!k?null:k.startsWith('내: ')?luts[k.slice(3)]:lookLut(k),ilog:k.startsWith('내: ')?S.ilog:0,rot:vrot()});t.getContext('2d').drawImage(X.cv,0,0);done(k,c)})}
 $('lutf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e7){toast('파일이 너무 커요.');return}const L=parseCube(await f.text());if(!L){toast('읽을 수 없는 LUT예요. 3D .cube 파일이어야 해요.');return}const n=f.name.replace(/\.cube$/i,'').slice(0,60);luts[n]=L;S.look='내: '+n;S.amt=100;db('luts','readwrite',s=>s.put({name:n,n:L.n,d:L.d.buffer})).catch(()=>toast('이번에만 쓸 수 있어요. 저장 공간이 모자라요.'));save();show('look')};
 
 /* 카메라·렌즈 고르기 */
@@ -189,7 +195,7 @@ const dt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFu
 const label=r=>{const L=S.lines.find(l=>l.on),ps=r.R&&pose(r.R,r.ang||0);return[`${num(S.f)}mm${S.ext>1?' ×'+S.ext:''} · ${S.set}`,[cam().n,mode()[0],L?rn(L.r):'',S.sq>1?'아나모픽 '+S.sq+'배':'',ps?'틸트 '+(Math.round(ps.tilt)||0)+'°':''].filter(Boolean).join(' · '),`씬 ${r.scene} · 컷 ${r.no}`,r.note||dt(r.id)]};
 const base=()=>({id:Date.now(),proj:S.proj,scene:S.scene,no:nextNo(),note:'',R:Rm,yaw:yaw==null?null:wrap(yaw+S.yawFix),ang:ang(),place:S.place});
 async function shoot(){if(still)return saveStill();if(!on||busy||!vid.videoWidth||cur==='?'){toast('카메라가 아직 준비 중이에요.');return}if(S.video)return rec?recStop():recStart();
- const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);const r={...base(),k:K(cur),st:pick(S),ph:cur};r.l1=label(r)[0];$('flash').animate([{opacity:.55},{opacity:0}],200);
+ const c=document.createElement('canvas');[c.width,c.height]=srcSize();drawVid(c.getContext('2d'),0,0,c.width,c.height);const r={...base(),k:K(cur),st:pick(S),ph:cur};r.l1=label(r)[0];$('flash').animate([{opacity:.55},{opacity:0}],200);
  try{const t=render(c,r.k,640,false);r.thumb=await jpg(t,.85);shots.push(lite(r));ui();galThumb();r.src=await jpg(c,.93);await db('shots','readwrite',s=>s.put(r));toast(`씬 ${r.scene} 컷 ${r.no} 저장`)}catch{shots=shots.filter(s=>s.id!==r.id);ui();toast('저장하지 못했어요. 저장 공간을 확인해 주세요.')}}
 $('shot').onclick=shoot;$('bMode').onclick=()=>{if(still||rec)return;S.video=!S.video;save();ui()};
 
@@ -238,10 +244,10 @@ async function pdf(L){try{const pg=[];let c,x;const W=1684,H=1190,fl=async()=>{i
 /* 화각 보정 */
 let gx=[.3,.7],cs=1;const CG=[...document.querySelectorAll('#cal .g')],CC=document.querySelector('#cal canvas');
 async function calStart(r){calRole=r;gx=[.3,.7];$('cal').hidden=false;$('cd').value=r==='tele'?200:100;$('calui').firstChild.textContent=`${PHONE[r].n}: A4 종이를 가로로 붙이고 정면에서 보세요. 흰 선 두 개를 종이 양 끝에 맞추고, 종이에서 폰 렌즈까지 거리를 재서 넣으세요.`;await sync()}
-function calDraw(){const w=innerWidth,h=innerHeight,vw=vid.videoWidth||1920,vh=vid.videoHeight||1080;if(CC.width!==w*2||CC.height!==h*2){CC.width=w*2;CC.height=h*2}cs=Math.min(w/vw,h/vh);const x=CC.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w*2,h*2);if(vid.videoWidth)x.drawImage(vid,w-vw*cs,h-vh*cs,vw*cs*2,vh*cs*2);CG.forEach((g,i)=>g.style.left=gx[i]*w+'px')}
-CG.forEach((g,i)=>{g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.d=gx[i]*innerWidth-e.clientX};g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId))gx[i]=Math.min(1,Math.max(0,(e.clientX+g.d)/innerWidth))}});
+function calDraw(){const w=VW(),h=VH(),[vw,vh]=srcSize();if(CC.width!==w*2||CC.height!==h*2){CC.width=w*2;CC.height=h*2}cs=Math.min(w/vw,h/vh);const x=CC.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w*2,h*2);if(vid.videoWidth)drawVid(x,w-vw*cs,h-vh*cs,vw*cs*2,vh*cs*2);CG.forEach((g,i)=>g.style.left=gx[i]*w+'px')}
+CG.forEach((g,i)=>{g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.d=gx[i]*VW()-XY(e)[0]};g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId))gx[i]=Math.min(1,Math.max(0,(XY(e)[0]+g.d)/VW()))}});
 const calEnd=()=>{$('cal').hidden=true;calRole=null;sync();show('set')};$('cX').onclick=calEnd;
-$('cOk').onclick=()=>{const q=calK(Math.abs(gx[1]-gx[0])*innerWidth/cs,+$('cw').value,+$('cd').value*10,Math.max(vid.videoWidth,vid.videoHeight))/PHONE[calRole].k;if(!(q>.6&&q<1.5)){toast('값이 너무 달라요. 선 위치와 거리를 다시 확인해 주세요.');return}S.cal[calRole]=q;save();toast(PHONE[calRole].n+' '+(q*100).toFixed(1)+'%로 맞췄어요.');calEnd()};
+$('cOk').onclick=()=>{const q=calK(Math.abs(gx[1]-gx[0])*VW()/cs,+$('cw').value,+$('cd').value*10,Math.max(vid.videoWidth,vid.videoHeight))/PHONE[calRole].k;if(!(q>.6&&q<1.5)){toast('값이 너무 달라요. 선 위치와 거리를 다시 확인해 주세요.');return}S.cal[calRole]=q;save();toast(PHONE[calRole].n+' '+(q*100).toFixed(1)+'%로 맞췄어요.');calEnd()};
 
 $('go').onclick=start;dial();ui();loadAll();$('start').hidden=true;start();if(S.sensAuto)addEventListener('click',()=>sensors(true),{once:true,capture:true});navigator.storage?.persist?.().catch(()=>{});requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
