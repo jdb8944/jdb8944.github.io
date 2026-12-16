@@ -17,7 +17,7 @@ const ang=()=>still?still.rec.ang||0:rot?90:screen.orientation?.angle!=null?(scr
 // 항상 가로: 창이 세로면 화면 전체를 시계 방향으로 90도 돌림 (폰 위쪽이 왼쪽으로 가게 눕힌 자세)
 let rot=false;const VW=()=>rot?innerHeight:innerWidth,VH=()=>rot?innerWidth:innerHeight,XY=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
 const box=e=>{const r=e.getBoundingClientRect();if(!rot)return r;const W=innerWidth;return{left:r.top,right:r.bottom,top:W-r.right,bottom:W-r.left,width:r.height,height:r.width}};
-function turn(){rot=innerHeight>innerWidth;const b=document.body;b.classList.toggle('rot',rot);b.style.setProperty('--w',VW()+'px');b.style.setProperty('--h',VH()+'px');b.style.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:''}
+function turn(){rot=innerHeight>innerWidth;const b=document.body;b.classList.toggle('rot',rot);const o=window.orientation??screen.orientation?.angle;b.classList.toggle('ir',!rot&&(o===-90||o===270));b.style.setProperty('--w',VW()+'px');b.style.setProperty('--h',VH()+'px');b.style.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:''}
 turn();
 // 세로 영상이 들어오면 같이 돌림
 const vrot=()=>rot&&!still&&vid.videoHeight>vid.videoWidth;
@@ -68,7 +68,7 @@ function layoutArea(){const w=VW(),h=VH();if(clean)return[0,0,w,h];const r=box($
 // 영상을 감싸는 인화지. 자리가 바뀔 때만 다시 그림
 let frK='';function paper(c,q,w,h){const k=c?[...c.map(Math.round),q,w,h].join():'';if(k===frK)return;frK=k;const f=$('fr'),x=f.getContext('2d');f.width=w*q;f.height=h*q;if(!c)return;x.scale(q,q);
  const[a,b,W,H]=c.map(Math.round),sw=W+10,sx=a-5,sy=b-5,sh=H+10,rr=(X,Y,A,B,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+A,Y,X+A,Y+B,r);x.arcTo(X+A,Y+B,X,Y+B,r);x.arcTo(X,Y+B,X,Y,r);x.arcTo(X,Y,X+A,Y,r);x.closePath()};
- for(const[n,v]of[['--fl',sx],['--fr',sx+sw],['--fb',sy+sh+8]])document.body.style.setProperty(n,v+'px');let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#383837');g.addColorStop(1,'#242423');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(const[n,v]of[['--fl',sx],['--fr',sx+sw],['--ft',sy-Math.max(0,216-sh)/2],['--fb',sy+sh+Math.max(0,216-sh)/2]])document.body.style.setProperty(n,v+'px');let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#383837');g.addColorStop(1,'#242423');x.fillStyle=g;x.fillRect(0,0,w,h);
  x.save();x.shadowColor='rgba(0,0,0,.36)';x.shadowBlur=16*q;x.shadowOffsetY=4*q;g=x.createLinearGradient(0,sy,0,sy+sh);g.addColorStop(0,'#e6e3dc');g.addColorStop(1,'#d3cfc6');x.fillStyle=g;rr(sx,sy,sw,sh,15);x.fill();x.restore();
  x.globalCompositeOperation='destination-out';rr(a,b,W,H,10);x.fill();
  const s=document.body.style;for(const[n,v]of[['ix',a+W/2],['iy',b]])s.setProperty('--'+n,v+'px')}
@@ -87,7 +87,7 @@ function frame(){requestAnimationFrame(frame);if(!view||!$('gal').hidden||docume
  if(S.sunOn&&!m&&!sunData())m=!place()?'Finding location':!RR()?'Turn on Level in More':magBad?'Compass is off. Move the phone in a figure 8':'Finding heading';
  if(rec)m='● '+recTime();if(clean&&!rec)m='';if($('msg').textContent!==m)$('msg').textContent=m;
  const R=RR(),ps=R&&pose(R,ang()),y=YW();const pv=$('pv');if(pv)pv.textContent=S.lvl&&ps?(Math.abs(ps.tilt)<.5?'0°':(ps.tilt>0?'↑':'↓')+Math.round(Math.abs(ps.tilt))+'°')+(y!=null?'  '+(z=>Math.round(z)%360+'° '+['N','NE','E','SE','S','SW','W','NW'][Math.round(z/45)%8])(wrap(lensAzimuth(R)+y)):''):S.lvl&&sens?'On':'Off';dirty=false}
-addEventListener('resize',()=>{turn();dirty=true;setTimeout(sync,250)});vid.addEventListener('resize',()=>dirty=true);
+for(const[t,e]of[[window,'orientationchange'],[screen.orientation,'change']])t?.addEventListener?.(e,()=>{turn();dirty=true});addEventListener('resize',()=>{turn();dirty=true;setTimeout(sync,250)});vid.addEventListener('resize',()=>dirty=true);
 
 /* 화면 글자 */
 const NAV={more:'More',lvl:'Level',fav:'Favorites',frame:'Frame Lines',tune:'Color',look:'Look',sun:'Sun Path',fig:'Stand-in',set:'Settings',pen:'Draw',help:'Help',full:'Full Screen'},SUB=['look','sun','fig','set'];
@@ -149,8 +149,8 @@ function hide(){panel='';document.body.classList.remove('pan');$('panel').hidden
 function show(p){const same=panel===p,y=same?PB.scrollTop:0;panel=p;const[t,h,a]=PAN[p]();$('panel').querySelector('h2').textContent=t;PB.innerHTML=h;act=a;$('bk').hidden=!SUB.includes(p);$('panel').hidden=false;document.body.classList.add('pan');PB.scrollTop=y;a.after?.();ui();centerDial()}
 $('panel').querySelector('.x').onclick=hide;$('bk').innerHTML=svg('l');$('bk').onclick=()=>show('more');$('left').onclick=$('rs').onclick=e=>{const b=e.target.closest('[data-p]');if(b){const p=b.dataset.p;panel===p||p==='more'&&SUB.includes(panel)?hide():show(p)}};
 function help(){hide();requestAnimationFrame(()=>requestAnimationFrame(help2))}function help2(){const h=$('help'),P=false,o=[];const add=(e,t,side)=>{const r=box(e);if(!r.width||e.style.visibility==='hidden')return;const st=side==='l'?`right:${VW()-r.left+8}px;top:${r.top+r.height/2-9}px`:side==='r'?`left:${r.right+8}px;top:${r.top+r.height/2-9}px`:side==='tl'?`left:${r.left+2}px;top:${r.top-23}px`:side==='tr'?`right:${VW()-r.right+2}px;top:${r.top-23}px`:side==='b'?`left:${r.left+r.width/2}px;top:${r.bottom+3}px;transform:translateX(-50%)`:`left:${r.left+r.width/2}px;top:${r.top-21}px;transform:translateX(-50%)`;o.push((side==='l'&&e.closest('#wh,#bMode')?'':`<i style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"></i>`)+`<span style="${st}">${t}</span>`)};
- for(const[i,t]of[['bScene','Project, scene'],['bCam','Camera, mode'],['bLens','Lens set']])add($(i),t,'b');for(const[i,t]of[['wh','Drag to change lens'],['bMode','Mode'],['shot','Capture'],['bGal','Gallery']])add($(i),t,'l');
- $('left').querySelectorAll('button').forEach(b=>add(b,b.getAttribute('aria-label'),'r'));$('rs').querySelectorAll('button').forEach(b=>add(b,b.getAttribute('aria-label'),'l'));add($('lm'),'Wider lens','t');add($('lp'),'Longer lens','t');
+ for(const[i,t]of[['bScene','Project, scene'],['bCam','Camera, mode'],['bLens','Lens set']])add($(i),t,'b');const w=box($('wh'));o.push(`<span style="left:${w.left+w.width/2}px;top:${w.top+w.height*.2}px;transform:translateX(-50%)">Drag</span>`);add($('shot'),'Capture','l');
+ $('left').querySelectorAll('button').forEach(b=>add(b,b.getAttribute('aria-label'),'r'));add($('bGal'),'Gallery','r');add($('lm'),'Wider lens','r');$('rs').querySelectorAll('button').forEach(b=>add(b,b.getAttribute('aria-label'),'l'));add($('lp'),'Longer lens','l');
  h.innerHTML=o.join('')+'<div>Swipe sideways to change lens<br>Double tap for full screen</div>';h.hidden=false;h.onclick=()=>h.hidden=true}
 PB.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const r=act[b.dataset.a]?.(b.dataset.v,b);if(r!==false&&panel){save();show(panel);sync()}};
 PB.oninput=e=>{const k=e.target.dataset.s;if(k){const o=act.s?.(k,+e.target.value);const q=e.target.parentNode;if(o!=null)q.querySelector('output').textContent=o;if(q.classList.contains('r'))q.classList.toggle('nz',String(o)!=='0');dirty=true}};PB.onchange=e=>{const k=e.target.dataset.c;if(k){act[k]?.(e.target.value,e.target);save();if(act.re!==0)show(panel);sync()}else if(e.target.dataset.s){save();ui()}};

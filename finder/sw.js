@@ -1,4 +1,4 @@
-const V='icf-finder-11',A=['./','index.html','style.css','core.js','sun.js','gl.js','draw.js','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const V='icf-finder-12',A=['./','index.html','style.css','core.js','sun.js','gl.js','draw.js','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('icf-finder')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // 인터넷이 되면 새 버전, 안 되면 저장본
