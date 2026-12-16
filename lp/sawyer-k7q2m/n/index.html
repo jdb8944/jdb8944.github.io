@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797391264";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797415412";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=2"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w2"></script>
@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="촬영 노트">
 <meta name="robots" content="noindex,nofollow">
-<link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#141414">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(r=>{const u=performance.getEntriesByType("resource").map(e=>e.name).filter(n=>(n.startsWith(location.origin)||n.includes("gstatic.com/firebasejs"))&&!/version[.]txt/.test(n));u.unshift(location.pathname);r.active&&r.active.postMessage({type:"warm",urls:u})}).catch(()=>{}))</script>
