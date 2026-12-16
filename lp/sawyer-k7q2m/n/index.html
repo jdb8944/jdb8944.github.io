@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797324942";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797383082";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=2"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w2"></script>
@@ -10,6 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="촬영 노트">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(r=>{const u=performance.getEntriesByType("resource").map(e=>e.name).filter(n=>(n.startsWith(location.origin)||n.includes("gstatic.com/firebasejs"))&&!/version[.]txt/.test(n));u.unshift(location.pathname);r.active&&r.active.postMessage({type:"warm",urls:u})}).catch(()=>{}))</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=10,user-scalable=yes">
 <title>Cinematography Note · 정다빈</title>
 <style>
@@ -3316,6 +3321,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;if(FD
     const a=e.target.closest('.fdall');if(a){const sec=a.closest('.fdsc');const rs=[...sec.querySelectorAll('.fdr')];const all=rs.every(r=>F[r.dataset.ck]);rs.forEach(r=>{const k=r.dataset.ck;if(all){if(F[k]){delete F[k];fdPush(p,k,null)}}else if(!F[k]){F[k]=Date.now();fdPush(p,k,F[k])}});sync();fdSave(p);return}
     const im=e.target.closest('img[data-lb]');if(im){ctLB(LB,+im.dataset.lb);return}
   });
+  if(!window.__fdWarm&&navigator.serviceWorker){window.__fdWarm=1;const urls=[...new Set(LB.map(x=>x.src).filter(x=>x&&!/^(data|blob):/.test(x)))];setTimeout(()=>navigator.serviceWorker.ready.then(r=>{const w=r.active;if(w)w.postMessage({type:'warm',urls})}).catch(()=>{}),5000)}
   FDV.pcw=FDV.ref?(()=>{try{return +localStorage.getItem('fdPcw')||300}catch(e){return 300}})():fdCwGet();fdSetPcw(FDV.pcw);document.querySelectorAll('#fdpcw [data-sz]').forEach(b=>b.onclick=()=>fdSetPcw(+b.dataset.sz,true));fdSzMark(FDV.pcw);
   document.querySelectorAll('[data-fdm]').forEach(b=>b.onclick=()=>{const k=b.dataset.fdm;if(k===fdMode())return;fdPosSave();FDV.ref=k==='ref';FDV.pic=false;try{localStorage.setItem('fdRef',FDV.ref?'1':'0');localStorage.setItem('fdPic',FDV.pic?'1':'0')}catch(e){}drawField(p);requestAnimationFrame(fdPosRestore)});
   document.getElementById('fdfold').onchange=e=>{FDV.fold=e.target.checked;W.classList.toggle('fold',FDV.fold)};
