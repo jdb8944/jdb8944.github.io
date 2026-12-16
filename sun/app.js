@@ -1,6 +1,6 @@
 (()=>{
-const VER='1 · 2026. 12. 16.',$=i=>document.getElementById(i),PI2=Math.PI*2;
-const COL={sun:'#ffc83d',sum:'#ff7a59',win:'#6ec8ff',eq:'#8fdc9a',gold:'#ff9d3c',blue:'#6aa5ff'};
+const VER='2 · 2026. 12. 16.',$=i=>document.getElementById(i),PI2=Math.PI*2;
+const COL={sun:'#ffd27d',sum:'#ff8f6b',win:'#6ec8ff',eq:'#8fdc9a',gold:'#ff9d3c',blue:'#6aa5ff'};
 const CITY=[['서울',37.5665,126.978],['인천',37.4563,126.7052],['강릉',37.7519,128.8761],['대전',36.3504,127.3845],['전주',35.8242,127.148],['대구',35.8714,128.6014],['부산',35.1796,129.0756],['제주',33.4996,126.5312]];
 const S={place:null,here:null,saved:[],mode:'day',sat:true,fov:1,tall:10,o:{hSol:true,hEq:false,hNight:true,mEl:false,mRay:true,cSol:true,cEq:true,cNight:false,grid:true}};
 try{const s=JSON.parse(localStorage.getItem('icf-sun')||'{}');Object.assign(S,s,{o:{...S.o,...s.o}})}catch{}
@@ -90,7 +90,7 @@ function drawDial(now){const[g,w,h]=fit($('dial')),head=heading(),H=head??0,R=Ma
 const PX=46,PD=2.15;
 function drawRuler(){const[g,w,h]=fit($('ruler')),c=w/2;g.textAlign='center';g.textBaseline='middle';g.font=F(13,600);g.lineCap='butt';
  if(S.mode==='day'){const p=P(),T=x=>sel+(x-c)/PX*36e5;
-  for(let x=0;x<w;x+=3){const e=sunAt(T(x+1.5),p.lat,p.lon).el;g.fillStyle=e>6?'rgba(255,200,61,.75)':e>-4?COL.gold:e>-6?COL.blue:'rgba(255,255,255,.1)';g.fillRect(x,h-6,3,6)}
+  for(let x=0;x<w;x+=3){const e=sunAt(T(x+1.5),p.lat,p.lon).el;g.fillStyle=e>6?'rgba(246,226,180,.85)':e>-4?COL.gold:e>-6?COL.blue:'rgba(255,255,255,.1)';g.fillRect(x,h-6,3,6)}
   const a=parts(sel,tz),z=sel-(a.mi*6e4+a.s*1e3)-sel%1e3;
   for(let i=-6;i<=6;i++){const t=z+i*36e5,x=c+(t-sel)/36e5*PX;line(g,'rgba(255,255,255,.6)',1,[[x,0],[x,9]]);line(g,'rgba(255,255,255,.3)',1,[[x+PX/2,0],[x+PX/2,5]]);text(g,String(parts(t,tz).h),x,22,'#f4f5f5')}
   const n=c+(Date.now()-sel)/36e5*PX;if(n>0&&n<w&&!live)line(g,COL.win,2,[[n,0],[n,h]])}
@@ -118,7 +118,7 @@ const dms=(v,a,b)=>{const s=Math.round(Math.abs(v)*3600);return(v<0?b:a)+' '+Mat
 const put=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t};
 function words(now){const p=P(),a=parts(sel,tz);put('tPlace',p.name);put('tDate',`${a.mo}월 ${a.d}일 ${wd(a)} ${two(a.h)}:${two(a.mi)}`);
  put('tLat',dms(p.lat,'북위','남위'));put('tLon',dms(p.lon,'동경','서경'));put('tRise',hm(day.rise));put('tSet',hm(day.set));
- put('tPhase',phase(now.el));put('tAz',now.az.toFixed(1)+'° '+dir(now.az));put('tEl',sgn(up(now)));
+ put('tBig',`${two(a.h)}:${two(a.mi)}`);put('tPhase',phase(now.el));put('tAz',now.az.toFixed(1)+'° '+dir(now.az));put('tEl',sgn(up(now)));
  put('tSh',now.el>.5?(x=>x>=10?Math.round(x):x.toFixed(1))(1/Math.tan(up(now)*RAD))+'배':'없음');
  let n='일몰까지',t=day.set;if(day.rise&&sel<day.rise){n='일출까지';t=day.rise}else if(!t||sel>=t){n='일출까지';if(!next)next=sunDay(day.end+36e5*2,p.lat,p.lon,tz);t=next.rise}
  put('tNextN',n);put('tNext',t?dur(t-sel):'없음');

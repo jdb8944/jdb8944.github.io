@@ -5,7 +5,7 @@
 <title>ICF 썬</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0e0f10">
+<meta name="theme-color" content="#2b2b2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,13 +22,13 @@
     <button id="bPlace" class="top"><svg><use href="#i-pin"/></svg><span id="tPlace">현재 위치</span></button>
     <button id="bDate" class="top"><svg><use href="#i-cal"/></svg><span id="tDate"></span></button>
   </header>
-  <div class="facts up"><div><span id="tLat"></span><span id="tLon"></span></div><div class="r"><span>일출 <b id="tRise"></b></span><span>일몰 <b id="tSet"></b></span></div></div>
-  <div id="dialBox"><canvas id="dial" aria-label="해 방향판"></canvas><button id="bSens" class="chip" hidden>나침반 켜기</button></div>
+  <div id="paper"><div id="dialBox"><canvas id="dial" aria-label="해 방향판"></canvas><div class="geo"><span id="tLat"></span><span id="tLon"></span></div><button id="bSens" class="chip" hidden>나침반 켜기</button></div>
+  <div id="pf"><span>고도<b id="tEl"></b></span><span>방위<b id="tAz"></b></span></div></div>
   <div class="low">
-    <p id="tPhase"></p>
-    <div class="facts"><div><span><i>방위</i><b id="tAz"></b></span><span><i>고도</i><b id="tEl"></b></span></div><div class="r"><span><i>그림자</i><b id="tSh"></b></span><span><i id="tNextN"></i><b id="tNext"></b></span></div></div>
+    <div id="now"><span id="tBig"></span><p><span id="tPhase"></span><span id="tNextN"></span> <b id="tNext"></b></p></div>
+    <div class="facts"><span>일출<b id="tRise"></b></span><span>일몰<b id="tSet"></b></span><span>그림자<b id="tSh"></b></span></div>
     <div class="slot" id="slotHome"></div>
-    <nav><button id="bSet">설정</button><button id="bInfo">상세</button><button id="bMap">지도</button><button id="b3d">3D</button></nav>
+    <nav><button id="bSet"><svg><use href="#i-set"/></svg>설정</button><button id="bInfo"><svg><use href="#i-list"/></svg>상세</button><button id="bMap"><svg><use href="#i-map"/></svg>지도</button><button id="b3d"><svg><use href="#i-cube"/></svg>3D</button></nav>
   </div>
 </main>
 
@@ -73,6 +73,10 @@
 <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3.500 8h4l1.700-2.500h5.600L16.500 8h4v11h-17Z"/><circle cx="12" cy="13.200" r="3.500"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18M4.500 7.500c4.500-2 10.500-2 15 0M4.500 16.500c4.500 2 10.500 2 15 0M7.500 4c-2 5-2 11 0 16M16.500 4c2 5 2 11 0 16"/></symbol>
 <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.01M4 12h.01M4 17.500h.01"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 5 4 7v12l5-2 6 2 5-2V5l-5 2ZM9 5v12M15 7v12"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9ZM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
 </defs></svg>
 <script src="sun.js"></script><script src="mag.js"></script><script src="tz.js"></script><script src="leaflet.js"></script><script src="app.js"></script>
 </body>
