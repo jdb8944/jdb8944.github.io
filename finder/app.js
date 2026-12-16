@@ -61,7 +61,14 @@ let view=null,dirty=true,V={s:1,c:[0,0]},area=null,Mr=null;try{view=new View($('
 const ov=$('ov'),ox=ov.getContext('2d'),lutNow=()=>S.look?luts[S.look.slice(3)]&&S.look.startsWith('내: ')?luts[S.look.slice(3)]:lookLut(S.look):null;
 const srcSize=()=>still?[still.bmp.width,still.bmp.height]:vrot()?[vid.videoHeight,vid.videoWidth]:[vid.videoWidth||1920,vid.videoHeight||1080];
 const colorOpt=()=>({...S.ctl,lut:lutNow(),amt:S.amt/100,ilog:S.look.startsWith('내: ')?S.ilog:0});
-function layoutArea(){const w=VW(),h=VH();if(clean)return[0,0,w,h];const b=i=>box($(i)),P=!$('panel').hidden&&b('panel');return[b('left').right+6,b('bCam').bottom+1,(P?P.left-10:b('rail').left-6),b('foc').top-4]}
+function layoutArea(){const w=VW(),h=VH();if(clean)return[0,0,w,h];const r=box($('ref'));return[r.left+9,r.top+9,r.right-9,r.bottom-46]}
+// 영상을 감싸는 인화지. 자리가 바뀔 때만 다시 그림
+let frK='';function paper(c,q,w,h){const k=c?[...c.map(Math.round),q,w,h].join():'';if(k===frK)return;frK=k;const f=$('fr'),x=f.getContext('2d');f.width=w*q;f.height=h*q;if(!c)return;x.scale(q,q);
+ const[a,b,W,H]=c.map(Math.round),sw=Math.max(W+18,260),sx=Math.round(a+W/2-sw/2),sy=b-9,sh=H+55,rr=(X,Y,A,B,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+A,Y,X+A,Y+B,r);x.arcTo(X+A,Y+B,X,Y+B,r);x.arcTo(X,Y+B,X,Y,r);x.arcTo(X,Y,X+A,Y,r);x.closePath()};
+ let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#383837');g.addColorStop(1,'#242423');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.save();x.shadowColor='rgba(0,0,0,.36)';x.shadowBlur=30*q;x.shadowOffsetY=12*q;g=x.createLinearGradient(0,sy,0,sy+sh);g.addColorStop(0,'#e6e3dc');g.addColorStop(1,'#d3cfc6');x.fillStyle=g;rr(sx,sy,sw,sh,22);x.fill();x.restore();
+ x.globalCompositeOperation='destination-out';rr(a,b,W,H,13);x.fill();
+ const s=document.body.style;for(const[n,v]of[['fx',sx],['fy',b+H],['fw',sw],['ix',a+W/2],['iy',b]])s.setProperty('--'+n,v+'px')}
 function ovOpt(L,o={}){const g=G(),R=RR(),ps=R?pose(R,ang()):null;return{W:VW(),H:VH(),f:F(),gate:g,lines:L,main:L[0],figs:S.figs,pen:S.pen,guide:S.guide,sensor:S.sensor,center:S.center,mask:S.mask,font:FONT,sun:sunData(),roll:S.lvl&&!still?ps?.roll:null,
  b:S.B.on?(()=>{const m=cam(S.B.cam).m[S.B.mode]||cam(S.B.cam).m[0],bg=gate(m,S.B.sq,S.vert),l=S.lines.find(l=>l.on);return{...inner(bg,l?.r||0,l?.s||100),f:S.B.f*S.B.ext,t:cam(S.B.cam).n.split(' ').slice(-1)[0]+' '+num(S.B.f)+'mm'}})():null,...o}}
 function frame(){requestAnimationFrame(frame);if(!view||!$('gal').hidden||document.hidden)return;const isLive=on&&!still&&vid.readyState>=2;if(!isLive&&!dirty&&!still)return;if(still&&!dirty)return;
@@ -70,7 +77,7 @@ function frame(){requestAnimationFrame(frame);if(!view||!$('gal').hidden||docume
  const L=actLines(),f=F(),g0=G(),a=area=layoutArea(),all=S.sensor&&!clean,fw=L[0].w/f,fh=L[0].h/f,tw=all?g0.W/f:fw,th=all?g0.H/f:fh,aw=Math.max(60,a[2]-a[0]),ah=Math.max(40,a[3]-a[1]),s=Math.min(aw/tw,ah/th);V={s,c:[(a[0]+a[2])/2,(a[1]+a[3])/2]};
  // 영상은 센서 영역 안에만. 비교나 해 길을 켜면 도구 사이 빈 곳까지 넓힘
  const wide=S.B.on||S.sunOn||!all,cw=wide?aw:tw*s,ch=wide?ah:th*s,clip=clean?null:[V.c[0]-cw/2,V.c[1]-ch/2,cw,ch];
- if(isLive&&!busy)view.src(vid);const[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);view.draw(Q,[V.c[0]*q,V.c[1]*q],V.s*q,{...colorOpt(),rot:vrot()});
+ paper(clip,q,w,h);if(isLive&&!busy)view.src(vid);const[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);view.draw(Q,[V.c[0]*q,V.c[1]*q],V.s*q,{...colorOpt(),rot:vrot()});
  ox.setTransform(q,0,0,q,0,0);ox.clearRect(0,0,w,h);Mr=overlay(ox,V,ovOpt(L,{clip,sensor:all&&wide}));
  if(panel==='fig'&&S.figs[selFig]){const b=figBox(S.figs[selFig],V);ox.strokeStyle='#fff';ox.lineWidth=1;ox.setLineDash([3,3]);ox.strokeRect(b.x-5,b.y-5,b.w+10,b.h+10);ox.setLineDash([])}
  if(rec)recFrame(q);let m='';
@@ -83,22 +90,22 @@ addEventListener('resize',()=>{turn();dirty=true;setTimeout(sync,250)});vid.addE
 /* 화면 글자 */
 const RAIL=[['ab','비교'],['fav','즐겨찾기'],['tune','색과 밝기','색'],['look','룩'],['sun','해 경로','해'],['fig','가상 대역','대역'],['frame','프레임라인','프레임']];
 const fan=d=>{const a=Math.min(86,d/2)*Math.PI/180,x=Math.sin(a)*15,y=Math.cos(a)*15;return`<svg viewBox="0 0 34 21"><path d="M2 19A15 15 0 0 1 32 19" opacity=".35"/><path d="M17 19L${17-x} ${19-y}A15 15 0 0 1 ${17+x} ${19-y}Z" fill="currentColor" stroke="none"/></svg>`};
-function ui(){const m=mode();$('bCam').innerHTML=`<b>${esc(cam().n)}</b><small>${esc(m[0])}${S.vert?' · 세로':''}</small>`;$('bLens').innerHTML=`<b>${esc(lset().n)}</b><small>${S.ext>1?'익스텐더 '+S.ext+'배 · ':''}${S.sq>1?'아나모픽 '+S.sq+'배 · ':''}풀프레임 환산 ${Math.round(F()*36/(S.vert?G().H:G().W))}mm</small>`;
+function ui(){const m=mode();$('bCam').innerHTML=`<b>${esc(cam().n)}</b><small>${esc(m[0])}${S.vert?' · 세로':''}</small>`;$('bLens').innerHTML=`<b>${esc(lset().n)}</b><small>${S.ext>1?'익스텐더 '+S.ext+'배 · ':''}${S.sq>1?'아나모픽 '+S.sq+'배 · ':''}환산 ${Math.round(F()*36/(S.vert?G().H:G().W))}mm</small>`;
  const use={ab:S.B.on,frame:!!S.guide,look:!!S.look,tune:Object.values(S.ctl).some(x=>x),fig:S.figs.length,sun:S.sunOn,pen:S.pen.length};
  const btn=([i,n,k])=>`<button data-p="${i}" class="${panel===i?'on':use[i]?'use':''}" aria-label="${n}" aria-pressed="${panel===i}">${svg(i)}<small>${k||n}</small></button>`;$('rail').innerHTML=RAIL.map(btn).join('');
- $('left').innerHTML=`<button data-h aria-label="도움말">${svg('q')}</button>`+(still?btn(['pen','그리기']):btn(['set','설정']));$('foc').innerHTML=`<b>${num(S.f)}</b><span>${fan(deg(inner(G(),0).w,F()))}${deg(inner(G(),0).w,F()).toFixed(1)}°</span>`;
+ $('left').innerHTML=`<button data-h aria-label="도움말">${svg('q')}</button>`+(still?btn(['pen','그리기']):btn(['set','설정']));$('foc').innerHTML=`<b>${num(S.f)}<i>mm</i></b><span>${fan(deg(inner(G(),0).w,F()))}${deg(inner(G(),0).w,F()).toFixed(1)}°</span>`;
  const s=$('shot');s.className=still?'still':rec?'v rec':S.video?'v':'';s.setAttribute('aria-label',still?'컷 저장':S.video?(rec?'녹화 멈추기':'녹화'):'사진 저장');
- $('bMode').innerHTML=still?'저장':S.video?'사진<br><b>동영상</b>':'<b>사진</b><br>동영상';$('bGal').style.visibility=$('bMode').style.visibility=still?'hidden':'';
- const r=still?.rec;$('bScene').innerHTML=r?`씬 ${esc(r.scene)} · 컷 ${r.no}<small>${esc(r.proj)}</small>`:`씬 ${esc(S.scene)} · 컷 ${nextNo()}<small>${esc(S.proj)}</small>`;dirty=true}
-function dial(){const e=$('dial'),s=lset(),m=inner(G(),0);if(s.z){const[a,b]=s.z;S.f=Math.min(b,Math.max(a,S.f));e.innerHTML=`<button class="z" aria-label="1mm 줄이기">−</button><input type="range" min="0" max="1000" aria-label="초점거리"><button class="z" aria-label="1mm 늘리기">+</button><output></output>`;
+ $('bMode').innerHTML=`<span class="${S.video?'':'on'}">사진</span><span class="${S.video?'on':''}">영상</span>`;$('bGal').style.visibility=$('bMode').style.visibility=still?'hidden':'';
+ const r=still?.rec;$('bScene').innerHTML=r?`<span>씬 ${esc(r.scene)}, 컷 ${r.no}</span><small>${esc(r.proj)}</small>`:`<span>씬 ${esc(S.scene)}, 컷 ${nextNo()}</span><small>${esc(S.proj)}</small>`;dirty=true}
+function dial(){const e=$('dial'),s=lset(),m=inner(G(),0);e.classList.toggle('zm',!!s.z);e.classList.toggle('c5',!s.z&&focals().length>8);if(s.z){const[a,b]=s.z;S.f=Math.min(b,Math.max(a,S.f));e.innerHTML=`<button class="z" aria-label="1mm 줄이기">−</button><output></output><button class="z" aria-label="1mm 늘리기">+</button><input type="range" min="0" max="1000" aria-label="초점거리">`;
   const r=e.querySelector('input'),o=e.querySelector('output'),put=()=>{r.value=1000*Math.log(S.f/a)/Math.log(b/a);o.textContent=num(S.f)+'mm'};put();r.oninput=()=>{S.f=Math.round(a*Math.pow(b/a,r.value/1000));o.textContent=S.f+'mm';dirty=true};r.onchange=()=>{save();ui();sync()};
   e.querySelectorAll('.z').forEach((z,i)=>z.onclick=()=>{S.f=Math.min(b,Math.max(a,Math.round(S.f)+(i?1:-1)));put();save();ui();sync()})}
  else{const L=focals();if(!L.length){S.off[s.n]=[];return dial()}if(!L.includes(S.f))S.f=L.reduce((x,y)=>Math.abs(y-S.f)<Math.abs(x-S.f)?y:x);
   e.innerHTML=L.map(f=>`<button class="f ${f===S.f?'on':''}" data-f="${f}"><b>${num(f)}</b><small>${deg(m.w,f*S.ext).toFixed(1)}°</small></button>`).join('');centerDial()}}
-const centerDial=()=>{const e=$('dial'),o=e.querySelector('.on');if(o)e.scrollLeft=o.offsetLeft-e.clientWidth/2+29};
+const centerDial=()=>{const e=$('dial'),o=e.querySelector('.on');if(o)e.scrollTop=o.offsetTop-e.offsetTop-27};
 const all=()=>{dial();ui();save();sync()};
 $('dial').addEventListener('click',e=>{const b=e.target.closest('.f');if(b){S.f=+b.dataset.f;strip(false);all()}});
-function strip(v){document.body.classList.toggle('strip',v);if(v)centerDial()}$('foc').onclick=()=>strip(!document.body.classList.contains('strip'));
+const strip=()=>{};$('foc').onclick=()=>lensSheet();
 function full(v){clean=v;document.body.classList.toggle('clean',v);if(v){strip(false);hide()}dirty=true}$('bFull').innerHTML=svg('full');$('bFull').onclick=()=>full(true);
 const step=d=>{const L=focals();if(!L)return;const f=L[L.indexOf(S.f)+d];if(f){S.f=f;all()}};
 
@@ -118,8 +125,9 @@ const slide=(k,n,min,max,v,t)=>`<div class="sl"><span>${n}</span><input type="ra
 function hide(){panel='';document.body.classList.remove('pan');$('panel').hidden=true;selFig=-1;ui();centerDial()}
 function show(p){const same=panel===p,y=same?PB.scrollTop:0;panel=p;const[t,h,a]=PAN[p]();$('panel').querySelector('h2').textContent=t;PB.innerHTML=h;act=a;$('panel').hidden=false;document.body.classList.add('pan');PB.scrollTop=y;a.after?.();ui();centerDial()}
 $('panel').querySelector('.x').onclick=hide;$('rail').onclick=$('left').onclick=e=>{if(e.target.closest('[data-h]'))return help();const b=e.target.closest('[data-p]');if(b){strip(false);panel===b.dataset.p?hide():show(b.dataset.p)}};
-function help(){hide();strip(false);const h=$('help'),P=false,o=[];const add=(e,t,side)=>{const r=box(e);if(!r.width||e.style.visibility==='hidden')return;const st=side==='l'?`right:${VW()-r.left+8}px;top:${r.top+r.height/2-9}px`:side==='r'?`left:${r.right+8}px;top:${r.top+r.height/2-9}px`:side==='b'?`left:${r.left+r.width/2}px;top:${r.bottom+3}px;transform:translateX(-50%)`:`left:${r.left+r.width/2}px;top:${r.top-21}px;transform:translateX(-50%)`;o.push(`<i style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"></i><span style="${st}">${t}</span>`)};
- add($('bCam'),'카메라와 촬영 모드','b');add($('bLens'),'렌즈 세트',P?'b':'l');if(!P){$('rail').querySelectorAll('button').forEach((b,i)=>add(b,RAIL[i][1],'l'));$('left').querySelectorAll('button').forEach(b=>add(b,b.getAttribute('aria-label'),'r'));add($('foc'),'렌즈 바꾸기','t');add($('bFull'),'','t')}add($('bGal'),'저장한 컷','t');if(!P)add($('bScene'),'프로젝트와 씬','t');add($('shot'),'저장',P?'t':'l');
+function help(){hide();strip(false);const h=$('help'),P=false,o=[];const add=(e,t,side)=>{const r=box(e);if(!r.width||e.style.visibility==='hidden')return;const st=side==='l'?`right:${VW()-r.left+8}px;top:${r.top+r.height/2-9}px`:side==='r'?`left:${r.right+8}px;top:${r.top+r.height/2-9}px`:side==='b'?`left:${r.left+r.width/2}px;top:${r.bottom+3}px;transform:translateX(-50%)`:`left:${r.left+r.width/2}px;top:${r.top-21}px;transform:translateX(-50%)`;o.push((side==='l'&&e.closest('#col')?'':`<i style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px"></i>`)+`<span style="${st}">${t}</span>`)};
+ for(const[i,t]of[['bCam','카메라와 촬영 모드'],['foc','초점거리와 화각'],['bLens','렌즈 세트'],['dial','렌즈 바꾸기']])add($(i),t,'l');add($('bMode'),'사진과 영상 바꾸기','t');
+ $('rail').querySelectorAll('button').forEach((b,i)=>add(b,RAIL[i][1],'l'));add($('left'),'도움말, '+(still?'그리기':'설정'),'l');add($('bScene'),'프로젝트와 씬','t');add($('bFull'),'화면만','t');add($('bGal'),'저장한 컷','t');add($('shot'),'저장','l');
  h.innerHTML=o.join('')+'<div>왼쪽으로 밀면 넓은 렌즈<br>오른쪽으로 밀면 긴 렌즈<br>두 번 누르면 화면만 보기</div>';h.hidden=false;h.onclick=()=>h.hidden=true}
 PB.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const r=act[b.dataset.a]?.(b.dataset.v,b);if(r!==false&&panel){save();show(panel);sync()}};
 PB.oninput=e=>{const k=e.target.dataset.s;if(k){const o=act.s?.(k,+e.target.value);if(o!=null)e.target.nextElementSibling.textContent=o;dirty=true}};PB.onchange=e=>{const k=e.target.dataset.c;if(k){act[k]?.(e.target.value,e.target);save();if(act.re!==0)show(panel);sync()}else if(e.target.dataset.s){save();ui()}};
