@@ -25,16 +25,18 @@ const FPS = [23.976,24,25,29.97,30,48,50,59.94,60,100,119.88,120], ANGLES = [11.
 const STOPS = [1,1.2,1.3,1.4,1.5,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
 
 const S = { tab: 'color', first: 'color', cam: 'FX5 S-Log3 · 800', iso: 800, fps: 23.976, angle: 180, stop: 2.8, ref: '5600', pts: [], off: 0, offK: 0, offT: 0,
-  yawFix: null, place: null, lens: 'wide', tele: 5, blur: false, folder: '', folders: [], X: null };
+  yawFix: null, place: null, lens: 'wide', tele: 5, blur: false, folder: '', folders: [], X: null,
+  area: 'spot', comp: 0, ndOn: 1, ndFmt: 'dens', sc: 'T', sh: 'angle', unit: 'lx', def: null, lensDef: 'wide', histo: 0, seen: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('icf-meter') || '{}')); } catch {}
 if (!['wide', 'crop', 'tele', 'ultra'].includes(S.lens)) S.lens = 'wide';
-S.tab = S.first;
+S.tab = S.first; if (S.lensDef !== 'last') S.lens = S.lensDef;
 const save = () => { try { localStorage.setItem('icf-meter', JSON.stringify(S)); } catch {} };
 let tt; function toast(t, act) {
+  (document.querySelector('dialog[open]') || document.body).append($('toast'));
   $('toast').replaceChildren(t); if (act) $('toast').append(el('button', { textContent: act[0], onclick: () => { $('toast').hidden = true; act[1](); } }));
   $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, act ? 9000 : 2600);
 }
-const num = v => String(+(+v).toPrecision(6)), fpsT = v => num(+(+v).toFixed(2)), comma = k => k.toLocaleString('ko-KR');
+const num = v => String(+(+v).toPrecision(6)), fpsT = v => num(+(+v).toFixed(2)), spd = (a, f) => '1/' + num(+(360 * f / a).toFixed(360 * f / a < 10 ? 1 : 0)), shT = a => S.sh === 'speed' ? spd(a, S.fps) : num(a) + '°', stT = v => S.sc + v, comma = k => k.toLocaleString('ko-KR');
 
 // ── 카메라 ──
 let track = null, lockRef = null, held = false, busy = false, raw = null, now = null, note = '', state = '', scene = null, devs = [], front = false, flashRef = null;
@@ -78,7 +80,7 @@ async function swap(change) {
   catch { busy = false; [S.lens, front] = before; state = ''; stopped('렌즈를 바꾸지 못했어요. 다시 켜 주세요'); }
 }
 for (const b of all('[data-lens]')) b.onclick = () => front ? toast('앞 카메라는 렌즈가 하나예요') : swap(() => { const l = lenses(); S.lens = l[(l.indexOf(S.lens) + 1) % l.length]; });
-$('tFlip').onclick = () => swap(() => front = !front);
+$('tFlip').onclick = () => { if (!front && track && !busy) toast('배우 자리에 서서 얼굴을 비춰 보세요'); swap(() => front = !front); };
 
 const camera = mode => track.applyConstraints({ advanced: [{ whiteBalanceMode: mode }] });
 const canLock = () => (track?.getCapabilities?.().whiteBalanceMode || []).includes('manual');
@@ -91,20 +93,21 @@ async function shoot() {
   $('diag').textContent = `색온도 ${x.kelvin ?? '없음'} · 감도 ${x.iso ?? '없음'} · 셔터 ${x.time ? '1/' + Math.round(1 / x.time) : '없음'} · 조리개 ${x.stop ? x.stop.toFixed(2) : '없음'}`;
   return x;
 }
-function sample() {
+function seenBox() { const v = $('v'), w = v.videoWidth, h = v.videoHeight, b = $('view').getBoundingClientRect(), s = Math.max(b.width / w, b.height / h) * crop(); return [Math.min(w, b.width / s), Math.min(h, b.height / s), s]; }
+function sample(area = 'spot') {
   const v = $('v'), w = v.videoWidth, h = v.videoHeight;
   if (!w || v.readyState < 2) return null;
-  // 화면에 보이는 동그라미 안쪽 네모와 같은 자리를 읽는다.
-  const b = $('view').getBoundingClientRect(), s = Math.max(b.width / w, b.height / h) * crop(), a = Math.min($('aim').offsetWidth * 0.68 / s, w, h);
+  // 종이는 동그라미 안쪽 네모, 공간은 화면에 보이는 만큼을 읽는다.
+  const full = area === 'full'; let [a, c2, s] = seenBox(); if (!full) a = c2 = Math.min($('aim').offsetWidth * 0.68 / s, w, h);
   if (!(a > 1)) return null;
-  px.drawImage(v, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 24, 24);
+  px.drawImage(v, (w - a) / 2, (h - c2) / 2, a, c2, 0, 0, 24, 24);
   const d = px.getImageData(0, 0, 24, 24).data, c = [0, 0, 0]; let clip = 0;
   for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) c[j] += lin(d[i + j]) / 576; if (Math.max(d[i], d[i + 1], d[i + 2]) > 250) clip++; }
-  return { rgb: c, dark: c[1] < 0.015, clip: clip > 60 };
+  return { rgb: c, dark: c[1] < 0.015, clip: clip > (full ? 300 : 60) };
 }
-async function average(n = 12) {
+async function average(n = 12, area = 'spot') {
   const c = [0, 0, 0]; let k = 0;
-  for (let i = 0; i < n; i++) { const s = sample(); if (s && !s.clip && !s.dark) { s.rgb.forEach((x, j) => c[j] += x); k++; } await wait(60); }
+  for (let i = 0; i < n; i++) { const s = sample(area); if (s && !s.clip && !s.dark) { s.rgb.forEach((x, j) => c[j] += x); k++; } await wait(60); }
   return k > n / 2 ? c.map(x => x / k) : null;
 }
 const ratio = c => [Math.log(c[0] / c[1]), Math.log(c[2] / c[1])];
@@ -139,7 +142,8 @@ async function auto() {
   if (k >= 1500 && k <= 15000) {
     const base = { mired: 1e6 / k, duv: neutralDuv(k) };
     scene = base;
-    if (canLock()) lockRef = { id: 'auto', rgb: [1, 1, 1], ...base }; else now = tune(base, S.pts);
+    // 공간 전체는 지금 화면의 평균색을 아이폰이 읽은 색온도로 보고, 거기서 달라진 만큼만 따라간다.
+    if (canLock()) { const full = await average(5, 'full'); lockRef = { id: 'auto', rgb: [1, 1, 1], full, ...base }; } else now = tune(base, S.pts);
     $('lamp').hidden = true;
   } else { note = '색온도를 못 읽었어요. 조명으로 기준을 잡아 주세요'; $('lamp').hidden = false; }
   busy = false; paint(); return !!lockRef;
@@ -158,16 +162,16 @@ async function lock() {
   if (!lockRef) state = '';
   busy = false; paint();
 }
-const measure = (rgb, tuned = true) => {
-  const r = readLight(rgb, lockRef.rgb, fromMired(lockRef.mired, lockRef.duv));
+const measure = (rgb, tuned = true, area = 'spot') => {
+  const r = readLight(rgb, area === 'full' && lockRef.full || lockRef.rgb, fromMired(lockRef.mired, lockRef.duv));
   return tuned && lockRef.id === 'auto' ? tune(r, S.pts) : r;
 };
 setInterval(() => {
   if (S.tab !== 'color' || busy || held || !lockRef || document.hidden) return;
-  const s = sample(); if (!s) return;
-  state = s.clip ? '너무 밝아요. 종이를 조금 돌려 주세요' : s.dark ? '너무 어두워요' : '';
+  const s = sample(S.area); if (!s) return;
+  state = s.clip ? S.area === 'full' ? '너무 밝아요' : '너무 밝아요. 종이를 조금 돌려 주세요' : s.dark ? '너무 어두워요' : '';
   if (!state) {
-    const r = measure(s.rgb);
+    const r = measure(s.rgb, true, S.area);
     if (r) { raw = raw && Math.abs(raw.mired - r.mired) < 40 ? { mired: raw.mired + (r.mired - raw.mired) * .25, duv: raw.duv + (r.duv - raw.duv) * .25 } : r; now = raw; }
   }
   paint();
@@ -183,18 +187,18 @@ const hm = t => t == null ? '없음' : new Date(t).toLocaleTimeString('ko-KR', {
 function setEv(e) { ev = e; evAt = Date.now(); paintNd(); }
 function nd() {
   if (ev == null) return { a: 'ND –', b: '밝기를 재 주세요' };
-  const st = ndStops(ev + S.off, S), w = Math.max(0, Math.round(st)), rest = st - w;
+  const st = ndStops(ev + S.off, S) - S.comp, w = Math.max(0, Math.round(st)), rest = st - w;
   const b = Math.abs(rest) < .1 ? '적정' : Math.abs(rest).toFixed(1) + '스톱 ' + (rest > 0 ? '밝음' : w ? '어두움' : '부족');
-  return { a: 'ND ' + (w ? (w * .3).toFixed(1) : 0), b: (w ? w + '스톱 · ' : '') + b };
+  return { a: 'ND ' + (!w ? 0 : S.ndFmt === 'frac' ? '1/' + 2 ** w : (w * .3).toFixed(1)), b: (w ? w + '스톱 · ' : '') + b };
 }
 function paintNd() {
-  const n = nd(), c = $('cond'); c.replaceChildren(el('span', { className: 'nd' }, n.a, el('small', { textContent: n.b })));
-  for (const [a, b] of [['FPS', fpsT(S.fps)], ['ISO', S.iso], ['조리개', 'T' + S.stop], ['셔터', num(S.angle) + '°']]) c.append(el('span', {}, el('small', { textContent: a }), String(b)));
+  const n = nd(), c = $('cond'); c.hidden = !S.ndOn; c.replaceChildren(el('span', { className: 'nd' }, n.a, el('small', { textContent: n.b })));
+  for (const [a, b] of [['FPS', fpsT(S.fps)], ['ISO', S.iso], ['조리개', stT(S.stop)], ['셔터', shT(S.angle)], ...(S.comp ? [['보정', compT(S.comp)]] : [])]) c.append(el('span', {}, el('small', { textContent: a }), String(b)));
   $('ev').textContent = ev == null ? 'EV –' : 'EV ' + ev.toFixed(1); $('evm').disabled = $('evp').disabled = ev == null;
-  $('evT').textContent = ev == null ? '아직 재지 않았어요.' : `${hm(evAt)}에 쟀어요. 약 ${lux(ev)} lx, ${n.a} (${n.b})`;
+  $('evT').textContent = ev == null ? '아직 재지 않았어요.' : `${hm(evAt)}에 쟀어요. 약 ${lux(ev)}, ${n.a} (${n.b})`;
   paintEx();
 }
-const lux = e => { const l = luxOf(e + S.off); return comma(l < 10 ? +l.toFixed(1) : +l.toPrecision(2)); };
+const luxT = l => { if (S.unit === 'fc') l /= 10.764; return comma(l < 10 ? +l.toFixed(1) : +l.toPrecision(2)) + (S.unit === 'fc' ? ' fc' : ' lx'); }, lux = e => luxT(luxOf(e + S.off)), compT = c => (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c);
 async function meter() {
   if (busy || !track) return;
   busy = true; state = '밝기를 재는 중이에요'; paint();
@@ -205,10 +209,14 @@ async function meter() {
 }
 $('shot').onclick = $('exShot').onclick = meter;
 $('evm').onclick = () => setEv(ev - 1 / 3); $('evp').onclick = () => setEv(ev + 1 / 3);
-$('cond').onclick = () => $('condD').showModal();
+$('cond').onclick = () => { paintSet(); $('condD').showModal(); };
+// 자주 쓰는 촬영 조건을 기본값으로 둔다.
+const COND = ['cam', 'iso', 'fps', 'angle', 'stop', 'comp'];
+$('defSave').onclick = () => { S.def = Object.fromEntries(COND.map(k => [k, S[k]])); save(); paintSet(); toast('지금 조건을 기본값으로 저장했어요'); };
+$('defLoad').onclick = () => { Object.assign(S, S.def); save(); $('cam').value = S.cam; fills(); paintSet(); paintNd(); toast('기본값으로 되돌렸어요'); };
 
 // 노출 도구
-const W = { iso: ['감도', ISOS, num], angle: ['셔터', ANGLES, x => num(x) + '°'], stop: ['조리개', STOPS, x => 'T' + x] };
+const W = { iso: ['감도', ISOS, num], angle: ['셔터', ANGLES, x => shT(x)], stop: ['조리개', STOPS, x => stT(x)] };
 S.X ||= { iso: S.iso, angle: S.angle, stop: S.stop, res: 'stop' };
 function buildEx() {
   $('wheels').replaceChildren(...Object.entries(W).map(([key, [name, list, text]]) => {
@@ -225,11 +233,11 @@ function paintEx() {
   if ($('exTool').hidden || !$('exV')) return;
   let big = '–', small = '';
   if (ev != null) {
-    const x = S.X, v = solve(ev + S.off, { ...x, fps: S.fps }, x.res);
-    if (x.res === 'stop') big = 'T' + (v < 10 ? v.toFixed(1) : Math.round(v));
+    const x = S.X, v = solve(ev + S.off - S.comp, { ...x, fps: S.fps }, x.res);
+    if (x.res === 'stop') big = S.sc + (v < 10 ? v.toFixed(1) : Math.round(v));
     if (x.res === 'iso') big = 'ISO ' + comma(v < 100 ? Math.round(v) : +v.toPrecision(2));
-    if (x.res === 'angle') big = v > 360 ? '빛 부족' : num(+v.toFixed(v < 20 ? 1 : 0)) + '°';
-    small = `${fpsT(S.fps)} fps · 약 ${lux(ev)} lx · ${hm(evAt)}에 잼`;
+    if (x.res === 'angle') big = v > 360 ? '빛 부족' : S.sh === 'speed' ? spd(v, S.fps) : num(+v.toFixed(v < 20 ? 1 : 0)) + '°';
+    small = `${fpsT(S.fps)} fps · 약 ${lux(ev)} · ${S.comp ? '보정 ' + compT(S.comp) + ' · ' : ''}${hm(evAt)}에 잼`;
   } else small = '밝기를 재 주세요';
   $('exR').textContent = big; $('exV').textContent = big.replace('ISO ', ''); $('exI').textContent = small;
 }
@@ -237,8 +245,8 @@ const openEx = on => { $('exTool').hidden = !on; document.querySelector('main').
 $('tEx').onclick = () => openEx($('exTool').hidden); $('exX').onclick = () => openEx(false);
 $('exCopy').onclick = () => { Object.assign(S.X, { iso: S.iso, angle: S.angle, stop: S.stop }); save(); buildEx(); };
 
-function fill(id, list, text) { $(id).replaceChildren(...list.map(x => new Option(text(x), x))); $(id).value = S[id]; $(id).onchange = () => { S[id] = +$(id).value; save(); paintNd(); }; }
-fill('iso', ISOS, num); fill('fps', FPS, num); fill('angle', ANGLES, x => num(x) + '°'); fill('stop', STOPS, x => 'T' + num(x));
+function fill(id, list, text) { $(id).replaceChildren(...list.map(x => new Option(text(x), x))); $(id).value = S[id]; $(id).onchange = () => { S[id] = +$(id).value; save(); if (id === 'fps' && S.sh === 'speed') { fills(); buildEx(); } paintNd(); }; }
+const fills = () => { fill('iso', ISOS, num); fill('fps', FPS, num); fill('angle', ANGLES, shT); fill('stop', STOPS, stT); }; fills();
 for (const [n, l] of Object.entries(CAMS)) $('cam').append(el('optgroup', { label: n }, ...l.map(i => new Option(n + ' · ' + i))));
 $('cam').value = S.cam;
 $('cam').onchange = () => { S.cam = $('cam').value; S.iso = +S.cam.split(' · ')[1]; $('iso').value = S.iso; save(); paintNd(); };
@@ -374,9 +382,14 @@ function paint() {
   { const sk = scene && value(tune(scene, S.pts)).k, d = sk && v ? Math.round((v.k - sk) / 10) * 10 : null; put('scene', '장면 전체 ' + (sk ? comma(sk) + 'K' : '–')); put('sdiff', d == null ? '' : Math.abs(d) < 30 ? '거의 같아요' : comma(Math.abs(d)) + 'K ' + (d > 0 ? '더 높아요' : '더 낮아요')); }
   if (flashRef) { const f = x => x ? `${comma(x.k)}K · ${tintT(x.t)}` : '–'; put('cR', f(flashRef)); put('cN', f(v)); put('cD', v ? diff(flashRef, v) : '–'); }
   for (const id of ['lock', 'read', 'shot', 'exShot', 'tFlip']) $(id).disabled = !track || busy;
+  $('bSet').classList.toggle('on', !!(S.offK || S.offT || S.off)); $('tHist').classList.toggle('new', !!caps.length && caps[0].id > S.seen);
+  for (const b of $('area').children) b.setAttribute('aria-pressed', S.area === b.dataset.a);
+  $('area').hidden = S.tab !== 'color' || !track; $('aim').hidden = S.tab !== 'color' || S.area === 'full'; $('hg').hidden = S.tab !== 'color' || !S.histo || !track;
   $('tHold').disabled = !now; $('tBlur').setAttribute('aria-pressed', S.blur); $('tFlip').setAttribute('aria-pressed', front);
 }
 function paintSet() {
+  for (const b of all('[data-s]')) { const [k, v] = b.dataset.s.split(':'); b.classList.toggle('w', String(S[k]) === v); }
+  $('defLoad').disabled = !S.def;
   for (const b of all('[data-k]')) { b.disabled = !track || busy; b.textContent = b.dataset.k + 'K' + (S.pts.some(p => p.k === +b.dataset.k) ? ' 저장됨' : ''); }
   $('unfix').disabled = !S.pts.length;
   const sg = v => v > 0 ? '+' : v < 0 ? '−' : '';
@@ -388,14 +401,28 @@ $('ref').append(new Option('5600K 조명', '5600'), new Option('3200K 조명', '
 function show(t) {
   S.tab = t; save(); for (const id of ['color', 'sun']) $(id).hidden = id !== t;
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
-  $('sky').hidden = t !== 'sun'; $('aim').hidden = t !== 'color'; $('v').classList.toggle('blur', S.blur && t === 'color');
+  $('sky').hidden = t !== 'sun'; $('v').classList.toggle('blur', S.blur && t === 'color');
   if (t === 'sun') { openEx(false); openCmp(false); $('lamp').hidden = true; if (track) locate(); paintSun(); }
   else if (track && !lockRef && !now) auto();
   paint();
 }
 $('tabs').onclick = e => { const t = e.target.dataset.t; if (!t) return; if (t === 'sun') tiltStart(); show(t); };
 $('sky').onclick = () => { if (!tiltOn) tiltStart(); };
-$('read').onclick = auto; $('tHold').onclick = () => { hold(!held); paint(); };
+for (const b of $('area').children) b.onclick = () => { S.area = b.dataset.a; raw = null; hold(false); save(); paint(); };
+// 숫자를 누르면 다시 재고, 길게 누르면 히스토그램을 켜고 끈다.
+let press = null, long = false;
+$('read').onpointerdown = () => { long = false; clearTimeout(press); press = setTimeout(() => { long = true; S.histo = S.histo ? 0 : 1; save(); paint(); }, 500); };
+$('read').onpointerup = $('read').onpointerleave = $('read').onpointercancel = () => clearTimeout(press);
+$('read').oncontextmenu = e => e.preventDefault();
+$('read').onclick = () => { if (long) { long = false; return; } auto(); };
+const hp = document.createElement('canvas'); hp.width = hp.height = 64; const hx = hp.getContext('2d', { willReadFrequently: true });
+setInterval(() => {
+  const v = $('v'); if ($('hg').hidden || document.hidden || held || v.readyState < 2) return;
+  const [a, b] = seenBox(), n = Array(64).fill(0); hx.drawImage(v, (v.videoWidth - a) / 2, (v.videoHeight - b) / 2, a, b, 0, 0, 64, 64);
+  const d = hx.getImageData(0, 0, 64, 64).data; for (let i = 0; i < d.length; i += 4) n[Math.min(63, (d[i] * .2126 + d[i + 1] * .7152 + d[i + 2] * .0722) >> 2)]++;
+  const [g, w, h] = canvas($('hg')), top = Math.max(...n) ** .5; g.fillStyle = '#fff'; n.forEach((c, i) => { const y = c ** .5 / top * (h - 12); g.fillRect(8 + i * (w - 16) / 64, h - 6 - y, (w - 16) / 64 - .5, y); });
+}, 200);
+$('tHold').onclick = () => { hold(!held); paint(); };
 $('tBlur').onclick = () => { S.blur = !S.blur; save(); $('v').classList.toggle('blur', S.blur); fit(); paint(); };
 $('ref').onchange = () => { S.ref = $('ref').value; save(); }; $('lock').onclick = lock;
 for (const b of all('[data-close]')) b.onclick = () => b.closest('dialog').close();
@@ -405,6 +432,9 @@ $('bHelp').onclick = () => $('help').showModal();
 $('bSet').onclick = () => { say(''); paintSet(); $('setD').showModal(); };
 $('reload').onclick = () => location.reload();
 for (const b of all('[data-o]')) b.onclick = () => { const [k, d] = b.dataset.o.split(':'); S[k] = +clamp(S[k] + +d, k === 'offK' ? -1000 : -5, k === 'offK' ? 1000 : 5).toFixed(1); save(); paintSet(); paint(); paintNd(); };
+for (const b of all('[data-s]')) b.onclick = () => {
+  const [k, v] = b.dataset.s.split(':'); S[k] = isNaN(v) ? v : +v; save(); fills(); if (!$('exTool').hidden) buildEx(); paintSet(); paintNd(); paint();
+};
 for (const b of all('[data-first]')) b.onclick = () => { S.first = b.dataset.first; save(); paintSet(); };
 for (const b of all('[data-tele]')) b.onclick = () => { S.tele = +b.dataset.tele; save(); paintSet(); fit(); };
 for (const b of all('[data-k]')) b.onclick = async () => {
@@ -438,16 +468,16 @@ async function capture() {
   $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
   const x = value(now), n = nd(), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
   const sun = S.place ? sunAt(S.tab === 'sun' ? sel : Date.now(), ...S.place) : null;
-  const rec = { id: Date.now(), img: await blob.arrayBuffer(), tab: S.tab, k: x?.k ?? null, t: x?.t ?? null, duv: x?.duv ?? null, ev: ev == null ? null : ev + S.off, evAt, nd: n.a, ndT: n.b, cam: S.cam, fps: S.fps, iso: S.iso, stop: S.stop, angle: S.angle,
+  const rec = { id: Date.now(), img: await blob.arrayBuffer(), tab: S.tab, k: x?.k ?? null, t: x?.t ?? null, duv: x?.duv ?? null, ev: ev == null ? null : ev + S.off, evAt, nd: n.a, ndT: n.b, cam: S.cam, fps: S.fps, iso: S.iso, stop: S.stop, angle: S.angle, sc: S.sc, comp: S.comp, area: S.area,
     lens: lensName(), place: S.place, look: S.tab === 'sun' ? look : null, sun: sun && { el: sun.el, az: sun.az, ms: sun.ms }, note: '', folder: S.folder };
-  try { await loaded; await db('readwrite', s => s.put(rec)); caps.unshift(rec); toast('저장했어요' + (S.folder ? ' · ' + S.folder : ''), ['보기', () => { hist(); detail(rec); }]); navigator.storage?.persist?.().catch(() => {}); locate(); }
+  try { await loaded; await db('readwrite', s => s.put(rec)); caps.unshift(rec); paint(); toast('저장했어요' + (S.folder ? ' · ' + S.folder : ''), ['보기', () => { hist(); detail(rec); }]); navigator.storage?.persist?.().catch(() => {}); locate(); }
   catch { toast('저장하지 못했어요. 폰 저장 공간을 확인해 주세요'); }
 }
 for (const b of all('[data-shot]')) b.onclick = capture;
 
 let view = null; // null이면 전체, ''이면 폴더 없음
 const folders = () => [...new Set([...S.folders, ...caps.map(c => c.folder).filter(Boolean)])];
-async function hist() { await loaded; picked = null; $('hist').hidden = false; drawHist(); }
+async function hist() { await loaded; picked = null; S.seen = caps[0]?.id || 0; save(); paint(); $('hist').hidden = false; drawHist(); }
 const when = t => new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }) + ' ' + hm(t);
 const main = c => c.tab === 'sun' ? '해 ' + (c.sun ? Math.round(c.sun.el) + '°' : '–') : c.k ? comma(c.k) + 'K' : 'K 없음';
 const shown = () => caps.filter(c => view == null || c.folder === view);
@@ -485,8 +515,8 @@ function moveTo(l) {
 const rows = c => [
   ['시각', when(c.id)], c.folder && ['폴더', c.folder],
   c.tab !== 'sun' && c.t != null && ['초록·마젠타', tintT(c.t) + ` (Duv ${c.duv >= 0 ? '+' : '−'}${Math.abs(c.duv).toFixed(4)})`],
-  c.ev != null && ['ND', `${c.nd} · ${c.ndT}`], c.ev != null && ['촬영 조건', `${c.cam.split(' · ')[0]} · ISO ${c.iso} · T${c.stop} · ${fpsT(c.fps)} fps · ${num(c.angle)}°`],
-  c.ev != null && ['밝기', `약 ${comma(+luxOf(c.ev).toPrecision(2))} lx · EV ${c.ev.toFixed(1)}` + (c.id - c.evAt > 6e4 ? ` · ${hm(c.evAt)}에 잼` : '')],
+  c.ev != null && ['ND', `${c.nd} · ${c.ndT}`], c.ev != null && ['촬영 조건', `${c.cam.split(' · ')[0]} · ISO ${c.iso} · ${c.sc || 'T'}${c.stop} · ${fpsT(c.fps)} fps · ${num(c.angle)}°${c.comp ? ' · 보정 ' + compT(c.comp) : ''}`],
+  c.ev != null && ['밝기', `약 ${luxT(luxOf(c.ev))} · EV ${c.ev.toFixed(1)}` + (c.id - c.evAt > 6e4 ? ` · ${hm(c.evAt)}에 잼` : '')],
   c.sun && ['해', `${Math.abs(c.sun.ms - c.id) > 6e4 ? when(c.sun.ms) + ' · ' : ''}고도 ${Math.round(c.sun.el)}° · ${dir(c.sun.az)} ${Math.round(c.sun.az)}°`], c.look != null && ['보는 방향', `${dir(c.look)} ${Math.round(c.look)}°`],
   ['렌즈', c.lens], c.place && ['위치', c.place.map(x => x.toFixed(5)).join(', ')]].filter(Boolean);
 function detail(c) {

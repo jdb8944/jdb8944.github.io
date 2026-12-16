@@ -16,6 +16,9 @@ main{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;
 #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter .2s}#v.blur{filter:blur(26px)}
 #sky{position:absolute;inset:0;width:100%;height:100%}
 #aim{position:absolute;left:50%;top:50%;height:min(44%,150px);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 .5px #0004,0 2px 10px #0004}
+#area{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;background:#0008;border-radius:22px;padding:3px;z-index:1}#area button{min-height:38px;padding:0 15px;border-radius:19px;font-size:13.5px;white-space:nowrap}#area [aria-pressed=true]{background:var(--sel);color:#1c1c1b;font-weight:600}
+#hg{position:absolute;left:10px;right:10px;bottom:10px;width:calc(100% - 20px);height:64px;background:#0009;border-radius:14px;pointer-events:none}#hg:not([hidden])~#msg{bottom:82px}
+#bSet.on{color:var(--acc)}#tHist{position:relative}#tHist.new::after{content:"";position:absolute;top:9px;left:calc(50% + 9px);width:7px;height:7px;border-radius:50%;background:var(--acc)}.seven{gap:5px}.seven .btn{padding:0}
 #msg{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;font-size:13.5px;pointer-events:none}#msg span{display:inline-block;background:#000b;border-radius:16px;padding:6px 13px}
 #start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#2b2b2a;text-align:center;padding:20px;z-index:2}
 /* 떠 있는 도구 */
