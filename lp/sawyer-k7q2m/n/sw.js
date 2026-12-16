@@ -1,8 +1,8 @@
 // 촬영 노트 오프라인 저장 (설치형 웹앱)
-const C='note-v1';
+const C='note-v2';
 const fresh=new Set();
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html']).catch(()=>{})))});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==C)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==C&&k.startsWith('note-'))await caches.delete(k);await self.clients.claim()})())});
 const keyOf=req=>{const u=new URL(req.url);if(req.mode==='navigate'){u.search='';u.hash='';if(u.pathname.endsWith('/'))u.pathname+='index.html'}return u.href};
 async function fromNet(req,key){const r=await fetch(req,{cache:'no-cache'});if(r&&(r.ok||r.type==='opaque')){const c=await caches.open(C);await c.put(key,r.clone())}return r}
 async function swr(e,req,key){const c=await caches.open(C);const hit=await c.match(key);const net=fromNet(req,key).catch(()=>null);if(hit){e.waitUntil(net);return hit}return (await net)||new Response('',{status:504})}

@@ -74,6 +74,8 @@
     return Promise.all(jobs).then(function(){ return { proj: projCh, lp: lpCh, notes: notes.length, other: skCh || bdPuts.length }; });
   }
 
+  // 지난번에 받아 넣은 원격 문서 지문 (열 때마다 같은 걸 다시 넣고 화면을 다시 그리지 않게)
+  var RH = {}; try { RH = JSON.parse(localStorage.getItem('syncRH') || '{}') || {}; } catch (e) { RH = {}; }
   var pendingRedraw = false, lpReload = false;
   function redraw(res){
     if (res && res.lp) lpReload = true;
@@ -175,6 +177,7 @@
           if (d.c === CID) return;
           map[key] = d.j;
         });
+        var wasFirst = first;
         if (first) {
           first = false;
           if (snap.empty) {
@@ -185,10 +188,14 @@
           if (!window.SYNC_SEED) { var have = localUnits();
             Object.keys(have).forEach(function(k){ if (!(k in map) && k.charAt(0) !== 'n') removed.push(k); }); }
         }
-        var keys = Object.keys(map).filter(function(k){ return h(map[k]) !== LAST[k]; });
+        var keys = Object.keys(map).filter(function(k){ var hk = h(map[k]); if (hk === LAST[k]) return false;
+          // 처음 받을 때, 이 기기에 이미 똑같이 있는 건 다시 넣지 않아요 (열 때마다 화면을 다시 그리지 않게)
+          if (wasFirst && RH[k] === hk) return false;
+          return true; });
         var sub = {}; keys.forEach(function(k){ sub[k] = map[k]; });
         if (!keys.length && !removed.length) { if (!READY) { READY = true; status('준비'); } return; }
         applyUnits(sub, removed).then(function(r){
+          keys.forEach(function(k){ RH[k] = h(map[k]); }); removed.forEach(function(k){ delete RH[k]; }); try { localStorage.setItem('syncRH', JSON.stringify(RH)); } catch (e) {}
           var U = localUnits(); Object.keys(U).forEach(function(k){ if (k in REMOTE) LAST[k] = h(U[k]); });
           if (!READY) { READY = true; status('준비'); }
           redraw(r);
