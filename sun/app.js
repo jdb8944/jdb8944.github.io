@@ -164,7 +164,7 @@ async function startCam(gen){const get=v=>navigator.mediaDevices.getUserMedia({a
  $('cZoom').hidden=!(cams.ultra&&cams.wide);$('cZoom').textContent=lens==='wide'?'.5x':'1x';dirty=true}
 function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null}
 $('cZoom').onclick=()=>{lens=lens==='wide'?'ultra':'wide';startCam(++camGen)};
-// 아이폰 15 프로: 광각 24mm, 초광각 13mm(사진 긴 변 기준)
+// 아이폰 15 프로 맥스: 광각 24mm, 초광각 13mm(사진 긴 변 기준)
 function focal(w,h){const v=$('vid'),r=v.videoWidth?Math.max(v.videoWidth,v.videoHeight)/Math.min(v.videoWidth,v.videoHeight):16/9,L=h>=w?Math.max(h,w*r):Math.max(w,h*r);return L*(lens==='ultra'?13:24)/34.61*S.fov}
 function drawCam(now){const[g,w,h]=fit($('sky')),free=!Rm||YW()==null,R=free?look(man.az,man.el):Rm,y=free?0:YW(),A=free?0:ang(),f=focal(w,h);
  const foot=document.querySelector('#camV .foot').offsetHeight,ox=w/2,oy=h/2;
