@@ -48,11 +48,13 @@ function readLight(rgb, refRgb, refWhite) {
   const s = out[0] + out[1] + out[2];
   return s > 0 ? toMired([out[0] / s, out[1] / s]) : null;
 }
-// 두 번째 빛으로 잰 오차를 기준점과의 거리에 비례해 뺀다. 범위 밖에서는 같은 값을 쓴다.
-function correct(r, refMired, fix) {
-  if (!r || !fix) return r;
-  const k = clamp((r.mired - refMired) / (fix.mired - refMired), 0, 1);
-  return { mired: r.mired + fix.dm * k, duv: r.duv + fix.dd * k };
+// 저장해 둔 조명으로 값을 바로잡는다. 점 사이는 이어서, 바깥은 가까운 점의 값을 쓴다.
+function tune(r, pts) {
+  if (!r || !pts.length) return r;
+  const p = [...pts].sort((a, b) => a.m - b.m), i = p.findIndex(x => x.m >= r.mired);
+  const a = p[i < 0 ? p.length - 1 : Math.max(i - 1, 0)], b = i < 0 ? a : p[i];
+  const k = b.m > a.m ? clamp((r.mired - a.m) / (b.m - a.m), 0, 1) : 0;
+  return { mired: r.mired + a.dm + (b.dm - a.dm) * k, duv: r.duv + a.dd + (b.dd - a.dd) * k };
 }
 
 const ev100 = (n, t, iso) => Math.log2(n * n / t * 100 / iso);
@@ -75,6 +77,14 @@ function readExif(buf) {
           const e = o + 2 + i * 12, tag = v.getUint16(e, le), type = v.getUint16(e + 2, le), count = v.getUint32(e + 4, le);
           const at = (size[type] || 1) * count > 4 ? base + v.getUint32(e + 8, le) : e + 8;
           if (tag === 0x8769) walk(base + v.getUint32(e + 8, le));
+          // 아이폰이 직접 남긴 색온도(애플 제조사 정보 0x002D)
+          if (tag === 0x927C && count > 16 && v.getUint32(at) === 0x4170706C) {
+            const be = v.getUint16(at + 12) === 0x4949;
+            for (let j = 0, m = v.getUint16(at + 14, be); j < m; j++) {
+              const f = at + 16 + j * 12;
+              if (v.getUint16(f, be) === 0x2D) out.kelvin = v.getInt32(f + 8, be);
+            }
+          }
           const name = { 0x829A: 'time', 0x829D: 'stop', 0x8827: 'iso', 0x9203: 'bright', 0x9204: 'bias' }[tag];
           if (name) out[name] = val(type, at);
         }
@@ -135,4 +145,4 @@ function project(R, yaw, el, az, w, h, fov, ratio) {
   const f = Math.max(h, w * ratio) / 2 / Math.tan(fov / 2 * RAD);
   return [w / 2 + f * d[0] / -d[2], h / 2 - f * d[1] / -d[2]];
 }
-if (typeof module !== 'undefined') module.exports = { planck, toMired, fromMired, neutralDuv, readLight, correct, ev100, ndStops, readExif, exifEV, sunAt, sunDay, attitude, topAzimuth, lensAzimuth, project, mul, SRGB, xyToXYZ, D65 };
+if (typeof module !== 'undefined') module.exports = { planck, toMired, fromMired, neutralDuv, readLight, tune, ev100, ndStops, readExif, exifEV, sunAt, sunDay, attitude, topAzimuth, lensAzimuth, project, mul, SRGB, xyToXYZ, D65 };

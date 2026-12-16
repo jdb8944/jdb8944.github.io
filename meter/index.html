@@ -39,7 +39,6 @@ video,#sky{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sel select{position:absolute;inset:0;padding:22px 10px 4px}
 .g{flex:1}.w{background:#fff;color:#000}
 .ev button{width:44px;padding:0}.ev b{flex:1;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
-label.cam{flex:1.6;display:grid;place-items:center;min-height:44px;background:#fff;color:#000;border-radius:12px;font-weight:600}label.cam input{position:absolute;opacity:0;width:1px;height:1px}label.cam:focus-within{outline:2px solid var(--y);outline-offset:2px}
 .three{display:flex;justify-content:space-between}.three b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .t{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}.t span{color:var(--m)}
 input[type=range]{width:100%;height:32px;accent-color:var(--y)}input[type=date]{background:var(--q);border:0;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
@@ -64,17 +63,18 @@ dialog h2{font-size:20px}dialog h3{font-size:16px;margin:18px 0 4px}dialog p{fon
 
   <section class="page" id="color">
     <div class="big"><div><b id="k">––––</b><i>K</i></div><div class="side"><span id="tint">–</span><small id="duv">Duv –</small></div></div>
-    <div class="row"><div class="sel"><span>기준광</span><select id="ref" aria-label="기준광"></select></div><button class="g w" id="lock" style="min-height:50px" disabled>기준 잡기</button></div>
-    <button id="hold" style="min-height:50px" disabled>값 고정</button>
+    <p class="mut" id="scene">장면 전체 –</p>
+    <div class="row" id="lamp" hidden><div class="sel"><span>기준광</span><select id="ref" aria-label="기준광"></select></div><button class="g" id="lock" style="min-height:50px" disabled>기준 잡기</button></div>
+    <div class="row"><button class="g w" id="again" style="min-height:52px" disabled>다시 재기</button><button class="g" id="hold" style="min-height:52px" disabled>값 고정</button></div>
   </section>
 
   <section class="page" id="nd" hidden>
     <div class="box">
-      <div class="nd"><b id="ndv">ND –</b><span class="mut" id="ndd">노출을 먼저 재주세요</span></div>
+      <div class="nd"><b id="ndv">ND –</b><span class="mut" id="ndd">노출 재기를 눌러 주세요</span></div>
       <div class="row"><div class="sel"><span>카메라</span><select id="cam" aria-label="카메라와 베이스 감도"></select></div><div class="sel"><span>감도</span><select id="iso" aria-label="감도"></select></div></div>
       <div class="row"><div class="sel"><span>프레임</span><select id="fps" aria-label="프레임"></select></div><div class="sel"><span>셔터</span><select id="angle" aria-label="셔터 각도"></select></div><div class="sel"><span>조리개</span><select id="stop" aria-label="조리개"></select></div></div>
     </div>
-    <div class="row ev"><button id="evm" aria-label="노출값 내리기">−</button><b id="ev">EV –</b><button id="evp" aria-label="노출값 올리기">+</button><label class="cam">사진으로 재기<input type="file" id="shot" accept="image/jpeg,image/*" capture="environment"></label></div>
+    <div class="row ev"><button id="evm" aria-label="노출값 내리기">−</button><b id="ev">EV –</b><button id="evp" aria-label="노출값 올리기">+</button><button class="w" id="shot" style="flex:1.6" disabled>노출 재기</button></div>
   </section>
 
   <section class="page" id="sun" hidden>
@@ -88,17 +88,16 @@ dialog h2{font-size:20px}dialog h3{font-size:16px;margin:18px 0 4px}dialog p{fon
 <dialog id="cal">
   <div class="row" style="justify-content:space-between"><h2>보정</h2><button id="closeCal">닫기</button></div>
   <p id="calNow" style="margin-top:8px"></p>
-  <h3>1. 두 번째 빛으로 맞추기</h3>
-  <p>5600K로 기준을 잡은 뒤 조명을 3200K로 바꿔 저장하세요. 텅스텐 쪽 값이 더 잘 맞아요. 기준이 3200K면 반대로 하면 돼요.</p>
-  <div class="row"><button class="g" id="fix">저장</button><button id="unfix">지우기</button></div>
-  <h3>2. 폰 플래시 등록</h3>
-  <p>한 번 등록하면 현장에서는 조명 없이 플래시로 기준을 잡을 수 있어요. 어두운 방에서 기준을 잡고 다른 불을 끈 뒤, 흰 종이를 한 뼘 앞에 두고 누르세요.</p>
-  <div class="row"><button class="g" id="torch">플래시 등록</button></div>
-  <h3>3. 노출 맞추기</h3>
+  <h3>색온도 맞추기</h3>
+  <p>안 해도 쓸 수 있어요. 아는 조명으로 한 번 맞추면 계속 기억해요. 흰 종이에 조명을 비추고 네모 안에 채운 뒤 누르세요.</p>
+  <div class="row"><button class="g" data-k="3200">3200K 조명</button><button class="g" data-k="5600">5600K 조명</button><button id="unfix">지우기</button></div>
+  <h3>노출 맞추기</h3>
   <p>회색 카드를 노출계나 카메라와 비교해서 앱의 ND가 적으면 올리고, 많으면 내리세요.</p>
   <div class="row ev"><button id="om" aria-label="보정 내리기">−</button><b id="off"></b><button id="op" aria-label="보정 올리기">+</button></div>
+  <h3>마지막으로 읽은 사진 정보</h3>
+  <p id="diag">아직 없음</p>
   <h3>앱 버전</h3>
-  <div class="row" style="justify-content:space-between"><span class="mut">2026. 12. 16. · 1</span><button id="reload">새로고침</button></div>
+  <div class="row" style="justify-content:space-between"><span class="mut">2026. 12. 16. · 2</span><button id="reload">새로고침</button></div>
 </dialog>
 
 <script src="core.js"></script>
@@ -113,12 +112,12 @@ const ISOS = [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3
 const FPS = [23.976,24,25,29.97,30,48,50,59.94,60,100,119.88,120], ANGLES = [11.25,22.5,45,90,144,172.8,180,216,270,360];
 const STOPS = [1,1.2,1.3,1.4,1.5,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
 
-const S = { tab: 'color', cam: 'FX5 S-Log3 · 800', iso: 800, fps: 23.976, angle: 180, stop: 2.8, ref: '5600', fix: {}, flash: null, off: 0, yawFix: null, place: null };
+const S = { tab: 'color', cam: 'FX5 S-Log3 · 800', iso: 800, fps: 23.976, angle: 180, stop: 2.8, ref: '5600', pts: [], off: 0, yawFix: null, place: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem('icf-meter') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('icf-meter', JSON.stringify(S)); } catch {} };
 
 // ── 카메라 ──
-let track = null, lockRef = null, held = false, busy = false, raw = null, now = null, note = '', state = '';
+let track = null, lockRef = null, held = false, busy = false, raw = null, now = null, note = '', state = '', scene = null;
 const pix = document.createElement('canvas'); pix.width = pix.height = 24;
 const px = pix.getContext('2d', { willReadFrequently: true });
 const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -134,12 +133,21 @@ async function openCamera() {
     try { stream = await get({ deviceId: { exact: main.deviceId }, ...size }); } catch { stream = await get({ facingMode: { ideal: 'environment' }, ...size }); }
   }
   track = stream.getVideoTracks()[0];
-  track.onended = track.onmute = () => dropRef('카메라가 멈췄다 켜져서 기준을 다시 잡아야 해요');
+  track.onended = track.onmute = () => dropRef('카메라가 잠깐 멈췄어요. 다시 재기를 눌러 주세요');
   $('v').srcObject = stream;
   await $('v').play().catch(() => {});
 }
-const camera = (mode, torch = false) => track.applyConstraints({ advanced: [{ whiteBalanceMode: mode, ...(torch || camera.torch ? { torch } : {}) }] }).then(() => { camera.torch = torch; });
-function dropRef(why) { if (lockRef) note = why || ''; lockRef = null; now = null; hold(false); paint(); }
+const camera = mode => track.applyConstraints({ advanced: [{ whiteBalanceMode: mode }] });
+const canLock = () => (track?.getCapabilities?.().whiteBalanceMode || []).includes('manual');
+function dropRef(why) { if (busy) return; if (lockRef) note = why || ''; lockRef = null; now = null; hold(false); paint(); }
+// 화면 안에서 찍은 사진에는 아이폰이 계산한 색온도와 노출값이 그대로 들어 있다.
+async function shoot() {
+  const late = wait(8000).then(() => { throw new Error('시간 초과'); });
+  const blob = await Promise.race([new ImageCapture(track).takePhoto(), late]);
+  const x = readExif(await blob.slice(0, 262144).arrayBuffer()) || {};
+  $('diag').textContent = `색온도 ${x.kelvin ?? '없음'} · 감도 ${x.iso ?? '없음'} · 셔터 ${x.time ? '1/' + Math.round(1 / x.time) : '없음'} · 조리개 ${x.stop ? x.stop.toFixed(2) : '없음'}`;
+  return x;
+}
 
 function sample() {
   const v = $('v'), w = v.videoWidth, h = v.videoHeight;
@@ -165,26 +173,51 @@ async function settle(max = 5000) {
     calm = last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.012 ? calm + 1 : 0; last = q;
   }
 }
-const refInfo = id => id === 'flash' ? S.flash : { mired: 1e6 / id, duv: neutralDuv(+id) };
-const refName = id => id === 'flash' ? '폰 플래시' : id + 'K';
+const ratio = c => [Math.log(c[0] / c[1]), Math.log(c[2] / c[1])];
 
+// 내장 기준: 자동 화이트밸런스가 멈추면 사진으로 그 순간의 색온도를 읽고, 바로 고정한다.
+async function auto() {
+  if (busy || !track) return false;
+  busy = true; hold(false); lockRef = null; now = null; raw = null; note = ''; state = '색온도를 재는 중이에요. 잠시 그대로 들고 계세요'; paint();
+  let x = null, ok = false;
+  try {
+    for (let turn = 0; turn < 2 && !ok; turn++) {
+      if (canLock()) await camera('continuous');
+      await wait(500); await settle(4000);
+      const before = sample(); x = await shoot();
+      if (canLock()) { await camera('manual'); await wait(350); }
+      // 찍는 사이에 화이트밸런스가 움직였으면 한 번 더 한다.
+      const after = sample(), a = before && ratio(before.rgb), b = after && ratio(after.rgb);
+      ok = !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
+    }
+  } catch {}
+  const e = exifEV(x), k = x?.kelvin;
+  if (ev == null && Number.isFinite(e)) { ev = e; paintNd(); }
+  state = '';
+  if (k >= 1500 && k <= 15000) {
+    const base = { mired: 1e6 / k, duv: neutralDuv(k) };
+    scene = base;
+    if (canLock()) lockRef = { id: 'auto', rgb: [1, 1, 1], ...base }; else now = tune(base, S.pts);
+    $('lamp').hidden = true;
+  } else { note = '아이폰 색온도를 읽지 못했어요. 조명으로 기준을 잡아 주세요'; $('lamp').hidden = false; }
+  busy = false; paint(); return !!lockRef;
+}
+// 사진에 색온도가 없을 때만 쓰는 예비 방법: 아는 조명으로 기준을 잡는다.
 async function lock() {
   if (busy || !track) return;
-  const id = S.ref, info = refInfo(id); if (!info) return;
-  if (!(track.getCapabilities?.().whiteBalanceMode || []).includes('manual')) { state = '이 브라우저는 화이트밸런스를 고정할 수 없어요'; return paint(); }
-  busy = true; hold(false); lockRef = null; now = null; note = ''; state = refName(id) + ' 기준을 잡는 중이에요. 움직이지 마세요'; paint();
+  if (!canLock()) { state = '이 브라우저는 화이트밸런스를 고정할 수 없어요'; return paint(); }
+  const k = +S.ref;
+  busy = true; hold(false); lockRef = null; now = null; raw = null; note = ''; state = k + 'K 기준을 잡는 중이에요. 움직이지 마세요'; paint();
   try {
-    await camera('continuous', id === 'flash'); await wait(800); await settle();
-    await camera('manual', id === 'flash'); await wait(500);
+    await camera('continuous'); await wait(800); await settle(); await camera('manual'); await wait(500);
     const rgb = await average();
-    if (id === 'flash') { await camera('manual', false); await wait(300); }
-    if (rgb) { lockRef = { id, rgb, ...info }; raw = null; state = ''; } else state = '너무 밝거나 어두워요. 카드를 다시 비춰 주세요';
+    if (rgb) { lockRef = { id: 'lamp', rgb, mired: 1e6 / k, duv: neutralDuv(k) }; state = ''; } else state = '너무 밝거나 어두워요. 흰 종이를 다시 비춰 주세요';
   } catch { state = '기준을 잡지 못했어요. 앱을 닫았다 열어 주세요'; }
   busy = false; paint();
 }
-const measure = (rgb, fixed = true) => {
+const measure = (rgb, tuned = true) => {
   const r = readLight(rgb, lockRef.rgb, fromMired(lockRef.mired, lockRef.duv));
-  return fixed ? correct(r, lockRef.mired, S.fix[lockRef.id]) : r;
+  return tuned && lockRef.id === 'auto' ? tune(r, S.pts) : r;
 };
 setInterval(() => {
   if (S.tab !== 'color' || busy || held || !lockRef || document.hidden) return;
@@ -209,10 +242,13 @@ function paintNd() {
   $('ndv').textContent = w > 0 ? 'ND ' + (w * .3).toFixed(1) : w === 0 ? 'ND 필요 없음' : '빛 부족';
   $('ndd').textContent = w < 0 ? (-st).toFixed(1) + '스톱 모자라요' : (w > 0 ? w + '스톱 · ' : '') + (Math.abs(rest) < .1 ? '적정' : Math.abs(rest).toFixed(1) + '스톱 ' + (rest > 0 ? '밝음' : '어두움'));
 }
-$('shot').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const got = exifEV(readExif(await f.slice(0, 262144).arrayBuffer()));
-  if (got == null || !Number.isFinite(got)) $('ndd').textContent = '사진에 노출 정보가 없어요'; else { ev = got; paintNd(); }
+$('shot').onclick = async () => {
+  if (busy || !track) return;
+  busy = true; paint(); $('ndd').textContent = '재는 중이에요';
+  let e = null; try { e = exifEV(await shoot()); } catch {}
+  busy = false;
+  if (Number.isFinite(e)) { ev = e; paintNd(); } else $('ndd').textContent = '노출값을 읽지 못했어요';
+  paint();
 };
 $('evm').onclick = () => { ev -= 1 / 3; paintNd(); }; $('evp').onclick = () => { ev += 1 / 3; paintNd(); };
 
@@ -291,8 +327,8 @@ $('align').onclick = () => {
 function paint() {
   let m = '';
   if (track) {
-    if (S.tab === 'color') m = state || (lockRef ? '흰 카드를 네모 안에 비춰 주세요' : note || `${refName(S.ref)} 빛을 흰 카드에 비추고 기준을 잡아 주세요`);
-    if (S.tab === 'nd') m = '회색 카드를 화면 가득 찍으면 가장 정확해요';
+    if (S.tab === 'color') m = state || (lockRef ? '흰 종이를 네모 안에 두면 가장 정확해요' : note || '다시 재기를 눌러 주세요');
+    if (S.tab === 'nd') m = '회색 카드를 화면 가득 채우면 가장 정확해요';
     if (S.tab === 'sun') m = sunNote || (!S.place ? '위치를 찾고 있어요' : tiltOff ? '해 길을 겹쳐 보려면 앱을 다시 열고 방향 센서를 허용해 주세요' : magBad ? '나침반이 부정확해요. 폰을 8자로 돌려 주세요' : yaw == null ? '폰을 비스듬히 눕혀 방향을 잡아 주세요' : '');
   }
   if ($('msg').textContent !== m) { $('msg').replaceChildren(); if (m) { const s = document.createElement('span'); s.textContent = m; $('msg').append(s); } }
@@ -302,15 +338,13 @@ function paint() {
   $('tint').style.color = !now || Math.abs(t) < .003 ? '' : t > 0 ? '#5fe07a' : '#ff6fae';
   $('duv').textContent = now ? 'Duv ' + (now.duv >= 0 ? '+' : '−') + Math.abs(now.duv).toFixed(4) : 'Duv –';
   $('lock').disabled = !track || busy; $('hold').disabled = !now;
-  const lamp = lockRef && lockRef.id !== 'flash', other = lockRef?.id === '3200' ? 5600 : 3200;
-  $('fix').disabled = !lamp || busy; $('fix').textContent = lamp ? other + 'K로 저장' : '먼저 조명으로 기준을 잡아 주세요';
-  $('unfix').disabled = !Object.keys(S.fix).length; $('torch').disabled = !lamp || busy; $('torch').textContent = S.flash ? `다시 등록 (지금 ${Math.round(1e6 / S.flash.mired)}K)` : '플래시 등록';
+  $('again').disabled = $('shot').disabled = !track || busy;
+  $('scene').textContent = '장면 전체 ' + (scene ? Math.round(1e6 / tune(scene, S.pts).mired / 50) * 50 + 'K' : '–');
+  for (const b of document.querySelectorAll('[data-k]')) { b.disabled = !track || busy; b.textContent = b.dataset.k + 'K ' + (S.pts.some(p => p.k === +b.dataset.k) ? '저장됨' : '조명'); }
+  $('unfix').disabled = !S.pts.length;
   $('off').textContent = (S.off > 0 ? '+' : '') + S.off.toFixed(1) + '스톱';
 }
-function refs() {
-  $('ref').replaceChildren(new Option('5600K 조명', '5600'), new Option('3200K 조명', '3200'), ...(S.flash ? [new Option('폰 플래시', 'flash')] : []));
-  if (S.ref === 'flash' && !S.flash) S.ref = '5600'; $('ref').value = S.ref;
-}
+$('ref').append(new Option('5600K 조명', '5600'), new Option('3200K 조명', '3200')); $('ref').value = S.ref === '3200' ? '3200' : '5600';
 function show(t) {
   S.tab = t; save(); for (const id of ['color', 'nd', 'sun']) $(id).hidden = id !== t;
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t);
@@ -318,25 +352,23 @@ function show(t) {
 }
 $('tabs').onclick = e => e.target.dataset.t && show(e.target.dataset.t);
 $('ref').onchange = () => { S.ref = $('ref').value; save(); paint(); };
-$('lock').onclick = lock; $('hold').onclick = () => { hold(!held); paint(); };
+$('lock').onclick = lock; $('again').onclick = auto; $('hold').onclick = () => { hold(!held); paint(); };
 const say = t => $('calNow').textContent = t;
-$('openCal').onclick = () => { say(lockRef ? `지금 기준: ${refName(lockRef.id)}` : '아직 기준이 없어요. 색온도 화면에서 먼저 기준을 잡아 주세요.'); paint(); $('cal').showModal(); };
+$('openCal').onclick = () => { say(''); paint(); $('cal').showModal(); };
 $('reload').onclick = () => location.reload();
 $('closeCal').onclick = () => $('cal').close();
-$('fix').onclick = async () => {
-  const k = lockRef.id === '3200' ? 5600 : 3200; busy = true; paint(); const rgb = await average(), r = rgb && lockRef && measure(rgb, false); busy = false;
+for (const b of document.querySelectorAll('[data-k]')) b.onclick = async () => {
+  const k = +b.dataset.k; say('재는 중이에요. 움직이지 마세요.');
+  if (!await auto()) return say('재지 못했어요. 다시 해 주세요.');
+  busy = true; paint(); const rgb = await average(), r = rgb && measure(rgb, false); busy = false;
   const dm = r && 1e6 / k - r.mired;
-  if (r && Math.abs(dm) < 70) { S.fix[lockRef.id] = { mired: r.mired, dm, dd: neutralDuv(k) - r.duv }; save(); say(k + 'K로 저장했어요.'); } else say(`저장하지 못했어요. 조명이 ${k}K인지, 카드가 네모 안에 있는지 확인해 주세요.`);
+  if (r && Math.abs(dm) < 80) {
+    S.pts = [...S.pts.filter(p => p.k !== k), { k, m: r.mired, dm, dd: neutralDuv(k) - r.duv }]; save(); raw = null;
+    say(`${k}K로 저장했어요. 맞추기 전 값은 ${Math.round(1e6 / r.mired)}K였어요.`);
+  } else say(r ? `${Math.round(1e6 / r.mired)}K로 나와서 저장하지 않았어요. 조명이 ${k}K인지 확인해 주세요.` : '종이가 너무 밝거나 어두워요.');
   paint();
 };
-$('unfix').onclick = () => { S.fix = {}; save(); say('보정을 지웠어요.'); paint(); };
-$('torch').onclick = async () => {
-  busy = true; say('플래시를 재는 중이에요. 움직이지 마세요.'); paint(); let r = null;
-  try { await camera('manual', true); await wait(1200); const rgb = await average(); r = rgb && lockRef && measure(rgb); await camera('manual', false); } catch {}
-  busy = false;
-  if (r && r.mired > 125 && r.mired < 400) { S.flash = { mired: r.mired, duv: r.duv }; save(); refs(); say(`플래시를 ${Math.round(1e6 / r.mired)}K로 등록했어요.`); } else say('플래시를 재지 못했어요. 종이를 조금 멀리 두고 다시 해 주세요.');
-  paint();
-};
+$('unfix').onclick = () => { S.pts = []; save(); say('맞춘 값을 지웠어요.'); paint(); };
 $('om').onclick = () => { S.off = +(S.off - .1).toFixed(1); save(); paint(); paintNd(); }; $('op').onclick = () => { S.off = +(S.off + .1).toFixed(1); save(); paint(); paintNd(); };
 
 $('go').onclick = async () => {
@@ -345,16 +377,16 @@ $('go').onclick = async () => {
   const tilt = window.DeviceOrientationEvent?.requestPermission ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
   tiltOff = (await tilt) !== 'granted';
   if (!tiltOff) addEventListener('deviceorientation', onTilt);
-  try { await openCamera(); $('start').hidden = true; show(S.tab); navigator.wakeLock?.request('screen').catch(() => {}); }
+  try { await openCamera(); $('start').hidden = true; show(S.tab); navigator.wakeLock?.request('screen').catch(() => {}); auto(); }
   catch { $('startText').textContent = '카메라를 켜지 못했어요. 설정에서 카메라를 허용해 주세요'; }
   $('go').disabled = false;
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return dropRef('앱을 나갔다 와서 기준을 다시 잡아야 해요');
+  if (document.hidden) return dropRef('앱을 나갔다 왔어요. 다시 재기를 눌러 주세요');
   if (track?.readyState === 'ended') { track = null; $('start').hidden = false; $('startText').textContent = '카메라를 다시 켤게요'; }
   else if (track) { $('v').play().catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); }
 });
-refs(); paintNd(); show(S.tab); drawSky();
+paintNd(); show(S.tab); drawSky();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
