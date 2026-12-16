@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ICF 파인더</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ICF 파인더">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0f10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0e0f10;--pan:#1a1c1e;--key:#2a2d30;--ink:#f2f3f3;--dim:#a3a8ac;--bad:#ff8d7a;
+--t:env(safe-area-inset-top);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none;
+font:15px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:var(--key);border-radius:10px;min-height:44px;padding:0 12px;touch-action:manipulation}
+button:active{opacity:.6}
+button.on{background:var(--ink);color:#111}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input,select{background:#0e0f10;border:1px solid #43484c;border-radius:8px;min-height:44px;padding:0 10px;font-size:16px;width:100%;-webkit-user-select:text;user-select:text}
+#app{position:fixed;inset:0;display:grid;padding:var(--t) var(--r) calc(var(--b)*.5) var(--l);
+grid-template:"set" auto "view" 1fr "info" auto "mm" auto "act" auto/minmax(0,1fr)}
+#set{grid-area:set;display:flex;gap:6px;padding:6px 10px}
+#set button{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;padding:0 8px}
+#view{grid-area:view;position:relative;overflow:hidden;background:#000;touch-action:none}
+#vid{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform}
+#vid.bw{filter:grayscale(1)}
+#frame{position:absolute;border:1px solid #fff}
+#frame.grid::before,#frame.grid::after{content:"";position:absolute;opacity:.45}
+#frame.grid::before{left:33.33%;right:33.33%;top:0;bottom:0;border:solid #fff;border-width:0 1px}
+#frame.grid::after{top:33.33%;bottom:33.33%;left:0;right:0;border:solid #fff;border-width:1px 0}
+#sensor{position:absolute;border:1px dashed rgba(255,255,255,.6)}
+#cross{position:absolute;width:18px;height:18px;margin:-9px;background:linear-gradient(#fff,#fff) 50%/1px 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 1px no-repeat;opacity:.8}
+#lvl{position:absolute;width:150px;height:2px;margin:-1px -75px;background:linear-gradient(90deg,currentColor 0 34%,transparent 34% 66%,currentColor 66%)}
+#lvl.ok{color:#7be495}
+#msg{position:absolute;left:8px;right:8px;top:8px;text-align:center;pointer-events:none}
+#msg span{display:inline-block;background:rgba(0,0,0,.75);border-radius:8px;padding:5px 10px;font-size:13px}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:20px;text-align:center;background:var(--bg)}
+#start p{margin:0;max-width:34em;color:var(--dim)}
+#go{background:var(--ink);color:#111;padding:0 26px;font-weight:600}
+#info{grid-area:info;display:flex;align-items:baseline;gap:12px;padding:6px 12px 0;font-variant-numeric:tabular-nums}
+#mmv{font-size:30px;font-weight:600;line-height:1.1;white-space:nowrap}
+#sub{color:var(--dim);font-size:13px;line-height:1.35}
+#mm{grid-area:mm;padding:6px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+#mm::-webkit-scrollbar{display:none}
+#mm button{flex:1 0 50px;font-size:17px;font-variant-numeric:tabular-nums;padding:0 6px}
+#mm input{border:0;padding:0;background:none;accent-color:#fff}
+#act{grid-area:act;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;gap:6px;align-items:center;padding:4px 10px 8px}
+#act button{font-size:13px;padding:0 2px}
+#act #shot{width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px var(--bg),0 0 0 3px #fff;justify-self:center;margin:4px}
+@media (orientation:landscape){
+#app{padding:calc(var(--t) + 4px) max(var(--r),8px) calc(var(--b)*.6) max(var(--l),8px);grid-template:"view set" auto "view info" auto "view act" 1fr "mm act" auto/minmax(0,1fr) 158px;column-gap:8px}
+#set{flex-direction:column;padding:0;gap:4px}#set button{flex:none;min-height:38px}
+#info{flex-direction:column;gap:0;padding:4px 2px}#mmv{font-size:26px}#sub{font-size:12px}
+#act{grid-template-columns:1fr 1fr;gap:4px;padding:0;align-content:end}
+#act #shot{grid-column:1/3;order:-1;width:56px;height:56px}#act button{min-height:38px}
+#mm{padding:5px 0 2px}
+}
+.sheet{position:fixed;z-index:5;background:var(--pan);display:flex;flex-direction:column;left:0;right:0;bottom:0;max-height:78%;border-radius:16px 16px 0 0;padding-bottom:var(--b)}
+@media (orientation:landscape){.sheet{left:auto;top:0;max-height:none;width:min(430px,62%);border-radius:0;padding:var(--t) var(--r) 0 0}}
+.sheet.full{top:0;left:0;max-height:none;width:auto;border-radius:0;padding:var(--t) var(--r) var(--b) var(--l)}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px}
+.sheet h2{font-size:18px;margin:0}
+.body{overflow-y:auto;padding:0 16px 20px;-webkit-overflow-scrolling:touch}
+.body h3{font-size:14px;color:var(--dim);font-weight:500;margin:18px 0 8px}
+.body p{margin:8px 0;color:var(--dim);font-size:14px}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin-bottom:6px}
+.row small{font-size:13px;opacity:.7;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.wrap{display:flex;flex-wrap:wrap;gap:6px}.wrap button{min-width:58px}
+.line{display:flex;gap:8px;align-items:center;margin:8px 0}.line>span{flex:1}.line button,.line b{flex:none}.line b{min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+label{display:block;font-size:14px;margin:10px 0 0}label input,label select{margin-top:5px}
+#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+#shots img{width:100%;display:block;border-radius:6px;-webkit-touch-callout:default}
+#shots .line button{font-size:14px}
+#cal{position:fixed;inset:0;z-index:6;background:#000;touch-action:none}
+#cal .g{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;background:linear-gradient(#fff,#fff) 50%/1px 100% no-repeat}
+#cal .g::after{content:"";position:absolute;left:8px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#fff;opacity:.85}
+#calui{position:absolute;left:0;right:0;bottom:0;background:rgba(14,15,16,.9);padding:8px calc(var(--r) + 12px) calc(var(--b) + 8px) calc(var(--l) + 12px);display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+#calui label{margin:0;flex:1 1 100px;font-size:13px}#calui p{flex:1 1 100%;margin:0;font-size:13px}
+#toast{position:fixed;z-index:9;left:50%;top:calc(var(--t) + 14px);transform:translateX(-50%);background:#fff;color:#111;border-radius:10px;padding:9px 16px;font-size:14px;max-width:90%}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="set"><button id="bCam"></button><button id="bLens"></button><button id="bRat"></button></div>
+ <div id="view">
+  <video id="vid" playsinline muted autoplay></video>
+  <div id="sensor" hidden></div><div id="frame"></div><div id="cross"></div><div id="lvl" hidden></div>
+  <div id="msg"></div><div id="flash"></div>
+  <div id="start"><p id="why">카메라와 렌즈를 고르면 그 화각대로 보여줘요.</p><button id="go">카메라 켜기</button></div>
+ </div>
+ <div id="info"><div id="mmv"></div><div id="sub"></div></div>
+ <div id="mm"></div>
+ <div id="act"><button id="bSur">주변 보기</button><button id="bLvl">수평계</button><button id="shot" aria-label="프레임 저장"></button><button id="bGal">저장한 컷</button><button id="bSet">설정</button></div>
+</div>
+<div id="sheet" class="sheet" hidden><header><h2 id="sT"></h2><button id="sX">닫기</button></header><div class="body" id="sB"></div></div>
+<div id="cal" hidden><div class="g" id="g0"></div><div class="g" id="g1"></div>
+ <div id="calui"><p id="calt"></p><label>종이 너비(mm)<input id="cw" type="number" inputmode="decimal" value="297"></label><label>렌즈까지 거리(cm)<input id="cd" type="number" inputmode="decimal" value="100"></label><button id="cX">취소</button><button id="cOk" class="on">맞추기</button></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
