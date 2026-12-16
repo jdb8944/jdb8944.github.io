@@ -1,179 +1,236 @@
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const vid=$('vid'),KEY='icf-finder-1';
-let S={cam:'fx5',mode:{},set:0,f:31,ratio:7,sq:1,ext:1,vert:false,sur:false,mask:.75,grid:false,cross:true,bw:false,lvl:false,lens:'auto',cal:{},dev:{},note:'',sets:SETS};
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-let devs=[],cur=null,stream=null,busy=false,on=false,tilt=null,roll=null;
-const cam=()=>CAMS.find(c=>c.id===S.cam)||CAMS[0];
-const mode=()=>{const c=cam();return c.m[S.mode[c.id]??c.d]||c.m[0]};
-const set=()=>S.sets[S.set]||S.sets[0];
-const G=()=>{const m=mode();return gate(m[1],m[2],S.sq,RATIOS[S.ratio][1],S.vert)};
-const F=()=>S.f*S.ext;
-const K=r=>PHONE[r].k*(S.cal[r]||1);
-const num=x=>String(Math.round(x*10)/10);
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),FONT='-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
+const I={ab:'<path d="M3 6h12v9H3z"/><path d="M9 9h12v9H9z"/>',frame:'<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><path d="M8 12h8"/>',look:'<circle cx="9" cy="9.5" r="5.2"/><circle cx="15" cy="9.5" r="5.2"/><circle cx="12" cy="14.8" r="5.2"/>',tune:'<path d="M5 4v7M5 15v5M12 4v3M12 11v9M19 4v9M19 17v3"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="15" r="2"/>',fig:'<circle cx="12" cy="5.5" r="2.5"/><path d="M8 21v-7l-1.5-1V9.8h11V13L16 14v7M12 15v6"/>',sun:'<circle cx="12" cy="12" r="3.6"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',pen:'<path d="m4 20 1-4L16.5 4.5l3 3L8 19z"/><path d="m14 7 3 3"/>',set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',off:'<path d="M4 4l16 16M9 6a9 9 0 0 1 3-.5c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.500 3.200M6 8.200A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-1"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+document.querySelectorAll('.x').forEach(b=>b.innerHTML=svg('x'));
+const vid=$('vid'),KEY='icf-finder-2',cl=x=>JSON.parse(JSON.stringify(x));
+let S={cam:'fx5',mode:{},set:'내 가방',f:35,ext:1,sq:1,vert:false,lines:[{r:1.85,s:100,on:true,c:0},{r:2.39,s:100,on:false,c:1}],guide:'',look:'',amt:100,ilog:0,ctl:{ev:0,ct:0,sa:0,wb:0,ti:0},figs:[],pen:[],
+ B:{on:false,cam:'mini',mode:0,f:35,ext:1,sq:1},sets:cl(SETS),off:{},favs:[],recent:[],center:false,lvl:true,mask:.55,sensor:true,lens:'auto',cal:{},dev:{},proj:'새 프로젝트',scene:'1',sunOn:false,place:null,yawFix:0,video:false};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)Object.assign(S,o);else{const v=JSON.parse(localStorage.getItem('icf-finder-1')||'null');if(v){S.cal=v.cal||{};S.dev=v.dev||{};for(const s of v.sets||[])if(!S.sets.some(q=>q.n===s.n)){const p=parseLens(s.f||'');if(p&&!/^(단렌즈 전부|디조필름 12mm|베스피드 90)/.test(s.n))S.sets.push({n:s.n,...p,my:1})}}}}catch{}
+let saveT;const save=()=>{if(still)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,pen:[]}))}catch{}},150)};
+let still=null,live=null,luts={},clean=false,panel='',penTool={on:false,c:'#ff5b4d',a:false},selFig=-1;
+const cam=(id=S.cam)=>CAMS.find(c=>c.id===id)||CAMS[0],mode=()=>cam().m[S.mode[S.cam]||0]||cam().m[0],lset=()=>S.sets.find(s=>s.n===S.set)||S.sets[0],G=()=>gate(mode(),S.sq,S.vert),F=()=>S.f*S.ext;
+const focals=()=>{const s=lset(),o=S.off[s.n]||[];return s.z?null:s.f.filter(f=>!o.includes(f))};
+const ang=()=>still?still.rec.ang||0:screen.orientation?.angle!=null?(screen.orientation.angle===270?-90:screen.orientation.angle):(window.orientation||0);
 const portrait=()=>innerHeight>innerWidth;
-let tt;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2600)};
+const actLines=()=>{const g=G(),L=S.lines.filter(l=>l.on).map(l=>({...inner(g,l.r,l.s),c:l.c,t:rn(l.r)+(l.s<100?' '+l.s+'%':''),n:l.n}));return L.length?L:[{...inner(g,0),c:0,t:'센서'}]};
+const rn=r=>!r?'센서':(RATIOS.find(q=>Math.abs(q[1]-r)<.004)||[num2(r)])[0],num2=x=>x.toFixed(2);
+let tt;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2400)};
 
 /* 카메라 */
-const VC={width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}};
+let devs=[],cur=null,stream=null,busy=false,on=false,calRole=null;
+const K=r=>PHONE[r].k*(S.cal[r]||1),kNow=()=>still?still.rec.k:K(cur&&cur!=='?'?cur:'wide');
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null}
-async function open(c){stop();
- stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...VC,...c}});
- vid.srcObject=stream;await vid.play().catch(()=>{});
- stream.getVideoTracks()[0].onended=()=>{if(on&&!busy){cur=null;sync()}}}
-function roles(){const r={};
- for(const d of devs){const q=roleOf(d.label);if(q&&!r[q])r[q]=d.deviceId}
- for(const q in S.dev){const d=devs.find(d=>d.label===S.dev[q]);if(d)r[q]=d.deviceId}
- return r}
-async function start(){
- if(!navigator.mediaDevices?.getUserMedia){fail('이 주소에서는 카메라를 쓸 수 없어요. https 주소로 열어야 해요.');return}
- busy=true;
- try{await open({facingMode:{ideal:'environment'}});
-  devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-  on=true;$('start').hidden=true;cur='?';navigator.wakeLock?.request('screen').catch(()=>{});
- }catch(e){busy=false;fail(e.name==='NotAllowedError'?'카메라가 막혀 있어요. 아이폰 설정에서 이 앱이나 사파리의 카메라를 허용해 주세요.':'카메라를 열지 못했어요. 다른 앱이 쓰고 있지 않은지 보고 다시 눌러주세요. ('+e.name+')');return}
- busy=false;sync();setTimeout(()=>{if(on&&!document.hidden&&!vid.videoWidth)fail('카메라는 켜졌는데 화면이 안 들어와요. 다시 켜보고, 그래도 검으면 사파리에서 주소로 열어보세요.')},6000)}
-function fail(t){stop();on=false;cur=null;$('start').hidden=false;$('why').textContent=t}
+async function open_(c){stop();stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30},...c}});vid.srcObject=stream;await vid.play().catch(()=>{});stream.getVideoTracks()[0].onended=()=>{if(on&&!busy){cur=null;sync()}}}
+function roles(){const r={};for(const d of devs){const q=roleOf(d.label);if(q&&!r[q])r[q]=d.deviceId}for(const q in S.dev){const d=devs.find(d=>d.label===S.dev[q]);if(d)r[q]=d.deviceId}return r}
 const avail=()=>{const a=Object.keys(roles());return a.length?a:['wide']};
-function want(){const a=avail();if(calRole)return calRole;
- if(S.lens!=='auto'&&a.includes(S.lens))return S.lens;
- return pickLens(G(),F(),S.cal,portrait(),a,S.sur?1.15:1)}
-async function sync(){draw();if(!on||busy)return;const w=want();if(w===cur)return;
- busy=true;const id=roles()[w];
- try{if(id)await open({deviceId:{exact:id}});else if(!stream)await open({facingMode:{ideal:'environment'}});cur=w}
- catch(e){busy=false;fail('카메라를 바꾸다가 멈췄어요. 다시 켜주세요. ('+e.name+')');return}
- busy=false;draw();if(want()!==cur)sync()}
-document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidden){stop();cur=null}else{sync();navigator.wakeLock?.request('screen').catch(()=>{})}});
+async function start(){if(!view){fail('이 브라우저에서는 화면을 그릴 수 없어요. 사파리로 열어주세요.');return}if(!navigator.mediaDevices?.getUserMedia){fail('카메라는 https 주소에서만 쓸 수 있어요.');return}
+ sensors(true);busy=true;
+ try{await open_({facingMode:{ideal:'environment'}});devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');on=true;$('start').hidden=true;cur='?';wake()}
+ catch(e){busy=false;fail(e.name==='NotAllowedError'?'카메라가 막혀 있어요. 아이폰 설정에서 사파리 카메라를 허용해 주세요.':'카메라를 열지 못했어요. 다른 앱이 쓰고 있는지 보고 다시 눌러주세요. ('+e.name+')');return}
+ busy=false;sync();setTimeout(()=>{if(on&&!document.hidden&&!vid.videoWidth)fail('카메라는 켜졌는데 화면이 안 들어와요. 다시 켜보고, 그래도 검으면 사파리에서 주소로 열어보세요.')},6000)}
+const wake=()=>navigator.wakeLock?.request('screen').catch(()=>{});
+function fail(t){stop();on=false;cur=null;busy=false;$('start').hidden=false;$('why').textContent=t}
+function want(){const a=avail();if(calRole)return calRole;if(S.lens!=='auto'&&a.includes(S.lens))return S.lens;return pickLens(actLines()[0],F(),S.cal,portrait(),a)}
+async function sync(){dirty=true;if(!on||busy||still||rec)return;const w=want();if(w===cur)return;busy=true;const id=roles()[w];
+ try{if(id)await open_({deviceId:{exact:id}});else if(!stream)await open_({facingMode:{ideal:'environment'}});cur=w}catch(e){fail('카메라를 바꾸다가 멈췄어요. 다시 켜주세요. ('+e.name+')');return}
+ busy=false;dirty=true;if(want()!==cur)sync()}
+document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidden){if(rec)recStop();stop();cur=null}else{if(!still)sync();wake()}});
+
+/* 방향 센서 */
+let Rm=null,yaw=null,magBad=false,sens=false;
+async function sensors(ask){if(sens)return true;try{if(ask&&window.DeviceOrientationEvent?.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch{return false}addEventListener('deviceorientation',tilt);return sens=true}
+const decl=()=>S.place&&S.place[0]>33&&S.place[0]<39&&S.place[1]>124&&S.place[1]<132?-8.7:0;
+function tilt(e){if(e.alpha==null)return;Rm=attitude(e.alpha,e.beta,e.gamma);const h=e.webkitCompassHeading;magBad=e.webkitCompassAccuracy<0||e.webkitCompassAccuracy>30;
+ if(h>=0&&!magBad&&Math.hypot(Rm[0][1],Rm[1][1])>.55){const d=wrap(h+decl()-topAzimuth(Rm));yaw=yaw==null?d:wrap(yaw+(wrap(d-yaw+180)-180)*.06)}}
+const RR=()=>still?still.rec.R:Rm,YW=()=>still?still.rec.yaw:yaw==null?null:wrap(yaw+S.yawFix);
+let day=null,dayK='',sunT=0;const sunMs=()=>sunT||(still?still.rec.id:Date.now()),hm=t=>t==null?'없음':new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),mid=t=>new Date(t).setHours(0,0,0,0),place=()=>still?.rec.place||S.place;
+function sunDayNow(){const p=place();if(!p)return null;const k=mid(sunMs())+p.join();if(k!==dayK){dayK=k;day=sunDay(mid(sunMs()),...p)}return day}
+function sunData(){const R=RR(),y=YW(),d=sunDayNow();if(!S.sunOn||!R||y==null||!d)return null;const a=ang(),pt=s=>s.el>-3?skyPoint(R,y,s.el,s.az,a):null;
+ return{path:d.path.map(pt),hours:d.path.filter((s,i)=>i%12===0&&i<288&&s.el>0).map(s=>[pt(s),new Date(s.ms).getHours()+'시']).filter(x=>x[0]),now:pt(sunAt(sunMs(),...place()))}}
+function locate(){navigator.geolocation?.getCurrentPosition(p=>{S.place=[p.coords.latitude,p.coords.longitude];save();if(panel==='sun')show('sun')},()=>toast('위치를 허용해야 해 길이 나와요.'),{maximumAge:6e5,timeout:15000})}
 
 /* 그리기 */
-const px=(e,x,y,w,h)=>{e.style.left=x+'px';e.style.top=y+'px';if(w!=null){e.style.width=w+'px';e.style.height=h+'px'}};
-function draw(){
- const c=cam(),m=mode(),g=G(),f=F(),v=$('view'),r=cur&&cur!=='?'?cur:'wide';
- $('bCam').textContent=c.n;$('bLens').textContent=set().n;$('bRat').textContent=RATIOS[S.ratio][1]?RATIOS[S.ratio][0]:'센서 비율';
- $('mmv').textContent=num(S.f)+'mm'+(S.ext>1?' ×'+S.ext:'');
- $('sub').innerHTML=esc(m[0])+'<br>가로 '+num(deg(g.fw,f))+'° · 풀프레임 환산 '+Math.round(ffEq(f,S.vert?g.H:g.W))+'mm';
- $('bSur').classList.toggle('on',S.sur);$('bLvl').classList.toggle('on',S.lvl);
- const vw=vid.videoWidth||(portrait()?1080:1920),vh=vid.videoHeight||(portrait()?1920:1080);
- const L=layout(g,f,K(r),vw,vh,v.clientWidth,v.clientHeight,S.sur?.7:.985);
- vid.style.width=vw+'px';vid.style.height=vh+'px';
- if(calRole)drawCal();else vid.style.transform=`translate(${L.vx}px,${L.vy}px) scale(${L.scale})`;
- vid.classList.toggle('bw',S.bw);
- const fr=$('frame');px(fr,L.x,L.y,L.w,L.h);fr.className=S.grid?'grid':'';fr.style.boxShadow=`0 0 0 3000px rgba(0,0,0,${S.mask})`;
- const se=$('sensor');se.hidden=!(S.sur&&(L.sw>L.w+2||L.sh>L.h+2));px(se,v.clientWidth/2-L.sw/2,v.clientHeight/2-L.sh/2,L.sw,L.sh);
- for(const e of['cross','lvl'])px($(e),v.clientWidth/2,v.clientHeight/2);$('cross').hidden=!S.cross;
- let t='';if(on&&!busy&&vid.videoWidth){
-  const z=need(g,f,K(r)),dz=portrait()?Math.max(z.w,z.h*9/16)/(9/16):Math.max(z.w,z.h*16/9);
-  if(!L.cover)t=portrait()?'세로로 들어서 화각이 모자라요. 폰을 눕혀 보세요.':'아이폰보다 넓은 화각이에요. 검은 곳까지 실제로 찍혀요.';
-  else if(1/dz>=2.5)t='아이폰 '+PHONE[r].n+'을 '+num(1/dz)+'배 확대한 화면이라 거칠어요. 화각은 맞아요.'}
- $('msg').innerHTML=t?'<span>'+esc(t)+'</span>':'';
- return L}
-vid.addEventListener('resize',draw);vid.addEventListener('loadedmetadata',draw);
-new ResizeObserver(()=>sync()).observe($('view'));addEventListener('orientationchange',()=>setTimeout(sync,300));
+let view=null,dirty=true,V={s:1,c:[0,0]},area=null,Mr=null;try{view=new View($('gl'))}catch{}
+const ov=$('ov'),ox=ov.getContext('2d'),lutNow=()=>S.look?luts[S.look.slice(3)]&&S.look.startsWith('내: ')?luts[S.look.slice(3)]:lookLut(S.look):null;
+const srcSize=()=>still?[still.bmp.width,still.bmp.height]:[vid.videoWidth||(portrait()?1080:1920),vid.videoHeight||(portrait()?1920:1080)];
+const colorOpt=()=>({...S.ctl,lut:lutNow(),amt:S.amt/100,ilog:S.look.startsWith('내: ')?S.ilog:0});
+function layoutArea(){const w=innerWidth,h=innerHeight;if(clean)return[0,0,w,h];const b=i=>$(i).getBoundingClientRect(),P=!$('panel').hidden&&b('panel');
+ return portrait()?[4,b('bCam').bottom+(sens?34:12),w-4,(P?P.top:b('bScene').top)-8]:[(P?P.right:b('rail').right)+10,b('bCam').bottom+2,b('side').left-10,b('dial').top-8]}
+function ovOpt(L,o={}){const g=G(),R=RR(),ps=R?pose(R,ang()):null;return{W:innerWidth,H:innerHeight,f:F(),gate:g,lines:L,main:L[0],figs:S.figs,pen:S.pen,guide:S.guide,sensor:S.sensor,center:S.center,mask:S.mask,font:FONT,sun:sunData(),roll:S.lvl&&!still?ps?.roll:null,
+ b:S.B.on?(()=>{const m=cam(S.B.cam).m[S.B.mode]||cam(S.B.cam).m[0],bg=gate(m,S.B.sq,S.vert),l=S.lines.find(l=>l.on);return{...inner(bg,l?.r||0,l?.s||100),f:S.B.f*S.B.ext,t:cam(S.B.cam).n.split(' ').slice(-1)[0]+' '+num(S.B.f)+'mm'}})():null,...o}}
+function frame(){requestAnimationFrame(frame);if(!view||!$('gal').hidden||document.hidden)return;const isLive=on&&!still&&vid.readyState>=2;if(!isLive&&!dirty&&!still)return;if(still&&!dirty)return;
+ const q=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,W=Math.round(w*q),H=Math.round(h*q);for(const c of[view.cv,ov])if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+ if(calRole){calDraw();return}
+ const L=actLines(),f=F(),a=area=layoutArea(),fw=L[0].w/f,fh=L[0].h/f,aw=Math.max(60,a[2]-a[0]),ah=Math.max(40,a[3]-a[1]),s=Math.min(aw/fw,ah/fh)*(clean?1:.985);V={s,c:[(a[0]+a[2])/2,(a[1]+a[3])/2]};
+ if(isLive&&!busy)view.src(vid);const[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);view.draw(Q,[V.c[0]*q,V.c[1]*q],V.s*q,colorOpt());
+ ox.setTransform(q,0,0,q,0,0);ox.clearRect(0,0,w,h);Mr=overlay(ox,V,ovOpt(L));
+ if(panel==='fig'&&S.figs[selFig]){const b=figBox(S.figs[selFig],V);ox.strokeStyle='#fff';ox.lineWidth=1;ox.setLineDash([3,3]);ox.strokeRect(b.x-5,b.y-5,b.w+10,b.h+10);ox.setLineDash([])}
+ if(rec)recFrame(q);let m='';
+ if(fw/2>Q.x+1e-4||fh/2>Q.y+1e-4)m=portrait()&&!still&&fw/2<=cover(kNow(),16,9).x?'폰을 눕히면 다 보여요':'빗금은 아이폰 화각 밖이에요';else if(!still&&Q.x/(fw/2)>3&&(cur==='tele'||S.lens!=='auto'))m=num(Q.x/(fw/2))+'배 확대라 거칠어요';
+ if(S.sunOn&&!m&&!sunData())m=!place()?'위치를 찾고 있어요':!RR()?'방향 센서를 켜야 해요':magBad?'나침반이 부정확해요. 폰을 8자로 돌려주세요':'방향을 잡고 있어요';
+ if(rec)m='● '+recTime();if(clean&&!rec)m='';if($('msg').textContent!==m)$('msg').textContent=m;
+ const R=RR(),ps=R&&pose(R,ang()),y=YW();$('pt').textContent=ps?(Math.abs(ps.tilt)<.5?'0°':(ps.tilt>0?'↑':'↓')+Math.round(Math.abs(ps.tilt))+'°'):'';$('ph').textContent=R&&y!=null?(z=>Math.round(z)%360+'° '+['북','북동','동','남동','남','남서','서','북서'][Math.round(z/45)%8])(wrap(lensAzimuth(R)+y)):'';dirty=false}
+addEventListener('resize',()=>{dirty=true;setTimeout(sync,250)});vid.addEventListener('resize',()=>dirty=true);
 
-/* 초점거리 */
-function strip(){const p=parseLens(set().f)||{fs:[50]},e=$('mm');
- if(p.zoom){const[a,b]=p.zoom;S.f=Math.min(b,Math.max(a,S.f));
-  e.innerHTML=`<button id="zd" aria-label="1mm 줄이기" style="flex:0 0 44px">−</button><input id="zr" type="range" min="0" max="1000" aria-label="초점거리"><button id="zu" aria-label="1mm 늘리기" style="flex:0 0 44px">+</button>`;
-  const z=$('zr'),put=()=>z.value=1000*Math.log(S.f/a)/Math.log(b/a);put();
-  z.oninput=()=>{S.f=Math.round(a*Math.pow(b/a,z.value/1000));draw()};z.onchange=()=>{save();sync()};
-  const st=d=>()=>{S.f=Math.min(b,Math.max(a,Math.round(S.f)+d));put();save();sync()};$('zd').onclick=st(-1);$('zu').onclick=st(1)}
- else{if(!p.fs.includes(S.f))S.f=p.fs.reduce((x,y)=>Math.abs(y-S.f)<Math.abs(x-S.f)?y:x);
-  e.innerHTML=p.fs.map(f=>`<button data-f="${f}" class="${f===S.f?'on':''}">${num(f)}</button>`).join('');
-  e.querySelector('.on')?.scrollIntoView({inline:'center',block:'nearest'})}}
-$('mm').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.f=+b.dataset.f;strip();save();sync()});
-let sx=null;$('view').addEventListener('pointerdown',e=>sx=e.clientX);
-$('view').addEventListener('pointerup',e=>{if(sx==null||!on)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)<50)return;
- const p=parseLens(set().f);if(!p?.fs)return;const i=p.fs.indexOf(S.f)+(d<0?1:-1);if(p.fs[i]){S.f=p.fs[i];strip();save();sync()}});
+/* 화면 글자 */
+const RAIL=[['ab','비교'],['frame','프레임'],['look','룩'],['tune','색'],['fig','대역'],['sun','해'],['set','설정']];
+function ui(){const m=mode();$('bCam').innerHTML=`<b>${esc(cam().n)}</b><small>${esc(m[0])}${S.vert?' · 세로':''}</small>`;$('bLens').innerHTML=`<b>${esc(lset().n)}</b><small>${S.ext>1?'익스텐더 '+S.ext+'배 · ':''}${S.sq>1?'아나모픽 '+S.sq+'배 · ':''}풀프레임 환산 ${Math.round(F()*36/(S.vert?G().H:G().W))}mm</small>`;
+ const use={ab:S.B.on,frame:!!S.guide,look:!!S.look,tune:Object.values(S.ctl).some(x=>x),fig:S.figs.length,sun:S.sunOn,pen:S.pen.length};
+ $('rail').innerHTML=(still?[['pen','그리기'],...RAIL.filter(r=>r[0]!=='set')]:RAIL).map(([i,n])=>`<button data-p="${i}" class="${panel===i?'on':use[i]?'use':''}" aria-pressed="${panel===i}">${svg(i)}<small>${n}</small></button>`).join('');
+ const s=$('shot');s.className=still?'still':rec?'v rec':S.video?'v':'';s.setAttribute('aria-label',still?'컷 저장':S.video?(rec?'녹화 멈추기':'녹화'):'사진 저장');
+ $('bMode').innerHTML=still?'저장':S.video?'사진<br><b>동영상</b>':'<b>사진</b><br>동영상';$('bGal').style.visibility=still?'hidden':'';
+ const r=still?.rec;$('bScene').innerHTML=r?`씬 ${esc(r.scene)} · 컷 ${r.no}<small>${esc(r.proj)}</small>`:`씬 ${esc(S.scene)} · 컷 ${nextNo()}<small>${esc(S.proj)}</small>`;dirty=true}
+function dial(){const e=$('dial'),s=lset(),m=inner(G(),0);if(s.z){const[a,b]=s.z;S.f=Math.min(b,Math.max(a,S.f));e.innerHTML=`<button class="z" aria-label="1mm 줄이기">−</button><input type="range" min="0" max="1000" aria-label="초점거리"><button class="z" aria-label="1mm 늘리기">+</button><output></output>`;
+  const r=e.querySelector('input'),o=e.querySelector('output'),put=()=>{r.value=1000*Math.log(S.f/a)/Math.log(b/a);o.textContent=num(S.f)+'mm'};put();r.oninput=()=>{S.f=Math.round(a*Math.pow(b/a,r.value/1000));o.textContent=S.f+'mm';dirty=true};r.onchange=()=>{save();ui();sync()};
+  e.querySelectorAll('.z').forEach((z,i)=>z.onclick=()=>{S.f=Math.min(b,Math.max(a,Math.round(S.f)+(i?1:-1)));put();save();ui();sync()})}
+ else{const L=focals();if(!L.length){S.off[s.n]=[];return dial()}if(!L.includes(S.f))S.f=L.reduce((x,y)=>Math.abs(y-S.f)<Math.abs(x-S.f)?y:x);
+  e.innerHTML=L.map(f=>`<button class="f ${f===S.f?'on':''}" data-f="${f}"><b>${num(f)}</b><small>${deg(m.w,f*S.ext).toFixed(1)}°</small></button>`).join('');centerDial()}}
+const centerDial=()=>{const e=$('dial'),o=e.querySelector('.on');if(o)e.scrollLeft=o.offsetLeft-e.clientWidth/2+29};
+const all=()=>{dial();ui();save();sync()};
+$('dial').addEventListener('click',e=>{const b=e.target.closest('.f');if(b){S.f=+b.dataset.f;all()}});
+const step=d=>{const L=focals();if(!L)return;const f=L[L.indexOf(S.f)+d];if(f){S.f=f;all()}};
 
-/* 창 */
-let redo=null;
-function sheet(t,html,wire,full){$('sT').textContent=t;$('sB').innerHTML=html;$('sheet').classList.toggle('full',!!full);$('sheet').hidden=false;
- const b=$('sB');b.onclick=e=>{const q=e.target.closest('[data-a]');if(q)wire(q.dataset.a,q.dataset.v,q)};b.onchange=e=>{if(e.target.dataset.c)wire(e.target.dataset.c,e.target.value,e.target)}}
-const close=()=>{$('sheet').hidden=true;redo=null;$('sB').innerHTML=''};$('sX').onclick=close;
-const done=f=>{save();strip();sync();const y=$('sB').scrollTop;f&&f();$('sB').scrollTop=y};
-const R=(a,v,on,l,r='')=>`<button class="row ${on?'on':''}" data-a="${a}" data-v="${v}"><span>${esc(l)}</span><small>${esc(r)}</small></button>`;
-const W=(a,list,c)=>`<div class="wrap">${list.map(([l,v])=>`<button data-a="${a}" data-v="${v}" class="${String(v)===String(c)?'on':''}">${esc(l)}</button>`).join('')}</div>`;
-function camSheet(){const hf=G().W/F();
- sheet('카메라',CAMS.map(c=>`<h3>${c.n}</h3>`+c.m.map((m,i)=>R('m',c.id+':'+i,c.id===S.cam&&m===mode(),m[0],'지금 화각이면 '+num((S.vert?m[2]:m[1]*S.sq)/hf/S.ext)+'mm')).join('')).join('')+'<p>오른쪽 숫자는 지금 센서 가로 화각을 그 카메라에서 똑같이 잡을 때 필요한 렌즈예요.</p>',(a,v)=>{const[c,i]=v.split(':');S.cam=c;S.mode[c]=+i;done(camSheet)})}
-function lensSheet(){sheet('렌즈',S.sets.map((s,i)=>R('s',i,i===S.set,s.n,s.f+'mm')).join('')+
- `<h3>익스텐더</h3>${W('x',[['없음',1],['1.4배',1.4],['1.6배',1.6],['2배',2]],S.ext)}<h3>아나모픽</h3>${W('q',[['일반',1],['1.33배',1.33],['1.5배',1.5],['1.6배',1.6],['1.8배',1.8],['2배',2]],S.sq)}
- <h3>렌즈 추가</h3><label>이름<input id="ln" placeholder="라이카 R"></label><label>초점거리<input id="lf" placeholder="28, 50, 90 또는 25-75"></label><div class="line"><button data-a="add" class="on">추가</button><button data-a="del">지금 고른 렌즈 지우기</button></div>`,(a,v)=>{
- if(a==='s')S.set=+v;if(a==='x')S.ext=+v;if(a==='q')S.sq=+v;
- if(a==='add'){const n=$('ln').value.trim(),f=$('lf').value.trim();if(!n||!parseLens(f)){toast('이름과 초점거리를 넣어주세요.');return}S.sets=[...S.sets,{n,f}];S.set=S.sets.length-1;toast('추가했어요.')}
- if(a==='del'){if(S.sets.length<2)return;const n=set().n;S.sets=S.sets.filter((_,i)=>i!==S.set);S.set=0;toast(n+' 지웠어요.')}
- done(lensSheet)})}
-function ratSheet(){sheet('화면 비율',W('r',RATIOS.map((r,i)=>[r[0],i]),S.ratio)+`<h3>카메라 방향</h3>${W('v',[['가로',false],['세로',true]],S.vert)}<h3>프레임 바깥 어둡기</h3>${W('k',[['약하게',.4],['보통',.75],['안 보이게',1]],S.mask)}`,(a,v)=>{
- if(a==='r')S.ratio=+v;if(a==='v')S.vert=v==='true';if(a==='k')S.mask=+v;done(ratSheet)})}
-const TG=[['grid','삼등분선'],['cross','중앙 표시'],['bw','흑백으로 보기']];
-function setSheet(){const a=avail(),ro=roles();
- sheet('설정',`<label>장면 메모 (저장하는 컷 아래에 들어가요)<input id="nt" data-c="note" value="${esc(S.note)}" placeholder="예: 씬 12 골목"></label>
- <h3>화면</h3><div class="wrap">${TG.map(([k,l])=>`<button data-a="tg" data-v="${k}" class="${S[k]?'on':''}">${l}</button>`).join('')}</div>
- <h3>아이폰 렌즈</h3>${W('l',[['자동','auto'],...Object.keys(PHONE).filter(r=>a.includes(r)).map(r=>[PHONE[r].n,r])],S.lens)}
- <h3>화각 보정</h3><p>A4 종이를 벽에 붙이고 한 번 맞추면 정확해져요. 실제 카메라 화면과 비교하면서 0.5%씩 고쳐도 돼요.</p>
- ${Object.keys(PHONE).map(r=>`<div class="line"><span>${PHONE[r].n}</span><button data-a="n" data-v="${r}:-" aria-label="${PHONE[r].n} 줄이기">−</button><b>${((S.cal[r]||1)*100).toFixed(1)}%</b><button data-a="n" data-v="${r}:+" aria-label="${PHONE[r].n} 늘리기">+</button><button data-a="cal" data-v="${r}" ${on&&a.includes(r)?'':'disabled style="opacity:.4"'}>재기</button></div>`).join('')}
- <button data-a="rs">보정 처음으로</button>
- <h3>렌즈 연결</h3><p>자동으로 잘못 잡혔을 때만 바꾸세요.</p>${devs.length?Object.keys(PHONE).map(r=>`<label>${PHONE[r].n}<select data-c="dev:${r}"><option value="">자동</option>${devs.map(d=>`<option ${S.dev[r]===d.label?'selected':''} value="${esc(d.label)}">${esc(d.label||'이름 없음')}${d.deviceId===ro[r]?' (지금)':''}</option>`).join('')}</select></label>`).join(''):'<p>카메라를 켜면 목록이 나와요.</p>'}`,(k,v)=>{
- if(k==='note'){S.note=v.trim();save();return}
- if(k.startsWith('dev:')){const r=k.slice(4);if(v)S.dev[r]=v;else delete S.dev[r];cur=on?'?':null}
- if(k==='tg')S[v]=!S[v];if(k==='l')S.lens=v;if(k==='rs')S.cal={};
- if(k==='n'){const[r,d]=v.split(':');S.cal[r]=Math.min(1.5,Math.max(.6,(S.cal[r]||1)+(d==='+'?.005:-.005)))}
- if(k==='cal'){close();calStart(v);return}
- done(setSheet)})}
-$('bCam').onclick=camSheet;$('bLens').onclick=lensSheet;$('bRat').onclick=ratSheet;$('bSet').onclick=setSheet;
-$('bSur').onclick=()=>{S.sur=!S.sur;save();sync()};$('go').onclick=start;
+/* 화면 만지기 */
+let pt=null,lastTap=0;const tan=e=>[(e.clientX-V.c[0])/V.s,(e.clientY-V.c[1])/V.s];
+ov.onpointerdown=e=>{ov.setPointerCapture(e.pointerId);const t=tan(e);pt={x:e.clientX,y:e.clientY,t};
+ if(panel==='pen'&&still){pt.pen={c:penTool.c,a:penTool.a,w:4/V.s,p:[t]};S.pen.push(pt.pen);dirty=true;return}
+ for(let i=S.figs.length-1;i>=0;i--){const b=figBox(S.figs[i],V);if(e.clientX>b.x-8&&e.clientX<b.x+b.w+8&&e.clientY>b.y-8&&e.clientY<b.y+b.h+8){selFig=i;pt.fig=S.figs[i];pt.o=[S.figs[i].x-t[0],S.figs[i].y-t[1]];if(panel!=='fig')show('fig');else show('fig');dirty=true;return}}};
+ov.onpointermove=e=>{if(!pt)return;const t=tan(e);if(pt.pen){pt.pen.p.push(t.map(x=>+x.toFixed(4)));dirty=true}else if(pt.fig){pt.fig.x=t[0]+pt.o[0];pt.fig.y=t[1]+pt.o[1];dirty=true}};
+ov.onpointerup=ov.onpointercancel=e=>{const p=pt;pt=null;if(!p)return;if(p.pen){ui();return}if(p.fig){save();return}const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){step(dx>0?1:-1);return}if(Math.hypot(dx,dy)>10)return;const n=performance.now();if(n-lastTap<330){clean=!clean;document.body.classList.toggle('clean',clean);if(clean)hide();lastTap=0;dirty=true}else{lastTap=n;if(panel&&!clean&&panel!=='pen')hide()}};
 
-/* 보정 */
-let calRole=null,gx=[.3,.7],cs=1,cv=null;
-async function calStart(r){calRole=r;gx=[.3,.7];$('cal').hidden=false;$('cd').value=r==='tele'?200:100;
- $('calt').textContent=`${PHONE[r].n}: A4 종이를 가로로 붙이고 정면에서 보세요. 흰 선 두 개를 종이 왼쪽과 오른쪽 끝에 맞추고, 종이에서 폰 렌즈까지 거리를 줄자로 재서 넣으세요.`;
- $('cal').prepend(vid);await sync();drawCal()}
-function drawCal(){const w=innerWidth,h=innerHeight,vw=vid.videoWidth||1920,vh=vid.videoHeight||1080;cs=Math.min(w/vw,h/vh);
- vid.style.width=vw+'px';vid.style.height=vh+'px';vid.style.transform=`translate(${(w-vw*cs)/2}px,${(h-vh*cs)/2}px) scale(${cs})`;
- $('g0').style.left=gx[0]*w+'px';$('g1').style.left=gx[1]*w+'px'}
-for(const i of[0,1]){const g=$('g'+i);g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.d=gx[i]*innerWidth-e.clientX};g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId)){gx[i]=Math.min(1,Math.max(0,(e.clientX+g.d)/innerWidth));drawCal()}}}
-function calEnd(){$('cal').hidden=true;$('view').prepend(vid);calRole=null;vid.play().catch(()=>{});sync()}
-$('cX').onclick=calEnd;
-$('cOk').onclick=()=>{const p=Math.abs(gx[1]-gx[0])*innerWidth/cs,k=calK(p,+$('cw').value,+$('cd').value*10,Math.max(vid.videoWidth,vid.videoHeight)),q=k/PHONE[calRole].k;
- if(!(q>.6&&q<1.5)){toast('값이 너무 달라요. 선 위치와 거리를 다시 확인해 주세요.');return}
- S.cal[calRole]=q;save();toast(PHONE[calRole].n+' '+(q*100).toFixed(1)+'%로 맞췄어요.');calEnd()};
+/* 도구 창 */
+const PB=$('panel').querySelector('.pb');let act={};
+const chips=(a,L,c)=>`<div class="ch">${L.map(([n,v])=>`<button data-a="${a}" data-v="${esc(v)}" class="${String(v)===String(c)?'on':''}">${esc(n)}</button>`).join('')}</div>`,tgl=(a,n,v)=>`<button class="tg ${v?'on':''}" data-a="${a}" role="switch" aria-checked="${!!v}">${n}</button>`;
+const slide=(k,n,min,max,v,t)=>`<div class="sl"><span>${n}</span><input type="range" data-s="${k}" min="${min}" max="${max}" step="any" value="${v}" aria-label="${n}"><output>${t}</output></div>`;
+function hide(){panel='';document.body.classList.remove('pan');$('panel').hidden=true;selFig=-1;ui();centerDial()}
+function show(p){const same=panel===p,y=same?PB.scrollTop:0;panel=p;const[t,h,a]=PAN[p]();$('panel').querySelector('h2').textContent=t;PB.innerHTML=h;act=a;$('panel').hidden=false;document.body.classList.add('pan');PB.scrollTop=y;a.after?.();ui();centerDial()}
+$('panel').querySelector('.x').onclick=hide;$('rail').onclick=e=>{const b=e.target.closest('[data-p]');if(b)panel===b.dataset.p?hide():show(b.dataset.p)};
+PB.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const r=act[b.dataset.a]?.(b.dataset.v,b);if(r!==false&&panel){save();show(panel);sync()}};
+PB.oninput=e=>{const k=e.target.dataset.s;if(k){const o=act.s?.(k,+e.target.value);if(o!=null)e.target.nextElementSibling.textContent=o;dirty=true}};PB.onchange=e=>{const k=e.target.dataset.c;if(k){act[k]?.(e.target.value,e.target);save();if(act.re!==0)show(panel);sync()}else if(e.target.dataset.s){save();ui()}};
+const sgn=x=>(x>0?'+':'')+(Math.round(x*10)/10);
+const PAN={
+ab(){const B=S.B,c=cam(B.cam),m=c.m[B.mode]||c.m[0],same=m[1]*B.sq/(G()[S.vert?'H':'W']/F())/B.ext;const fl=[...new Set([...(focals()||[18,24,35,50,85]),Math.round(same*10)/10])].sort((a,b)=>a-b);
+ return['A·B 비교',tgl('on','B 카메라 겹쳐 보기',B.on)+`<label>B 카메라<select data-c="cm">${CAMS.map(q=>`<optgroup label="${q.n}">${q.m.map((z,i)=>`<option value="${q.id}:${i}" ${q.id===B.cam&&i===B.mode?'selected':''}>${esc(q.n+' · '+z[0])}</option>`).join('')}</optgroup>`).join('')}</select></label><p>지금 A 화각과 같으려면 <b style="color:var(--b2)">${num(same)}mm</b>예요.</p><h3>B 렌즈</h3>`+chips('f',fl.map(f=>[num(f),f]),B.f)+'<h3></h3><button class="pill" data-a="sw">A와 B 바꾸기</button>',
+ {on(){B.on=!B.on},cm(v){const[a,b]=v.split(':');B.cam=a;B.mode=+b;B.on=true},f(v){B.f=+v;B.on=true},sw(){const a={cam:S.cam,mode:S.mode[S.cam]||0,f:S.f,ext:S.ext,sq:S.sq};S.cam=B.cam;S.mode[B.cam]=B.mode;S.f=B.f;S.ext=B.ext;S.sq=B.sq;Object.assign(B,a);const L=focals();if(L&&!L.includes(S.f)){const u=S.sets.find(s=>s.z);if(u)S.set=u.n}dial()}}]},
+frame(){const L=S.lines,gs=[['third','삼등분'],['gold','황금 분할'],['diag','대각선'],['cross','중심선'],['spiral0',''],['spiral1',''],['spiral2',''],['spiral3',''],['safe','안전 영역']];
+ return['프레임라인',L.map((l,i)=>`<div class="ln"><i style="background:${LC[l.c%LC.length]};opacity:${l.on?1:.3}"></i><button data-a="col" data-v="${i}" style="display:none"></button><b>${rn(l.r)}<small>${l.s}%</small></b><button data-a="sc" data-v="${i}:-5" aria-label="작게">−</button><button data-a="sc" data-v="${i}:5" aria-label="크게">+</button><button data-a="t" data-v="${i}" aria-label="${l.on?'끄기':'켜기'}">${svg(l.on?'eye':'off')}</button><button data-a="d" data-v="${i}" aria-label="지우기">${svg('x')}</button></div>`).join('')+'<p>맨 위에 켜진 선이 저장되는 프레임이에요.</p><h3>비율 추가</h3>'+chips('add',[['센서',0],...RATIOS].map(r=>[r[0],r[1]]),'')+'<label>직접 넣기<input data-c="own" inputmode="decimal" placeholder="2.35"></label><h3>가이드</h3><div class="gd">'+gs.map(([g,n])=>`<button data-a="g" data-v="${g}" class="${S.guide===g?'on':''}" aria-label="${n||'황금 나선'}"><canvas width="120" height="75" data-g="${g}"></canvas></button>`).join('')+'</div><h3>화면</h3>'+tgl('ce','중앙 표시',S.center)+tgl('lv','수평계',S.lvl)+tgl('se','센서 테두리',S.sensor)+slide('mask','바깥 어둡기',0,100,S.mask*100,Math.round(S.mask*100)+'%')+'<h3>카메라 방향</h3>'+chips('ve',[['가로',false],['세로',true]],S.vert),
+ {t(v){L[v].on=!L[v].on},d(v){L.splice(v,1)},sc(v){const[i,d]=v.split(':').map(Number);L[i].s=Math.min(100,Math.max(50,L[i].s+d))},add(v){const r=+v,i=L.findIndex(l=>Math.abs(l.r-r)<.004);if(i>=0)L[i].on=true;else L.push({r,s:100,on:true,c:[0,1,2,3,4].find(c=>!L.some(l=>l.c===c))??L.length%5})},own(v){const r=parseFloat(v);if(r>=.3&&r<=4)act.add(r);else toast('0.3에서 4 사이로 넣어주세요.')},g(v){S.guide=S.guide===v?'':v},ce(){S.center=!S.center},async lv(){S.lvl=!S.lvl;if(S.lvl)await sensors(true)},se(){S.sensor=!S.sensor},ve(v){S.vert=v==='true';dial()},s(k,v){S.mask=v/100;return Math.round(v)+'%'},
+ after(){PB.querySelectorAll('[data-g]').forEach(c=>{const x=c.getContext('2d');x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.85)';x.strokeRect(9,9,102,57);guideLines(x,c.dataset.g,{x:9,y:9,w:102,h:57})})}}]},
+look(){const L=[['','원본'],...Object.entries(LOOKS).map(([k,v])=>[k,v[0]]),...Object.keys(luts).map(n=>['내: '+n,n])],my=S.look.startsWith('내: ');
+ return['룩','<div class="lk">'+L.map(([k,n])=>`<button data-a="k" data-v="${esc(k)}" class="${S.look===k?'on':''}"><canvas data-l="${esc(k)}"></canvas><span>${esc(n)}</span></button>`).join('')+'</div>'+(S.look?slide('amt','세기',0,100,S.amt,Math.round(S.amt)+'%'):'')+(my?'<h3>이 LUT가 받는 영상</h3>'+chips('il',[['일반',0],['ARRI LogC3',1],['S-Log3',2]],S.ilog)+'<p>로그용 LUT면 폰 영상을 로그처럼 바꿔서 입혀요. 느낌을 보는 용도예요.</p><button class="pill" data-a="rm">이 LUT 지우기</button>':'')+'<h3></h3><button class="pill" data-a="im">LUT 불러오기 (.cube)</button>',
+ {k(v){S.look=v},s(k,v){S.amt=v;return Math.round(v)+'%'},il(v){S.ilog=+v},im(){$('lutf').click();return false},async rm(){const n=S.look.slice(3);S.look='';delete luts[n];await db('luts','readwrite',s=>s.delete(n)).catch(()=>{});show('look')},
+ after(){const c=$('gl'),r=Mr;if(!view?.ok||!r)return;const q=c.width/innerWidth,t=document.createElement('canvas');thumbs(t,(k,el)=>{el.width=240;el.height=135;el.getContext('2d').drawImage(t,0,0)})}}]},
+tune(){const C=S.ctl,r=(k,n,m)=>slide(k,n,-m,m,C[k]*(k==='ev'?1:100),k==='ev'?sgn(C[k]):Math.round(C[k]*100));return['색과 밝기',r('ev','노출',3)+r('ct','대비',60)+r('sa','채도',100)+r('wb','따뜻하게',100)+r('ti','마젠타',100)+'<h3></h3><button class="pill" data-a="z">처음으로</button><p>폰이 자동으로 맞춘 밝기 위에 더하는 값이에요. 노출 측정용은 아니에요.</p>',{s(k,v){if(k==='ev'){C.ev=Math.abs(v)<.08?0:v;return sgn(C.ev)}C[k]=Math.abs(v)<3?0:v/100;return Math.round(C[k]*100)},z(){S.ctl={ev:0,ct:0,sa:0,wb:0,ti:0}}}]},
+fig(){const f=S.figs[selFig];return['가상 대역',(f?`<h3>${FIGS[f.t][0]}</h3>`+slide('d','거리',0,100,100*Math.log(f.d/.8)/Math.log(40/.8),num(f.d)+'m')+`<div class="sw">${CLOTH.map((c,i)=>`<button data-a="c" data-v="${i}" class="${(f.c||0)===i?'on':''}" style="background:${c}" aria-label="색 ${i+1}"></button>`).join('')}</div><h3></h3><div class="ch"><button data-a="fl">좌우 뒤집기</button><button data-a="del">빼기</button></div>`:'')+'<h3>추가</h3><div class="fg">'+Object.entries(FIGS).map(([k,v])=>`<button data-a="add" data-v="${k}"><canvas width="160" height="148" data-fg="${k}"></canvas>${v[0]}</button>`).join('')+'</div><p>거리에 맞는 실제 크기로 들어가고, 렌즈를 바꾸면 같이 변해요. 끌어서 발 위치를 맞추세요.</p>'+(S.figs.length?'<button class="pill" data-a="clr">모두 빼기</button>':''),
+ {add(v){const d=v==='car'?8:4,L=actLines()[0];S.figs.push({t:v,d,x:0,y:Math.min(L.h/F()/2*.9,1.2/d),c:S.figs.length%5});selFig=S.figs.length-1},s(k,v){const o=f.d;f.d=.8*Math.pow(40/.8,v/100);f.d=f.d<5?Math.round(f.d*10)/10:Math.round(f.d*2)/2;const p=RR()?Math.tan(pose(RR(),ang()).tilt*Math.PI/180):0;f.y=p+(f.y-p)*o/f.d;return num(f.d)+'m'},c(v){f.c=+v},fl(){f.flip=!f.flip},del(){S.figs.splice(selFig,1);selFig=-1},clr(){S.figs=[];selFig=-1},
+ after(){PB.querySelectorAll('[data-fg]').forEach(c=>{const x=c.getContext('2d'),k=c.dataset.fg,s=k==='car'?32:70;x.translate(80,k==='car'?100:138);x.scale(s,-s);figure(x,k,CLOTH[['man','woman','walk','sit','child','car'].indexOf(k)%5])})}}]},
+sun(){const p=place(),d=sunDayNow(),t=new Date(sunMs()),iso=[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-'),s=p&&sunAt(sunMs(),...p);
+ return['해 경로',tgl('on','해 길 겹쳐 보기',S.sunOn)+(p?slide('m','시각',0,1439,t.getHours()*60+t.getMinutes(),hm(+t))+`<label>날짜<input type="date" data-c="dt" value="${iso}"></label><p id="sel">고도 ${Math.round(s.el)}° · 방위 ${Math.round(s.az)}°</p>`+[['일출',d.rise],['아침 골든아워 끝',d.mge],['저녁 골든아워 시작',d.eg],['일몰',d.set],['블루아워 끝',d.ebe]].map(([n,v])=>`<div class="row" style="padding:0;min-height:34px"><span>${n}</span><small>${hm(v)}</small></div>`).join('')+'<h3></h3><div class="ch"><button data-a="now">지금으로</button>'+(still?'':'<button data-a="fix">해에 맞추기</button><button data-a="loc">위치 다시</button>')+'</div><p>방향이 어긋나면 화면 가운데를 실제 해가 있는 쪽에 두고 해에 맞추기를 누르세요. 해를 눈으로 직접 보지는 마세요.</p>':'<p>켜면 위치와 방향을 허용할지 물어봐요.</p>'),
+ {async on(){S.sunOn=!S.sunOn;if(S.sunOn&&!still){const ok=await sensors(true);if(!ok)toast('방향 센서를 허용해야 겹쳐 보여요.');if(!S.place)locate()}},s(k,v){sunT=mid(sunMs())+Math.round(v)*6e4;const q=sunAt(sunT,...p);const e=$('sel');if(e)e.textContent=`고도 ${Math.round(q.el)}° · 방위 ${Math.round(q.az)}°`;return hm(sunT)},dt(v){const[a,b,c]=v.split('-').map(Number);if(a){const o=new Date(sunMs());sunT=+new Date(a,b-1,c,o.getHours(),o.getMinutes())}},now(){sunT=0},loc(){locate()},fix(){if(!Rm||yaw==null){toast('방향을 아직 못 잡았어요.');return}const q=sunAt(Date.now(),...S.place);if(q.el<0){toast('해가 떠 있을 때 맞출 수 있어요.');return}S.yawFix=wrap(q.az-lensAzimuth(Rm)-yaw+180)-180;sunT=0;toast('맞췄어요.')}}]},
+pen(){const c=['#ff5b4d','#ffd479','#6ec8ff','#ffffff','#111111'];return['그리기','<div class="sw">'+c.map(q=>`<button data-a="c" data-v="${q}" class="${penTool.c===q?'on':''}" style="background:${q};${q==='#111111'?'border:1px solid #777':''}" aria-label="색"></button>`).join('')+'</div><h3></h3>'+chips('a',[['선',false],['화살표',true]],penTool.a)+'<h3></h3><div class="ch"><button data-a="u">한 번 되돌리기</button><button data-a="z">모두 지우기</button></div><p>손가락으로 바로 그리세요. 인물이나 카메라 움직임은 화살표로 표시하면 돼요.</p>',{c(v){penTool.c=v},a(v){penTool.a=v==='true'},u(){S.pen.pop()},z(){S.pen=[]}}]},
+set(){const a=avail(),ro=roles();return['설정','<h3>아이폰 렌즈</h3>'+chips('l',[['자동','auto'],...Object.keys(PHONE).filter(r=>a.includes(r)).map(r=>[PHONE[r].n,r])],S.lens)+'<h3>화각 보정</h3><p>A4 종이로 한 번 재거나, 실제 카메라 화면과 비교하면서 0.5%씩 맞추세요.</p>'+Object.keys(PHONE).map(r=>`<div class="ln"><b>${PHONE[r].n}<small>${((S.cal[r]||1)*100).toFixed(1)}%</small></b><button data-a="n" data-v="${r}:-" aria-label="줄이기">−</button><button data-a="n" data-v="${r}:+" aria-label="늘리기">+</button><button data-a="cal" data-v="${r}" ${on&&a.includes(r)?'':'disabled style="opacity:.35"'}>재기</button></div>`).join('')+'<button class="pill" data-a="rs">보정 처음으로</button><h3>렌즈 연결</h3><p>자동으로 잘못 잡혔을 때만 바꾸세요.</p>'+(devs.length?Object.keys(PHONE).map(r=>`<label>${PHONE[r].n}<select data-c="dev" data-r="${r}"><option value="">자동</option>${devs.map(d=>`<option ${S.dev[r]===d.label?'selected':''} value="${esc(d.label)}">${esc(d.label||'이름 없음')}${d.deviceId===ro[r]?' (지금)':''}</option>`).join('')}</select></label>`).join(''):''),
+ {l(v){S.lens=v},n(v){const[r,d]=v.split(':');S.cal[r]=Math.min(1.5,Math.max(.6,(S.cal[r]||1)+(d==='+'?.005:-.005)))},rs(){S.cal={}},cal(v){hide();calStart(v);return false},dev(v,e){const r=e.dataset.r;if(v)S.dev[r]=v;else delete S.dev[r];cur=on?'?':null}}]}};
+async function thumbs(t,done){if(!ex())return;const L=actLines(),f=F(),[vw,vh]=srcSize(),Q=cover(kNow(),vw,vh);X.cv.width=240;X.cv.height=135;X.src(still?still.bmp:vid);const s=Math.max(240/(L[0].w/f),135/(L[0].h/f));t.width=240;t.height=135;
+ PB.querySelectorAll('[data-l]').forEach(c=>{const k=c.dataset.l;X.draw(Q,[120,67],s,{...S.ctl,lut:!k?null:k.startsWith('내: ')?luts[k.slice(3)]:lookLut(k),ilog:k.startsWith('내: ')?S.ilog:0});t.getContext('2d').drawImage(X.cv,0,0);done(k,c)})}
+$('lutf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e7){toast('파일이 너무 커요.');return}const L=parseCube(await f.text());if(!L){toast('읽을 수 없는 LUT예요. 3D .cube 파일이어야 해요.');return}const n=f.name.replace(/\.cube$/i,'').slice(0,60);luts[n]=L;S.look='내: '+n;S.amt=100;db('luts','readwrite',s=>s.put({name:n,n:L.n,d:L.d.buffer})).catch(()=>toast('이번에만 쓸 수 있어요. 저장 공간이 모자라요.'));save();show('look')};
 
-/* 수평계 */
-const IOS=/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent);
-function motion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const s=IOS?1:-1,x=a.x*s,y=a.y*s,z=a.z*s,n=Math.hypot(x,y,z)||1;
- tilt=Math.asin(Math.max(-1,Math.min(1,-z/n)))*180/Math.PI;
- if(Math.hypot(x,y)/n<.25){roll=null;$('lvl').hidden=true;return}
- const t=Math.atan2(x,-y)*180/Math.PI,q=((t+45)%90+90)%90-45;roll=roll==null||Math.abs(q-roll)>20?q:roll*.8+q*.2;
- $('lvl').hidden=!S.lvl;$('lvl').style.transform=`rotate(${-roll}deg)`;$('lvl').className=Math.abs(roll)<.7?'ok':''}
-async function lvl(want,quiet){if(want){try{if(window.DeviceMotionEvent?.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted'){toast('동작 센서를 허용해야 수평계가 나와요.');want=false}}catch{want=false}}
- S.lvl=want;removeEventListener('devicemotion',motion);if(want)addEventListener('devicemotion',motion);else{tilt=roll=null;$('lvl').hidden=true}save();draw()}
-$('bLvl').onclick=()=>lvl(!S.lvl);$('go').addEventListener('click',()=>{if(S.lvl)lvl(true)});
+/* 카메라·렌즈 고르기 */
+const SH=$('sheet');function sheet(id,t,cols,a){const sc=[...SH.querySelectorAll('.cols>div')].map(d=>d.scrollTop),same=SH.dataset.k===id&&!SH.hidden;SH.dataset.k=id;SH.querySelector('h2').textContent=t;const c=SH.querySelector('.cols');c.id=id;c.innerHTML=cols.map(([h,b])=>`<div><h3>${h}</h3>${b}</div>`).join('');SH.hidden=false;hide();if(same)[...c.children].forEach((d,i)=>d.scrollTop=sc[i]||0);
+ c.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;e.stopPropagation();if(a[b.dataset.a](b.dataset.v)!==false){all();a.re()}}}
+SH.querySelector('.x').onclick=()=>{SH.hidden=true;const r={cam:S.cam,mode:S.mode[S.cam]||0,set:S.set,sq:S.sq,ext:S.ext},k=JSON.stringify(r);S.recent=[r,...S.recent.filter(q=>JSON.stringify(q)!==k)].slice(0,6);save();dirty=true};
+const row=(a,v,o,n,r='')=>`<button class="row ${o?'on':''}" data-a="${a}" data-v="${esc(v)}"><span>${esc(n)}</span><small>${esc(r)}</small></button>`;
+function camSheet(){const combo=(r,i,a)=>{const c=cam(r.cam),m=c.m[r.mode]||c.m[0];return`<button class="row" data-a="${a}" data-v="${i}"><span class="two">${esc(c.n)}<small>${esc(m[0])} · ${esc(r.set)}</small></span></button>`},now={cam:S.cam,mode:S.mode[S.cam]||0,set:S.set,sq:S.sq,ext:S.ext},k=JSON.stringify(now),fav=S.favs.some(q=>JSON.stringify(q)===k),use=r=>{S.cam=r.cam;S.mode[r.cam]=r.mode;if(S.sets.some(s=>s.n===r.set))S.set=r.set;S.sq=r.sq;S.ext=r.ext};
+ sheet('cC','카메라',[['기종',CAMS.map(c=>row('c',c.id,c.id===S.cam,c.n)).join('')],['촬영 모드',cam().m.map((m,i)=>row('m',i,m===mode(),m[0],num(m[1])+' × '+num(m[2]))).join('')],['즐겨찾기',S.favs.map((r,i)=>combo(r,i,'u')).join('')+`<button class="row" data-a="fv"><span style="color:var(--b2)">${fav?'즐겨찾기에서 빼기':'지금 조합 넣기'}</span></button>`+(S.recent.length?'<h3>최근</h3>'+S.recent.map((r,i)=>combo(r,i,'h')).join(''):'')]],
+ {re:camSheet,c(v){S.cam=v},m(v){S.mode[S.cam]=+v},u(v){use(S.favs[v])},h(v){use(S.recent[v])},fv(){S.favs=fav?S.favs.filter(q=>JSON.stringify(q)!==k):[...S.favs,now]}})}
+function lensSheet(){const s=lset(),o=S.off[s.n]||[],g=G();sheet('cL','렌즈',[['세트',S.sets.map(q=>row('s',q.n,q===s,q.n,q.z?q.z.join('–'):q.f.length>1?q.f.length+'개':q.f[0]+'mm')).join('')+'<button class="row" data-a="new"><span style="color:var(--b2)">세트 추가</span></button>'+(S.sets.length>1?'<button class="row" data-a="del"><span style="color:var(--dim)">고른 세트 지우기</span></button>':'')],
+ ['초점거리',s.z?`<p style="padding:0 12px;color:var(--dim);font-size:14px">${s.z[0]}mm에서 ${s.z[1]}mm까지 이어져요.</p>`:s.f.map(f=>`<button class="row ck ${o.includes(f)?'':'in'}" data-a="f" data-v="${f}"><span>${num(f)}mm</span><small>${deg(g.W,f*S.ext).toFixed(1)}°</small></button>`).join('')+'<button class="row" data-a="add"><span style="color:var(--b2)">렌즈 추가</span></button>'],
+ ['익스텐더',[['없음',1],['1.4배',1.4],['1.6배',1.6],['2배',2]].map(([n,v])=>row('x',v,S.ext===v,n)).join('')],['아나모픽',[['일반',1],['1.33배',1.33],['1.5배',1.5],['1.6배',1.6],['1.8배',1.8],['2배',2]].map(([n,v])=>row('q',v,S.sq===v,n)).join('')]],
+ {re:lensSheet,s(v){S.set=v},x(v){S.ext=+v},q(v){S.sq=+v},f(v){v=+v;const a=o.includes(v)?o.filter(x=>x!==v):[...o,v];if(a.length<s.f.length)S.off[s.n]=a},
+ add(){ask('렌즈 추가','초점거리','40, 75','',t=>{const p=parseLens(t);if(!p?.f){toast('숫자로 넣어주세요.');return}s.f=[...new Set([...s.f,...p.f])].sort((a,b)=>a-b);all();lensSheet()});return false},
+ new(){ask('세트 이름','이름','라이카 R','',n=>{if(!n||S.sets.some(q=>q.n===n)){toast('다른 이름을 넣어주세요.');return}ask(n,'초점거리 (줌은 25-75처럼)','28, 50, 90','',t=>{const p=parseLens(t);if(!p){toast('숫자로 넣어주세요.');return}S.sets.push({n,...p});S.set=n;all();lensSheet()})});return false},
+ del(){ask(s.n+' 지우기','지우려면 아래 버튼을 누르세요',null,'',()=>{S.sets=S.sets.filter(q=>q!==s);S.set=S.sets[0].n;all();lensSheet()});return false}})}
+function ask(t,l,ph,v,ok){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.5);display:grid;place-items:start center;padding:calc(var(--t) + 14px) 16px';d.innerHTML=`<form class="glass" style="width:min(400px,100%);border-radius:20px;padding:14px 18px 16px;background:#202325"><h2>${esc(t)}</h2><label>${esc(l)}${ph===null?'':`<input placeholder="${esc(ph)}" value="${esc(v)}" autocomplete="off">`}</label><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="pill">취소</button><button class="pill on">${ph===null?'지우기':'확인'}</button></div></form>`;
+ document.body.append(d);const i=d.querySelector('input');i?.focus();d.querySelector('[type=button]').onclick=()=>d.remove();d.querySelector('form').onsubmit=e=>{e.preventDefault();const q=i?i.value.trim():'';d.remove();ok(q)}}
+$('bCam').onclick=camSheet;$('bLens').onclick=lensSheet;
+$('bScene').onclick=()=>{if(still)return;ask('프로젝트','이름','소여의 모험',S.proj==='새 프로젝트'?'':S.proj,p=>{if(p)S.proj=p.slice(0,40);ask(S.proj,'씬','12',S.scene,s=>{if(s)S.scene=s.slice(0,20);save();ui()})})};
 
-/* 저장 */
-const DB=new Promise((ok,no)=>{try{const q=indexedDB.open('icf-finder',1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'t'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});DB.catch(()=>{});
-const tx=async(m,f)=>{const d=await DB;return new Promise((ok,no)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
-function render(){const g=G(),f=F(),vw=vid.videoWidth,vh=vid.videoHeight,q=f/(K(cur)*Math.max(vw,vh)); // mm / 영상px
- const long=2048,s=long/Math.max(g.fw,g.fh),w=Math.round(g.fw*s),h=Math.round(g.fh*s),u=Math.max(w,1100)/2048,foot=Math.round(124*u);
- const c=document.createElement('canvas');c.width=w;c.height=h+foot;const x=c.getContext('2d');x.fillStyle='#0e0f10';x.fillRect(0,0,w,h+foot);
- x.save();x.beginPath();x.rect(0,0,w,h);x.clip();x.drawImage(vid,w/2-vw*q*s/2,h/2-vh*q*s/2,vw*q*s,vh*q*s);
- if(S.bw){x.globalCompositeOperation='saturation';x.fillStyle='#808080';x.fillRect(0,0,w,h)}x.restore();
- const d=new Date(),p=n=>String(n).padStart(2,'0'),when=`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
- const l1=[num(S.f)+'mm'+(S.ext>1?' ×'+S.ext:''),set().n,cam().n].join('  ·  ');
- const l2=[S.note,mode()[0],S.ratio?RATIOS[S.ratio][0]:'',S.sq>1?'아나모픽 '+S.sq+'배':'',tilt!=null?(Math.abs(tilt)<1?'틸트 0°':(tilt>0?'아래로 ':'위로 ')+Math.round(Math.abs(tilt))+'°'):'',when].filter(Boolean).join('  ·  ');
- const fnt='-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif',tx=(t,z,y,col,b)=>{x.font=`${b} ${z}px ${fnt}`;x.fillStyle=col;x.fillText(t,28*u,y,w-56*u)};
- tx(l1,40*u,h+52*u,'#fff','600');tx(l2,28*u,h+98*u,'#a3a8ac','400');
- return{c,l1,l2,t:+d}}
-$('shot').onclick=()=>{if(!on||busy||!vid.videoWidth||cur==='?'){toast('카메라를 먼저 켜주세요.');return}
- const r=render();$('flash').animate([{opacity:.7},{opacity:0}],220);
- r.c.toBlob(async b=>{try{const buf=await b.arrayBuffer();await tx('readwrite',s=>s.put({t:r.t,l1:r.l1,l2:r.l2,buf}));toast('저장했어요.')}catch{toast('저장하지 못했어요. 저장 공간을 확인해 주세요.')}},'image/jpeg',.92)};
-let urls=[];const fileOf=s=>{const d=new Date(s.t-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','_');return new File([s.buf],`ICF_${d}.jpg`,{type:'image/jpeg'})};
-async function share(files){if(navigator.canShare?.({files})){try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')toast('공유하지 못했어요.')}}
- else for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
-async function gallery(){let L=[];try{L=(await tx('readonly',s=>s.getAll())).reverse()}catch{}
- urls.forEach(URL.revokeObjectURL);urls=L.map(s=>URL.createObjectURL(new Blob([s.buf],{type:'image/jpeg'})));
- sheet('저장한 컷',L.length?`<div class="line"><span>${L.length}장</span><button data-a="all" class="on">모두 내보내기</button></div><div id="shots">${L.map((s,i)=>`<div><img src="${urls[i]}" alt="${esc(s.l1)}"><div class="line"><span></span><button data-a="sh" data-v="${i}">내보내기</button><button data-a="rm" data-v="${i}">지우기</button></div></div>`).join('')}</div>`:'<p>아직 저장한 컷이 없어요. 흰 버튼을 누르면 여기에 쌓여요.</p>',async(a,v,q)=>{
- if(a==='all')share(L.map(fileOf));if(a==='sh')share([fileOf(L[v])]);
- if(a==='rm'){if(!q.dataset.sure){q.dataset.sure=1;q.textContent='정말 지우기';setTimeout(()=>{delete q.dataset.sure;q.textContent='지우기'},3000);return}await tx('readwrite',s=>s.delete(L[v].t));gallery()}},true)}
-$('bGal').onclick=gallery;
+/* 저장소 */
+const DB=new Promise((ok,no)=>{try{const q=indexedDB.open('icf-finder',2);q.onupgradeneeded=()=>{const d=q.result,has=n=>d.objectStoreNames.contains(n);if(!has('s'))d.createObjectStore('s',{keyPath:'t'});if(!has('shots'))d.createObjectStore('shots',{keyPath:'id'});if(!has('luts'))d.createObjectStore('luts',{keyPath:'name'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);q.onblocked=()=>no(Error('blocked'))}catch(e){no(e)}});DB.catch(()=>{});
+const db=async(st,m,f)=>{const d=await DB;return new Promise((ok,no)=>{const t=d.transaction(st,m),q=f(t.objectStore(st));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error||Error('db'))})};
+let shots=[]; // 목록에는 원본을 빼고 들고 있음
+const lite=r=>{const{src,mov,...q}=r;return q};
+const nextNo=()=>Math.max(0,...shots.filter(s=>s.proj===S.proj&&s.scene===S.scene).map(s=>s.no||0))+1;
+const SK=['cam','mode','set','f','ext','sq','vert','lines','guide','look','amt','ilog','ctl','figs','pen','B','center','sunOn'],pick=s=>cl(Object.fromEntries(SK.map(k=>[k,s[k]])));
+async function loadAll(){try{for(const l of await db('luts','readonly',s=>s.getAll()))luts[l.name]={n:l.n,d:new Uint8Array(l.d)};
+  for(const o of await db('s','readonly',s=>s.getAll()))shots.push({id:o.t,old:1,proj:'예전 컷',scene:'1',no:shots.length+1,l1:o.l1,thumb:o.buf});
+  await new Promise((ok,no)=>DB.then(d=>{const q=d.transaction('shots').objectStore('shots').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();shots.push(lite(c.value));c.continue()};q.onerror=no}))}catch{}ui();galThumb()}
+const url=b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}));
+function galThumb(){const r=shots.filter(s=>s.thumb).sort((a,b)=>b.id-a.id)[0],i=$('bGal').firstChild;if(i.u)URL.revokeObjectURL(i.u);i.style.backgroundImage=r?`url(${i.u=url(r.thumb)})`:''}
+const jpg=(c,q=.92)=>new Promise((ok,no)=>c.toBlob(b=>b?b.arrayBuffer().then(ok):no(Error('jpg')),'image/jpeg',q));
 
-strip();draw();
+/* 내보낼 그림 */
+let X=null;const ex=()=>{if(!X)try{X=new View(document.createElement('canvas'))}catch{}return X};
+function render(src,k,long,band,lab){const L=actLines(),f=F(),fw=L[0].w/f,fh=L[0].h/f,s=long/Math.max(fw,fh),w=Math.round(fw*s),h=Math.round(fh*s),vw=src.videoWidth||src.width,vh=src.videoHeight||src.height;ex();X.cv.width=w;X.cv.height=h;X.src(src);X.draw(cover(k,vw,vh),[w/2,h/2],s,colorOpt());
+ const u=Math.max(.6,w/900),bh=band?Math.round(Math.max(w,700)*.062):0,c=document.createElement('canvas');c.width=w;c.height=h+bh;const x=c.getContext('2d');x.drawImage(X.cv,0,0);x.save();x.beginPath();x.rect(0,0,w,h);x.clip();overlay(x,{s,c:[w/2,h/2]},ovOpt(L,{W:w,H:h,u,mask:0,sensor:false,noMain:true,roll:null,center:false}));x.restore();
+ if(bh){x.fillStyle='#0b0c0d';x.fillRect(0,h,w,bh);const z=bh*.27,tx=(t,y,c,b,a,m)=>{x.textAlign=a;x.font=`${b} ${z}px ${FONT}`;x.fillStyle=c;x.fillText(t,a==='left'?bh*.3:w-bh*.3,h+y,m)};tx(lab[0],bh*.42,'#fff',600,'left',w*.62);tx(lab[1],bh*.8,'#a3a8ac',400,'left',w*.62);tx(lab[2],bh*.42,'#fff',600,'right',w*.32);tx(lab[3],bh*.8,'#a3a8ac',400,'right',w*.32)}return c}
+const dt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const label=r=>{const L=S.lines.find(l=>l.on),ps=r.R&&pose(r.R,r.ang||0);return[`${num(S.f)}mm${S.ext>1?' ×'+S.ext:''} · ${S.set}`,[cam().n,mode()[0],L?rn(L.r):'',S.sq>1?'아나모픽 '+S.sq+'배':'',ps?'틸트 '+(Math.round(ps.tilt)||0)+'°':''].filter(Boolean).join(' · '),`씬 ${r.scene} · 컷 ${r.no}`,r.note||dt(r.id)]};
+const base=()=>({id:Date.now(),proj:S.proj,scene:S.scene,no:nextNo(),note:'',R:Rm,yaw:yaw==null?null:wrap(yaw+S.yawFix),ang:ang(),place:S.place});
+async function shoot(){if(still)return saveStill();if(!on||busy||!vid.videoWidth||cur==='?'){toast('카메라가 아직 준비 중이에요.');return}if(S.video)return rec?recStop():recStart();
+ const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);const r={...base(),k:K(cur),st:pick(S),ph:cur};r.l1=label(r)[0];$('flash').animate([{opacity:.55},{opacity:0}],200);
+ try{const t=render(c,r.k,640,false);r.thumb=await jpg(t,.85);shots.push(lite(r));ui();galThumb();r.src=await jpg(c,.93);await db('shots','readwrite',s=>s.put(r));toast(`씬 ${r.scene} 컷 ${r.no} 저장`)}catch{shots=shots.filter(s=>s.id!==r.id);ui();toast('저장하지 못했어요. 저장 공간을 확인해 주세요.')}}
+$('shot').onclick=shoot;$('bMode').onclick=()=>{if(still||rec)return;S.video=!S.video;save();ui()};
+
+/* 동영상 */
+let rec=null;const recTime=()=>{const s=Math.floor((performance.now()-rec.t)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function recStart(){if(!window.MediaRecorder){toast('이 아이폰에서는 녹화가 안 돼요.');return}const mt=['video/mp4;codecs=avc1.640028','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));if(!mt){toast('이 아이폰에서는 녹화가 안 돼요.');return}
+ const L=actLines(),r=L[0].w/L[0].h,c=document.createElement('canvas'),W=r>=1?1920:1080;c.width=W;c.height=Math.round(W/r/2)*2;if(c.height>1920){c.height=1920;c.width=Math.round(1920*r/2)*2}
+ const b=base();try{const st=c.captureStream(30),m=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:14e6}),ch=[];m.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ rec={c,x:c.getContext('2d'),m,t:performance.now(),b,st:pick(S),k:K(cur)};m.onstop=async()=>{const R=rec;rec=null;const bl=new Blob(ch,{type:mt.split(';')[0]}),q={...R.b,k:R.k,st:R.st,vid:bl.type,sec:Math.round((performance.now()-R.t)/1000)};q.l1=label(q)[0];try{const t=document.createElement('canvas');t.width=640;t.height=Math.round(640*R.c.height/R.c.width);t.getContext('2d').drawImage(R.c,0,0,t.width,t.height);q.thumb=await jpg(t,.85);q.mov=await bl.arrayBuffer();await db('shots','readwrite',s=>s.put(q));shots.push(lite(q));toast(`씬 ${q.scene} 컷 ${q.no} 저장`)}catch{toast('저장하지 못했어요. 저장 공간을 확인해 주세요.')}ui();galThumb();sync()};m.onerror=()=>recStop();m.start(1000);hide()}catch{rec=null;toast('녹화를 시작하지 못했어요.')}ui()}
+const recStop=()=>{if(rec&&rec.m.state!=='inactive')rec.m.stop()};
+function recFrame(q){const{c,x}=rec,w=c.width,h=c.height,a=Mr;x.drawImage(view.cv,a.x*q,a.y*q,a.w*q,a.h*q,0,0,w,h);const L=actLines(),s=w/(L[0].w/F());x.save();overlay(x,{s,c:[w/2,h/2]},ovOpt(L,{W:w,H:h,u:w/900,mask:0,sensor:false,noMain:true,noExtra:true,guide:'',roll:null,center:false,b:null}));x.restore()}
+
+/* 저장한 컷 다시 열기 */
+async function openStill(id){const r=await db('shots','readonly',s=>s.get(id)),bmp=await img(r.src);live=pick(S);stop();cur=null;still={rec:r,bmp,changed:false};Object.assign(S,cl(r.st));if(!S.sets.some(s=>s.n===S.set))S.set=S.sets[0].n;sunT=0;selFig=-1;$('gal').hidden=true;$('start').hidden=true;$('still').hidden=false;$('still').firstChild.textContent='저장한 컷 고치는 중';view.src(bmp);hide();dial();ui()}
+const img=b=>new Promise((ok,no)=>{const i=new Image,u=url(b);i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);URL.revokeObjectURL(u);ok(c)};i.onerror=no;i.src=u});
+async function saveStill(){const r=still.rec;r.st=pick(S);r.l1=label(r)[0];try{r.thumb=await jpg(render(still.bmp,r.k,640,false),.85);await db('shots','readwrite',s=>s.put(r));shots=shots.map(s=>s.id===r.id?lite(r):s);toast('고친 내용을 저장했어요.');galThumb();closeStill(true)}catch{toast('저장하지 못했어요.')}}
+function closeStill(g){const id=still.rec.id;still=null;Object.assign(S,live);live=null;sunT=0;$('still').hidden=true;hide();dial();ui();if(on)sync();else $('start').hidden=false;if(g)viewer(id)}
+$('sDone').onclick=()=>saveStill();
+
+/* 갤러리 */
+const GA=$('gal');let gu=[],gp=null;const U=b=>{const u=url(b);gu.push(u);return u};const gclr=()=>{gu.forEach(URL.revokeObjectURL);gu=[]};
+function gallery(){if(still||rec)return;gclr();hide();const ps=[...new Set([...shots].sort((a,b)=>b.id-a.id).map(s=>s.proj))];if(!ps.includes(gp))gp=ps.includes(S.proj)?S.proj:ps[0];const L=shots.filter(s=>s.proj===gp),sc=[...new Set(L.map(s=>s.scene))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+ GA.innerHTML=`<header><h2>${ps.length>1?`<select aria-label="프로젝트" style="margin:0;width:auto;max-width:100%;font-weight:650;font-size:17px">${ps.map(p=>`<option ${p===gp?'selected':''}>${esc(p)}</option>`).join('')}</select>`:esc(gp||'저장한 컷')}</h2>${L.some(s=>!s.vid)?'<button class="pill" data-a="pdf">콘티 PDF</button><button class="pill" data-a="all">사진 모두</button>':''}<button class="x" data-a="x" aria-label="닫기">${svg('x')}</button></header>`+(L.length?`<div class="gs">${sc.map(c=>{const q=L.filter(s=>s.scene===c).sort((a,b)=>a.no-b.no);return`<h3>${gp==='예전 컷'?'처음 버전에서 저장한 컷':'씬 '+esc(c)}<small>${q.length}컷</small></h3><div class="gg">${q.map(s=>`<button data-a="o" data-v="${s.id}"><span class="im ${s.vid?'vd':''}" style="background-image:url(${U(s.thumb)})"></span><b>컷 ${s.no}</b><small>${esc(s.note||s.l1||'')}</small></button>`).join('')}</div>`}).join('')}</div>`:'<div class="em">아직 저장한 컷이 없어요.<br>흰 버튼을 누르면 씬별로 쌓여요.</div>');GA.hidden=false;
+ const se=GA.querySelector('select');if(se)se.onchange=()=>{gp=se.value;gallery()};GA.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='x'){GA.hidden=true;gclr();GA.innerHTML='';ui()}if(a==='o')viewer(+b.dataset.v);if(a==='pdf')pdf(L);if(a==='all')many(L)}}
+$('bGal').onclick=gallery;$('goGal').onclick=gallery;
+// 저장된 설정으로 잠깐 바꿔서 그림
+const withSt=(r,f)=>{const o=pick(S),st=still;Object.assign(S,cl(r.st));still={rec:r,bmp:null};try{return f()}finally{still=st;Object.assign(S,o)}};
+const big=async(r,long,band=true)=>{if(r.old)return img(r.thumb);const b=await img(r.src);return withSt(r,()=>render(b,r.k,long,band,label(r)))};
+const full=id=>{const s=shots.find(q=>q.id===id);return s.old?Promise.resolve(s):db('shots','readonly',q=>q.get(id))},fname=(r,e)=>`${r.proj}_씬${r.scene}_컷${r.no}`.replace(/[^\p{L}\p{N} ._-]/gu,'')+'.'+e;
+async function viewer(id){gclr();const r=await full(id),L=shots.filter(s=>s.proj===r.proj).sort((a,b)=>a.scene.localeCompare(b.scene,'ko',{numeric:true})||a.no-b.no),i=L.findIndex(s=>s.id===id);gp=r.proj;let file;
+ if(r.vid){const b=new Blob([r.mov],{type:r.vid});file=new File([b],fname(r,r.vid.includes('mp4')?'mp4':'webm'),{type:r.vid})}else{const c=await big(r,2400);file=new File([await jpg(c)],fname(r,'jpg'),{type:'image/jpeg'})}const u=URL.createObjectURL(file);gu.push(u);const lb=r.old?[r.l1,'','','']:withSt(r,()=>label(r));
+ GA.innerHTML=`<header><button class="pill" data-a="b">목록</button><h2>${r.old?'예전 컷':'씬 '+esc(r.scene)+' · 컷 '+r.no}</h2><button class="pill" data-a="p" ${i>0?'':'disabled style="opacity:.3"'}>이전</button><button class="pill" data-a="n" ${i<L.length-1?'':'disabled style="opacity:.3"'}>다음</button><button class="x" data-a="x" aria-label="닫기">${svg('x')}</button></header><div class="vw">${r.vid?`<video class="im" src="${u}" controls playsinline loop></video>`:`<div class="im" style="background-image:url(${u})"></div>`}<aside><p><b>${esc(lb[0])}</b></p><p>${esc(lb[1])}</p><p>${dt(r.id)}</p>${r.old?'':`<label>메모<textarea rows="2" placeholder="인물이 프레임 인">${esc(r.note)}</textarea></label>`}${r.vid||r.old?'':'<button class="pill on" data-a="e">렌즈·룩 다시 고르기</button>'}<button class="pill" data-a="s">내보내기</button><button class="pill" data-a="d">지우기</button></aside></div>`;GA.hidden=false;
+ const t=GA.querySelector('textarea');if(t)t.onchange=async()=>{r.note=t.value.trim().slice(0,200);await db('shots','readwrite',s=>s.put(r));Object.assign(shots.find(s=>s.id===id),{note:r.note});if(!r.vid){const c=await big(r,2400);file=new File([await jpg(c)],fname(r,'jpg'),{type:'image/jpeg'})}};
+ GA.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='x'){GA.hidden=true;gclr();GA.innerHTML='';ui()}if(a==='b')gallery();if(a==='p')viewer(L[i-1].id);if(a==='n')viewer(L[i+1].id);if(a==='e')openStill(id).catch(()=>toast('열지 못했어요.'));if(a==='s')share([file]);
+  if(a==='d'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지우기';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='지우기'}},3000);return}await db(r.old?'s':'shots','readwrite',s=>s.delete(id));shots=shots.filter(s=>s.id!==id);galThumb();gallery()}}}
+async function share(f){if(navigator.canShare?.({files:f})){try{await navigator.share({files:f})}catch(e){if(e.name==='NotAllowedError')ready(f);else if(e.name!=='AbortError')toast('내보내지 못했어요.')}}else for(const q of f){const a=document.createElement('a');a.href=URL.createObjectURL(q);a.download=q.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}}
+// 만드는 데 시간이 걸리면 공유 창이 막혀서, 다 된 뒤 한 번 더 누르게 함
+function ready(f){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.6);display:grid;place-content:center;gap:10px';d.innerHTML=`<button class="pill on">내보내기 (${f.length>1?f.length+'장':'준비됨'})</button><button class="pill">취소</button>`;document.body.append(d);d.onclick=e=>{if(e.target===d.children[0])share(f);if(e.target!==d)d.remove()}}
+const prep=async(L,f)=>{L=L.filter(s=>!s.vid).sort((a,b)=>a.scene.localeCompare(b.scene,'ko',{numeric:true})||a.no-b.no);const o=[];for(const[i,s]of L.entries()){$('toast').textContent=`만드는 중 ${i+1}/${L.length}`;$('toast').hidden=false;clearTimeout(tt);o.push(await f(await full(s.id),i,L.length));await new Promise(r=>setTimeout(r))}$('toast').hidden=true;return o};
+async function many(L){try{ready(await prep(L,async r=>new File([await jpg(await big(r,2400))],fname(r,'jpg'),{type:'image/jpeg'})))}catch{toast('만들지 못했어요.')}}
+async function pdf(L){try{const pg=[];let c,x;const W=1684,H=1190,fl=async()=>{if(c)pg.push({W:842,H:595,w:W,h:H,jpg:new Uint8Array(await jpg(c,.88))})};let n=0,tot=0;
+ await prep(L,async(r,i,N)=>{const p=i%4;tot=Math.ceil(N/4);if(!p){await fl();c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#111';x.textAlign='left';x.font=`700 30px ${FONT}`;x.fillText(r.proj,70,72);x.textAlign='right';x.font=`400 20px ${FONT}`;x.fillStyle='#777';x.fillText(`${++n} / ${tot}`,W-70,70)}
+  const b=await big(r,1400,false),bw=750,bh=400,bx=70+(p%2)*(bw+44),by=104+Math.floor(p/2)*530,k=Math.min(bw/b.width,bh/b.height),w=b.width*k,h=b.height*k;x.fillStyle='#f0f0ee';x.fillRect(bx,by,bw,bh);x.drawImage(b,bx+(bw-w)/2,by+(bh-h)/2,w,h);const l=r.old?[r.l1,'','','']:withSt(r,()=>label({...r,note:''}));x.textAlign='left';x.fillStyle='#111';x.font=`700 23px ${FONT}`;x.fillText(r.old?'컷 '+r.no:l[2],bx,by+bh+34);x.textAlign='right';x.font=`600 21px ${FONT}`;x.fillText(l[0],bx+bw,by+bh+34,bw*.7);x.textAlign='left';x.fillStyle='#666';x.font=`400 18px ${FONT}`;x.fillText(l[1],bx,by+bh+63,bw);if(r.note){x.fillStyle='#222';x.font=`400 19px ${FONT}`;x.fillText(r.note.replace(/\s+/g,' '),bx,by+bh+92,bw)}});
+ await fl();ready([new File([makePdf(pg)],fname({proj:gp,scene:'',no:''},'pdf').replace('_씬_컷','_콘티'),{type:'application/pdf'})])}catch{toast('만들지 못했어요.')}}
+
+/* 화각 보정 */
+let gx=[.3,.7],cs=1;const CG=[...document.querySelectorAll('#cal .g')],CC=document.querySelector('#cal canvas');
+async function calStart(r){calRole=r;gx=[.3,.7];$('cal').hidden=false;$('cd').value=r==='tele'?200:100;$('calui').firstChild.textContent=`${PHONE[r].n}: A4 종이를 가로로 붙이고 정면에서 보세요. 흰 선 두 개를 종이 양 끝에 맞추고, 종이에서 폰 렌즈까지 거리를 재서 넣으세요.`;await sync()}
+function calDraw(){const w=innerWidth,h=innerHeight,vw=vid.videoWidth||1920,vh=vid.videoHeight||1080;if(CC.width!==w*2||CC.height!==h*2){CC.width=w*2;CC.height=h*2}cs=Math.min(w/vw,h/vh);const x=CC.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w*2,h*2);if(vid.videoWidth)x.drawImage(vid,w-vw*cs,h-vh*cs,vw*cs*2,vh*cs*2);CG.forEach((g,i)=>g.style.left=gx[i]*w+'px')}
+CG.forEach((g,i)=>{g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.d=gx[i]*innerWidth-e.clientX};g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId))gx[i]=Math.min(1,Math.max(0,(e.clientX+g.d)/innerWidth))}});
+const calEnd=()=>{$('cal').hidden=true;calRole=null;sync();show('set')};$('cX').onclick=calEnd;
+$('cOk').onclick=()=>{const q=calK(Math.abs(gx[1]-gx[0])*innerWidth/cs,+$('cw').value,+$('cd').value*10,Math.max(vid.videoWidth,vid.videoHeight))/PHONE[calRole].k;if(!(q>.6&&q<1.5)){toast('값이 너무 달라요. 선 위치와 거리를 다시 확인해 주세요.');return}S.cal[calRole]=q;save();toast(PHONE[calRole].n+' '+(q*100).toFixed(1)+'%로 맞췄어요.');calEnd()};
+
+$('go').onclick=start;dial();ui();loadAll();navigator.storage?.persist?.().catch(()=>{});requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
