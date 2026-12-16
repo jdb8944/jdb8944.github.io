@@ -296,7 +296,7 @@ function paintSun() {
     const r = at(day.rise), s = at(day.set);
     $('tiles').replaceChildren(tile('일출', day.rise, r ? dir(r.az) + ' ' + Math.round(r.az) + '°' : '–'), tile('남중', top.ms, '고도 ' + Math.round(top.el) + '°'), tile('일몰', day.set, s ? dir(s.az) + ' ' + Math.round(s.az) + '°' : '–'));
     $('hours').replaceChildren(...[['아침 블루아워', day.mb, day.mg], ['아침 골든아워', day.mg, day.mge], ['저녁 골든아워', day.eg, day.eb], ['저녁 블루아워', day.eb, day.ebe]].map(([n, a, b]) => el('p', {}, el('span', { textContent: n }), `${hm(a)} – ${hm(b)}`)));
-    const pc = day.path.filter((_, i) => i % 6 === 0).map((s, i, l) => `${s.el < -6 ? '#33405a' : s.el < -4 ? '#4d7dff' : s.el < 6 ? '#ff9d3c' : '#ffe9c4'} ${(i / (l.length - 1) * 100).toFixed(1)}%`);
+    const pc = day.path.filter((_, i) => i % 6 === 0).map((s, i, l) => `${s.el < -6 ? '#55575a' : s.el < -4 ? '#7fa5c8' : s.el < 6 ? '#f0a65a' : '#f6ecd2'} ${(i / (l.length - 1) * 100).toFixed(1)}%`);
     $('min').style.setProperty('--g', `linear-gradient(90deg,${pc.join()})`);
   }
   const s = sunAt(sel, ...S.place);
@@ -320,10 +320,10 @@ function drawSky() {
       const line = (pts, color, width) => { g.lineWidth = width; g.strokeStyle = color; g.beginPath(); let on = false; for (const s of pts) { const p = s && at(s); if (far(p)) on = false; else { on ? g.lineTo(...p) : g.moveTo(...p); on = true; } } g.stroke(); };
       line(Array.from({ length: 73 }, (_, i) => ({ el: 0, az: i * 5 })), '#ffffff70', 1);
       if (day) {
-        line(day.path.map(s => s.el > -1 ? s : null), '#ffd60a', 2.5); g.font = '600 13px ' + FONT; g.textAlign = 'center';
-        for (let i = 0; i < 288; i += 12) { const s = day.path[i], p = s.el > -1 ? at(s) : null; if (far(p)) continue; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(new Date(s.ms).getHours() + '시', p[0], p[1] - 12); g.shadowBlur = 0; }
+        line(day.path.map(s => s.el > -1 ? s : null), '#ffc46b', 2.5); g.font = '600 13px ' + FONT; g.textAlign = 'center';
+        for (let i = 0; i < 288; i += 12) { const s = day.path[i], p = s.el > -1 ? at(s) : null; if (far(p)) continue; g.fillStyle = '#ffc46b'; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(new Date(s.ms).getHours() + '시', p[0], p[1] - 12); g.shadowBlur = 0; }
         const s = sunAt(sel, ...S.place), p = at(s);
-        if (!far(p)) { g.lineWidth = 4; g.strokeStyle = s.el > -.833 ? '#ffd60a' : '#999'; g.beginPath(); g.arc(p[0], p[1], 18, 0, 7); g.stroke(); }
+        if (!far(p)) { g.lineWidth = 4; g.strokeStyle = s.el > -.833 ? '#ffc46b' : '#999'; g.beginPath(); g.arc(p[0], p[1], 18, 0, 7); g.stroke(); }
       }
     }
     drawTape(); paint();
@@ -334,7 +334,7 @@ function drawTape() {
   const [g, w, h] = canvas($('tape')), c = look ?? 180, pd = w / 62; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let a = Math.ceil((c - 32) / 5) * 5; a <= c + 32; a += 5) {
     const x = w / 2 + (a - c) * pd, b = wrap(a), big = b % 10 === 0; if (Math.abs(x - w / 2) < 34) continue;
-    g.globalAlpha = Math.max(.12, 1 - Math.abs(x - w / 2) / (w / 2)) * (look == null ? .4 : 1); g.fillStyle = '#a3a8ac';
+    g.globalAlpha = Math.max(.12, 1 - Math.abs(x - w / 2) / (w / 2)) * (look == null ? .4 : 1); g.fillStyle = '#b9b8b4';
     g.fillRect(x - .5, 8, 1, big ? 8 : 4); if (big) { g.font = '12px ' + FONT; g.fillText(b % 90 === 0 ? DIR[b / 45] : b, x, 28); }
   }
   g.globalAlpha = 1; g.fillStyle = '#f4f5f5'; g.font = '600 16px ' + FONT; g.fillText(look == null ? '방향 –' : Math.round(look) % 360 + '°', w / 2, h / 2);
@@ -368,10 +368,10 @@ function paint() {
   }
   if ($('msg').textContent !== m) $('msg').replaceChildren(...(m ? [el('span', { textContent: m })] : []));
   const v = value(now), bk = $('kb').lastChild, bt = $('tb').lastChild;
-  put('k', v ? comma(v.k) : '– –'); put('tint', v ? tintS(v.t) : ''); $('tint').style.color = !v || Math.abs(v.t) < .7 ? '' : v.t > 0 ? '#5fe07a' : '#ff86c0';
+  put('k', v ? comma(v.k) : '– –'); put('tint', v ? tintS(v.t) : ''); $('tint').style.color = !v || Math.abs(v.t) < .7 ? '' : v.t > 0 ? '#8fd39c' : '#f0a3c5';
   bk.hidden = bt.hidden = !v;
   if (v) { bk.style.left = clamp((v.k - 2000) / 60 , 0, 100) + '%'; bt.style.left = clamp((5 - v.t) * 10, 0, 100) + '%'; }
-  put('scene', '장면 전체 ' + (scene ? comma(value(tune(scene, S.pts)).k) + 'K' : '–'));
+  { const sk = scene && value(tune(scene, S.pts)).k, d = sk && v ? Math.round((v.k - sk) / 10) * 10 : null; put('scene', '장면 전체 ' + (sk ? comma(sk) + 'K' : '–')); put('sdiff', d == null ? '' : Math.abs(d) < 30 ? '거의 같아요' : comma(Math.abs(d)) + 'K ' + (d > 0 ? '더 높아요' : '더 낮아요')); }
   if (flashRef) { const f = x => x ? `${comma(x.k)}K · ${tintT(x.t)}` : '–'; put('cR', f(flashRef)); put('cN', f(v)); put('cD', v ? diff(flashRef, v) : '–'); }
   for (const id of ['lock', 'read', 'shot', 'exShot', 'tFlip']) $(id).disabled = !track || busy;
   $('tHold').disabled = !now; $('tBlur').setAttribute('aria-pressed', S.blur); $('tFlip').setAttribute('aria-pressed', front);

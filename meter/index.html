@@ -5,7 +5,7 @@
 <title>ICF 미터</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0c0d">
+<meta name="theme-color" content="#2b2b2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,6 +37,7 @@
     <div class="row"><label class="sel">기준광<select id="ref"></select></label><button class="btn w" id="lock" style="min-height:54px">기준 잡기</button></div>
   </section>
 
+  <div id="paper">
   <div id="view">
     <video id="v" playsinline muted autoplay></video>
     <canvas id="sky" hidden></canvas>
@@ -45,12 +46,14 @@
     <div id="flash"></div>
     <div id="start"><p id="startText">카메라를 켤게요</p><button id="go" class="btn w" style="min-height:52px;padding:0 34px">시작</button></div>
   </div>
+  <div id="foot"><div class="fc"><span id="scene"></span><span id="sdiff"></span></div><div class="fs"><b id="clock"></b><span id="pos"></span></div></div>
+  </div>
 
   <section class="panel" id="color">
     <div id="tools">
       <button id="tEx" data-i="expo">노출 도구</button><button id="tHold" data-i="lock">고정</button><button id="tBlur" data-i="blur">흐리게</button><button id="tHist" data-i="clock">기록</button><button id="tFlip" data-i="flip">앞 카메라</button>
     </div>
-    <button id="read" aria-label="색온도, 누르면 다시 재기"><b id="k">– –</b><i>K</i><span id="tint"></span><span id="scene"></span></button>
+    <button id="read" aria-label="색온도, 누르면 다시 재기"><b id="k">– –</b><i>K</i><span id="tint"></span></button>
     <button id="cond" aria-label="촬영 조건 바꾸기"></button>
     <div class="scale"><div id="kl"></div><div class="bar" id="kb"><u hidden></u></div></div>
     <div class="scale"><div id="tl"></div><div class="bar" id="tb"><u hidden></u></div></div>
@@ -61,9 +64,9 @@
     <canvas id="tape"></canvas>
     <div class="tiles" id="tiles"></div>
     <div id="hours" hidden></div>
-    <div class="time"><p><b id="clock"></b><span id="pos"></span></p><input type="range" id="min" min="0" max="1439" aria-label="시각"></div>
+    <div class="time"><input type="range" id="min" min="0" max="1439" aria-label="시각"></div>
     <div class="ctl"><div style="display:flex"><label class="pick"><span data-i="cal"></span>날짜<input type="date" id="date"></label></div><button class="shut" data-shot aria-label="지금 값 저장"></button><button class="z" data-lens aria-label="렌즈 바꾸기"></button></div>
-    <div class="row" style="padding:8px"><button class="btn" id="now">지금</button><button class="btn" id="align">해에 맞추기</button><button class="btn" id="sHist">기록</button></div>
+    <div class="row"><button class="btn" id="now">지금</button><button class="btn" id="align">해에 맞추기</button><button class="btn" id="sHist">기록</button></div>
   </section>
 </main>
 
@@ -106,7 +109,7 @@
   <h3>열 때 첫 화면</h3><div class="row"><button class="btn" data-first="color">색온도</button><button class="btn" data-first="sun">해</button></div>
   <h3>망원 렌즈 배율</h3><div class="row"><button class="btn" data-tele="3">3×</button><button class="btn" data-tele="5">5×</button></div>
   <h3>마지막으로 읽은 사진 정보</h3><p id="diag">아직 없음</p>
-  <div class="row" style="margin-top:16px"><span style="color:var(--m)">2026. 12. 16. · 3</span><button class="btn" id="reload">새로고침</button></div>
+  <div class="row" style="margin-top:16px"><span style="color:var(--m)">2026. 12. 16. · 4</span><button class="btn" id="reload">새로고침</button></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script src="core.js"></script><script src="app.js"></script>
