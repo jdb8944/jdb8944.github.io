@@ -1,0 +1,4 @@
+sound.wav
+- SLR: "camera-shutter" from freedesktop.org sound theme, recorded by Freesound user horsthorstensen (freesound.org 72714), CC BY-SA. Trimmed and levelled.
+- Mirror, Compact, Detent, Soft: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0.
+- Click: UI Audio by Kenney (kenney.nl), CC0.
