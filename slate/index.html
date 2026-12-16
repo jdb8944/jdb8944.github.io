@@ -9,12 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Slate">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#2b2b2a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}html{background:#000;overscroll-behavior:none}body{margin:0;overscroll-behavior:none}</style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Cormorant+Garamond:wght@600&display=swap">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}html{background:#242423;overscroll-behavior:none}body{margin:0;overscroll-behavior:none}</style>
 <style>
 /* 레이아웃: 판 하나, 가로 줄 단위 — PRODUCTION·PROJECT·DATE / TEST·SCENE / [CAMERA] BODY·LENS·FILTER·WB / [FORMAT] RES·FPS·CODEC·GAMMA / [EXPOSURE] ISO MODE·EI·ANGLE·T-STOP·ND / [LIGHT] KEY ±(자동)·KEY·FILL·BACK / [MOVE] SUPPORT·HANDHELD RIG·STAB / NOTES */
 :root{
@@ -145,6 +143,24 @@ body.shoot .ntb{display:none}
   .c.lastodd{grid-column:span 2}
   .r.notesrow .c{grid-column:span 2}
 }
+
+/* ICF 앱 공통 디자인(인화지): 회색 벽 #383837→#242423, 종이 #e6e3dc→#d3cfc6, 유리 단추, 고른 것은 흰색, 켜진 것은 호박색 #ffc46b. 파인더·미터·썬·슬레이트가 같은 값을 씀 */
+
+:root{--ground:linear-gradient(#383837,#242423);--board:#1f1f1e;--rule:rgba(255,255,255,.17);--ink:#f8f7f4;--label:#b3b1ab;--faint:rgba(255,255,255,.2);--sheet:#333332;--pp:linear-gradient(#e6e3dc,#d3cfc6);--gl:rgba(255,255,255,.1);--gsh:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.16),0 5px 16px rgba(0,0,0,.16);--f-kr:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;--f-num:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+:root.bright{--ground:#cbc8c0;--board:#fff;--rule:rgba(0,0,0,.28);--ink:#111;--label:#5c5a55;--faint:rgba(0,0,0,.22);--sheet:#efede8;--gl:rgba(255,255,255,.55);--gsh:inset 0 0 0 .5px rgba(0,0,0,.14),0 4px 12px rgba(0,0,0,.1)}
+body{font-variant-numeric:tabular-nums;background:none}body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--ground)}
+.wrap{height:auto;min-height:100%;gap:10px;padding-block:10px 12px}
+.tb button{font-size:13px;font-weight:600;color:var(--ink);letter-spacing:0;background:var(--gl);border:0;box-shadow:var(--gsh);border-radius:18px;min-height:36px;padding:0 16px}#bLink.on{color:var(--ink)}
+.board{flex:1 0 auto;background:linear-gradient(var(--rule),var(--rule)),linear-gradient(var(--board),var(--board));border:9px solid #dedbd3;border-radius:24px;gap:1px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.34),0 1px 2px rgba(0,0,0,.3)}.r{gap:1px}:root.bright .board{border-color:#f6f4ef}
+.gl2{background:#dedbd3;color:#1c1c1b;box-shadow:none;letter-spacing:.02em;text-transform:none;font-size:max(13px,calc(var(--u)*1.35))}:root.bright .gl2{background:#dedbd3}
+.c .k{font-weight:500;letter-spacing:.01em;text-transform:none}.c .v,.c .v.num{font-weight:600;letter-spacing:-.02em}
+.c.hl{background:#f6f5f2;box-shadow:none}.c.hl .k,.c.hl .k .off,.c.hl .v,.c.hl .v.empty,.c.hl .st button{color:#1c1c1b}.c.hl .icf{background:#1c1c1b}.c.hl .st{border-left-color:rgba(0,0,0,.2)}.c.hl .st button+button{border-top-color:rgba(0,0,0,.2)}:root.bright .c.hl{background:#1c1c1b}:root.bright .c.hl :is(.k,.off,.v,.st button){color:#fff!important}
+.ntb button,.hlb{border-radius:15px;border:0;background:var(--gl);box-shadow:var(--gsh);color:var(--ink);letter-spacing:0;font-weight:600;font-size:12.5px;padding:7px 13px}.ntb button.on,.hlb.on{background:var(--ink);color:var(--board)}
+.sheet{border-top:0;border-radius:30px 30px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.35)}.sheet h3{font-size:18px;letter-spacing:-.01em;color:var(--ink);font-weight:600}
+.chip{border:0;border-radius:22px;background:var(--gl);box-shadow:var(--gsh);font-weight:500;font-size:17px;min-height:44px;padding:0 17px}.chip.on{background:var(--ink);color:var(--board);font-weight:600}
+.row input{border-radius:22px;border:0;background:var(--gl);box-shadow:var(--gsh);padding:11px 18px;font-weight:500}.row button,.drow button,.drow .ghostb{border-radius:22px;min-height:44px;padding:0 22px;letter-spacing:0;font-weight:600}.drow .ghostb{border:0;background:var(--gl);box-shadow:var(--gsh);color:var(--ink)}
+.qr{border-radius:18px}.lkst{letter-spacing:0;font-size:13px}.readout{font-weight:500;letter-spacing:-.04em}
+@media (max-width:760px){.board{overflow:visible}.r:first-child>.c:first-child{border-top-left-radius:14px}.r:first-child>.c:nth-child(2){border-top-right-radius:14px}.r.notesrow .c{border-radius:0 0 14px 14px}}
 </style>
 </head>
 <body>
