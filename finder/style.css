@@ -62,3 +62,5 @@ label{display:block;font-size:13px;color:var(--dim);margin:10px 0}input:not([typ
 #calui{position:absolute;left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);bottom:calc(var(--b)*.5 + 8px);border-radius:18px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end}#calui label{margin:0;flex:1 1 90px}#calui p{flex:1 1 100%;margin:0;font-size:13px}
 #toast{pointer-events:none;position:fixed;z-index:9;left:var(--ix,50%);bottom:max(var(--b),14px);transform:translateX(-50%);background:var(--ink);color:#111;border-radius:18px;padding:8px 18px;font-size:14px;font-weight:550;max-width:90%}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#ps{position:fixed;z-index:3;left:var(--ix,50%);bottom:calc(max(var(--b),14px) + 46px);transform:translateX(-50%);box-shadow:0 4px 14px rgba(0,0,0,.4)}
