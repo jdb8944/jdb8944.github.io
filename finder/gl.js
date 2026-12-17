@@ -30,7 +30,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,Z.y-gl_FragCoord.y);vec2 t=(p-C)/S;if(rot
  if(hasL==1){vec3 q=c;if(ilog>0){q=pow(c,vec3(2.2));q=gm*(q*(1.+5.*q*q));q=ilog==1?vec3(lc(q.r),lc(q.g),lc(q.b)):vec3(sl(q.r),sl(q.g),sl(q.b));q=clamp(q,0.,1.);}
   float n=float(textureSize(l,0).x);vec3 r=texture(l,q*(n-1.)/n+.5/n).rgb;c=mix(c,r,amt);}
  o=vec4(c,1);}`;
-class View{constructor(cv){this.cv=cv;const g=this.g=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});if(!g)throw Error('webgl2');
+class View{constructor(cv,alpha=false){this.cv=cv;const g=this.g=cv.getContext('webgl2',{antialias:false,alpha,preserveDrawingBuffer:true,powerPreference:'high-performance'});if(!g)throw Error('webgl2');
   const sh=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(x));return x},p=g.createProgram();
   g.attachShader(p,sh(g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}'));g.attachShader(p,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(p);g.useProgram(p);
   this.u={};for(const n of['v','l','C','Q','Z','S','amt','ev','ct','sa','wb','hasL','ilog','gm','rot'])this.u[n]=g.getUniformLocation(p,n);
@@ -40,7 +40,7 @@ class View{constructor(cv){this.cv=cv;const g=this.g=cv.getContext('webgl2',{ant
  src(s){const g=this.g;g.activeTexture(g.TEXTURE0);try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,s);this.ok=true}catch{}}
  lut(L){if(L===this.cur)return;this.cur=L;if(!L)return;const g=this.g;g.activeTexture(g.TEXTURE1);g.texImage3D(g.TEXTURE_3D,0,g.RGBA8,L.n,L.n,L.n,0,g.RGBA,g.UNSIGNED_BYTE,L.d)}
  // q: 영상 절반 범위, c: 중심 px, s: 탄젠트 1당 px
- draw(q,c,s,o){const g=this.g,u=this.u,w=this.cv.width,h=this.cv.height;g.viewport(0,0,w,h);this.lut(o.lut||null);
+ draw(q,c,s,o){const g=this.g,u=this.u,w=this.cv.width,h=this.cv.height;g.viewport(0,0,w,h);if(o.clip){const[a,b,W,H]=o.clip.map(Math.round);g.disable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.enable(g.SCISSOR_TEST);g.scissor(a,h-b-H,W,H)}else g.disable(g.SCISSOR_TEST);this.lut(o.lut||null);
   g.uniform2f(u.C,c[0],c[1]);o.rot?g.uniform2f(u.Q,q.y,q.x):g.uniform2f(u.Q,q.x,q.y);g.uniform2f(u.Z,w,h);g.uniform1f(u.S,s);g.uniform1f(u.amt,o.amt??1);g.uniform1f(u.ev,o.ev||0);g.uniform1f(u.ct,1+(o.ct||0));g.uniform1f(u.sa,1+(o.sa||0));
   const t=o.wb||0,m=o.ti||0,k=[Math.pow(2,t*.55),Math.pow(2,-m*.35),Math.pow(2,-t*.55)],y=k[0]*LUM[0]+k[1]*LUM[1]+k[2]*LUM[2];g.uniform3f(u.wb,k[0]/y,k[1]/y,k[2]/y);
   g.uniform1i(u.hasL,o.lut?1:0);g.uniform1i(u.rot,o.rot?1:0);g.uniform1i(u.ilog,o.lut?o.ilog||0:0);const M=o.ilog?toGamut(o.ilog):[[1,0,0],[0,1,0],[0,0,1]];g.uniformMatrix3fv(u.gm,false,[0,1,2].flatMap(j=>M.map(r=>r[j])));g.drawArrays(g.TRIANGLES,0,3)}}

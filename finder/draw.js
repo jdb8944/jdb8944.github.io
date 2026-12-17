@@ -32,6 +32,7 @@ function guideLines(x,g,r){const{x:a,y:b,w,h}=r,L=(...p)=>{x.moveTo(a+p[0]*w,b+p
 const LC=['#ffffff','#ffd479','#ff8f7d','#9be7a6','#c9b0ff','#6ec8ff','#ff4438','#111111'];
 // V:{s,c} fr:메인 프레임(px) o: 내용
 function overlay(x,V,o){const u=o.u||1,P=(a,b)=>[V.c[0]+a*V.s,V.c[1]+b*V.s],box=(w,h)=>({x:V.c[0]-w*V.s/2,y:V.c[1]-h*V.s/2,w:w*V.s,h:h*V.s}),M=box(o.main.w/o.f,o.main.h/o.f);
+ if(o.clip){const[a,b,w,h]=o.clip;x.save();x.beginPath();x.rect(a-1,b-1,w+2,h+2);x.clip()}
  for(const f of[...o.figs].sort((a,b)=>b.d-a.d)){const p=P(f.x,f.y),k=V.s/f.d;x.save();x.translate(...p);x.save();x.globalAlpha=.28;x.fillStyle='#000';x.beginPath();x.ellipse(0,0,(f.t==='car'?2.3:.3)*k,(f.t==='car'?.18:.07)*k,0,0,7);x.fill();x.restore();x.scale(f.flip?-k:k,-k);figure(x,f.t,CLOTH[f.c||0]);x.restore()}
  for(const s of o.pen){x.save();x.strokeStyle=s.c;x.fillStyle=s.c;x.lineWidth=s.w*V.s;x.lineCap=x.lineJoin='round';const p=s.p.map(q=>P(...q));x.beginPath();x.moveTo(...p[0]);for(const q of p.slice(1))x.lineTo(...q);if(p.length===1)x.lineTo(p[0][0]+.1,p[0][1]);x.stroke();
   if(s.a&&p.length>2){const e=p.at(-1),b=p[Math.max(0,p.length-8)],t=Math.atan2(e[1]-b[1],e[0]-b[0]),r=s.w*V.s*4.5;x.beginPath();x.moveTo(e[0]+Math.cos(t)*r*.6,e[1]+Math.sin(t)*r*.6);for(const d of[2.5,-2.5])x.lineTo(e[0]+Math.cos(t+d)*r,e[1]+Math.sin(t+d)*r);x.closePath();x.fill()}x.restore()}
@@ -39,7 +40,6 @@ function overlay(x,V,o){const u=o.u||1,P=(a,b)=>[V.c[0]+a*V.s,V.c[1]+b*V.s],box=
  if(o.sun){const s=o.sun;x.save();x.lineWidth=2*u;x.lineJoin='round';x.strokeStyle='#ffd479';x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=3*u;let on=false;x.beginPath();for(const p of s.path){if(!p){on=false;continue}const q=P(...p);on?x.lineTo(...q):x.moveTo(...q);on=true}x.stroke();
   x.font=`600 ${12*u}px ${o.font}`;x.textAlign='center';x.fillStyle='#ffe6ad';for(const[p,t]of s.hours){const q=P(...p);x.beginPath();x.arc(...q,3*u,0,7);x.fill();x.fillText(t,q[0],q[1]-9*u)}
   if(s.now){const q=P(...s.now);x.fillStyle='#ffd479';x.beginPath();x.arc(...q,11*u,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2*u;x.stroke()}x.restore()}
- if(o.clip){const[a,b,w,h]=o.clip;x.fillStyle='#2b2b2a';x.beginPath();x.rect(0,0,o.W,o.H);x.rect(a,b,w,h);x.fill('evenodd');x.save();x.beginPath();x.rect(a-1,b-1,w+2,h+2);x.clip()}
  x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=2*u;
  if(o.guide){x.lineWidth=u;x.strokeStyle='rgba(255,255,255,.55)';guideLines(x,o.guide,M)}
  const lab=(t,a,b,c)=>{x.font=`600 ${11*u}px ${o.font}`;x.textAlign='left';x.fillStyle=c;x.fillText(t,a,b)};
