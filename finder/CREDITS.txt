@@ -2,3 +2,9 @@ sound.wav
 - SLR: "camera-shutter" from freedesktop.org sound theme, recorded by Freesound user horsthorstensen (freesound.org 72714), CC BY-SA. Trimmed and levelled.
 - Mirror, Compact, Detent, Soft: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0.
 - Click: UI Audio by Kenney (kenney.nl), CC0.
+
+Sun mode
+- Map: Leaflet 1.9.4 (leafletjs.com), BSD-2-Clause. Map data (c) OpenStreetMap contributors, satellite imagery Esri, Maxar, Earthstar Geographics. Place search: Nominatim (OpenStreetMap).
+- Magnetic declination: World Magnetic Model 2025 via naturalatlas/geomagnetism, Apache-2.0.
+- Time zones: tz-lookup (darkskyapp), CC0.
+- Sun position: NOAA solar calculator formulas.
