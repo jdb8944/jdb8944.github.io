@@ -1771,7 +1771,7 @@ function render(){VIEW.mode==='home'?renderHome():renderWork();try{sfAfter()}cat
 
 // ================= 홈 =================
 // 프로젝트 표지 글씨 (시나리오 표지에서 딴 제목)
-const PTITLE={'소여의 모험':'프로젝트/소여의모험/title.png','호모스킨':'프로젝트/호모스킨/title.png','호모 스킨':'프로젝트/호모스킨/title.png'};
+const PTITLE={'소여의 모험':'프로젝트/소여의모험/title.png','호모스킨':'프로젝트/호모스킨/title.png','호모 스킨':'프로젝트/호모스킨/title.png','여름의 노래':'프로젝트/여름의노래/title.png','여름의노래':'프로젝트/여름의노래/title.png'};
 function coverHTML(p){
   const t=PTITLE[p.name];
   if(t)return `<div class="cover one tcov"><div class="ctitle"><img src="${t}" alt="${esc(p.name)}"></div></div>`;
