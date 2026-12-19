@@ -39,7 +39,7 @@
   function applyUnits(map, removed){
     // map: key -> json string (적용할 것), removed: [key]
     var proj = (typeof PROJ !== 'undefined') ? PROJ : null, projCh = false;
-    var lp = null, lpCh = false, notes = [], skCh = false, bdPuts = [];
+    var lp = null, lpCh = false, notes = [], skCh = false, bdPuts = []; var delNotes = [];
     function lpLoad(){ if (!lp) lp = lpAll(); return lp; }
     function lpProj(id){ var a = lpLoad(); var p = a.find(function(x){ return x.id === id; }); if (!p) { p = { id: id, scenes: [] }; a.push(p); } return p; }
     Object.keys(map).forEach(function(key){
@@ -63,7 +63,8 @@
       else if (t[0] === 's') { var a2 = lpLoad(); var p2 = a2.find(function(x){ return x.id === t[1]; }); if (p2) { p2.scenes = (p2.scenes || []).filter(function(s){ return s.id !== t[2]; }); lpCh = true; } }
       else if (t[0] === 'k' && typeof SKETCH !== 'undefined') { delete SKETCH[t[1]]; skCh = true; }
       else if (t[0] === 'b' && typeof BDALL !== 'undefined') { Object.keys(BDALL).forEach(function(kk){ if (kk.indexOf(t[1] + '#') === 0) bdPuts.push([kk, null]); }); }
-      // 노트 문서 삭제는 따로 하지 않아요(노트 쪽에서 프로젝트 삭제 때 함께 지워져요)
+      // 다른 기기에서 지운 프로젝트: 이 기기에 남은 그 프로젝트의 노트 문서도 지워요
+      if (t[0] === 'p' && window.NOTE && NOTE.deleteDoc) delNotes.push(t[1]);
     });
     var jobs = [];
     if (projCh) lsSet('refProjects', JSON.stringify(proj));
@@ -71,6 +72,7 @@
     if (notes.length && window.NOTE && NOTE.importDocs) jobs.push(NOTE.importDocs(notes));
     if (skCh && typeof skSave === 'function') jobs.push(skSave());
     bdPuts.forEach(function(x){ if (typeof bdAllPut === 'function') jobs.push(bdAllPut(x[0], x[1])); });
+    delNotes.forEach(function(pid){ try { jobs.push(Promise.resolve(NOTE.deleteDoc(pid))); } catch (e) {} });
     return Promise.all(jobs).then(function(){ return { proj: projCh, lp: lpCh, notes: notes.length, other: skCh || bdPuts.length }; });
   }
 
@@ -122,6 +124,13 @@
         var body = { j: j, t: Date.now(), c: CID };
         return DB.doc(COLL + '/' + key).set(body).then(function(){ LAST[key] = hv; REMOTE[key] = body; status('저장됨'); });
       }); });
+    });
+    // 지운 프로젝트의 노트 문서도 같이 지워요 (남아 있으면 다른 기기에서 프로젝트가 다시 생겨요)
+    var goneP = {}; Object.keys(LAST).forEach(function(key){ if (!(key in U) && key.indexOf('p~') === 0) goneP[key.slice(2)] = 1; });
+    Object.keys(REMOTE).forEach(function(key){
+      if (key.indexOf('n~') !== 0 || key in U) return;
+      var r; try { r = JSON.parse(REMOTE[key].j || '{}').ref; } catch (e) { return; }
+      if (r && goneP[r]) jobs.push(function(){ return DB.doc(COLL + '/' + key).delete().then(function(){ delete LAST[key]; delete REMOTE[key]; }); });
     });
     Object.keys(LAST).forEach(function(key){
       if (key in U) return;
