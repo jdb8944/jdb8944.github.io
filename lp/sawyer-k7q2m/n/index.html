@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>window.APPVER="1797669873";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
+<script>window.APPVER="1797729430";(()=>{const chk=()=>fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{v=v.trim();if(v&&v!==window.APPVER){const busy=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(busy)return;try{if(sessionStorage.getItem("vreload")===v)return;sessionStorage.setItem("vreload",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{});chk();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});window.addEventListener("pageshow",e=>{if(e.persisted)chk()});setInterval(()=>{if(document.visibilityState==="visible")chk()},180000)})();</script>
 <script src="chunks.js?v=2"></script>
 <script src="phone.js?v=w1"></script>
 <script src="films_all.js?v=w2"></script>
@@ -3323,7 +3323,7 @@ function drawField(p){const m=document.getElementById('main');if(!m)return;if(FD
     document.getElementById('fdprog').innerHTML=`<em>${D}</em> / ${T}컷 찍음 · 남은 ${T-D}`;
     const tb=document.querySelector('.tab[data-t="field"]');if(tb)tb.textContent='현장 콘티 '+D+'/'+T};
   W.addEventListener('click',e=>{
-    {const pc=FDV.pic&&e.target.closest('.fdpc');if(pc){const vis=[...pc.querySelectorAll('.fdim>.fdimg:not(.fx-hide) img')];const hit=(e.target.closest('.fdimg')||{}).querySelector?e.target.closest('.fdimg').querySelector('img'):vis[0];const ref=pc.querySelector('img[data-lb]');const base=ref?LB[+ref.dataset.lb]:{lab:'',n:''};const L=vis.map(i=>({src:i.currentSrc||i.src,lab:base.lab,n:base.n,cut:base.cut}));if(L.length){ctLB(L,Math.max(0,vis.indexOf(hit)))}return}}
+    {const pc=FDV.pic&&e.target.closest('.fdpc');if(pc){const L=[];let start=0;const hitEl=e.target.closest('.fdimg');W.querySelectorAll('.fdpc').forEach(t=>{const vis=[...t.querySelectorAll('.fdim>.fdimg:not(.fx-hide) img')];if(!vis.length)return;const ref=t.querySelector('img[data-lb]');const base=ref?LB[+ref.dataset.lb]:{lab:'',n:''};vis.forEach((i,j)=>{if(t===pc&&((hitEl&&hitEl.contains(i))||(!hitEl&&j===0)))start=L.length;L.push({src:i.currentSrc||i.src,lab:base.lab,n:base.n,cut:base.cut})})});if(L.length){ctLB(L,start)}return}}
     const b=e.target.closest('.fdck,.fdimg,.fdwrap.fold .fdr.on');if(b){const r=b.closest('.fdr');const key=r.dataset.ck;if(F[key])delete F[key];else F[key]=Date.now();sync();fdSave(p);fdPush(p,key,F[key]||null);return}
     const a=e.target.closest('.fdall');if(a){const sec=a.closest('.fdsc');const rs=[...sec.querySelectorAll('.fdr')];const all=rs.every(r=>F[r.dataset.ck]);rs.forEach(r=>{const k=r.dataset.ck;if(all){if(F[k]){delete F[k];fdPush(p,k,null)}}else if(!F[k]){F[k]=Date.now();fdPush(p,k,F[k])}});sync();fdSave(p);return}
     const im=e.target.closest('img[data-lb]');if(im){ctLB(LB,+im.dataset.lb);return}
