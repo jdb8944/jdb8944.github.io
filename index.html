@@ -4053,6 +4053,7 @@ function cgCaseFull(k){const c=CGK[k],[t,y,h]=cgT(k);if(CGV5.has(k))return cgRep
     ${h?`<a class="cgk-go" href="${h}"><span class="mono">Project</span><b>${esc(t)} →</b></a>`:""}
    </div></article>`}
 const CGP2={"f0": ["#101418", "#2a2a27", "#3c494c", "#586264", "#8c9293", "#dde1e0"], "f34": ["#20080d", "#0d0e33", "#3f1d22", "#684135", "#a67664", "#cdccbd"], "f1": ["#1c1a14", "#352f25", "#514839", "#6c6a5e", "#92968d", "#c5c7bb"]};
+const CGON=new Set(["f35"]);/* 컬러탭에 보일 케이스 */
 const CGIX=[
  {k:"f35",img:"img/cgk/f35/f35e_17.webp",bc:"",line:"따뜻한 집, 그 아래 깔린 어둠.",go:"#color-f35"},
  {k:"f1",img:"img/cgk/f1/mk_69_1262.webp",bc:"f1hq",line:"두 세계를 색온도로 나누고, 끝에서 번지게 한다.",go:"#color-f1"},
@@ -4081,7 +4082,7 @@ let CXP=[];let cxT=0;
 function colorView(){
   const cols=FO.filter(i=>isCol(F[i]));
   const PAL=k=>{if(CGPAL[k])return CGPAL[k];const c=CGK[k];if(c&&c.pal&&c.pal[c.hero])return [c.pal[c.hero],c.pal[c.hero].map(()=>1)];if(CGP2[k])return [CGP2[k],CGP2[k].map(()=>1)];return [[],[]]};
-  const IT=CGIX.map((x,n)=>{const [t,y,h]=cgT(x.k),c=CGK[x.k],hero=c?c.hero:"";return {...x,t,y,n,href:x.go||h,a:hero?cgImg(x.k,hero):x.img,b:hero?cgImg(x.k,hero+"_709"):"",pal:PAL(x.k),real:c&&c.r709&&c.r709[hero]}});
+  const IT=CGIX.filter(x=>CGON.has(x.k)).map((x,n)=>{const [t,y,h]=cgT(x.k),c=CGK[x.k],hero=c?c.hero:"";return {...x,t,y,n,href:x.go||h,a:hero?cgImg(x.k,hero):x.img,b:hero?cgImg(x.k,hero+"_709"):"",pal:PAL(x.k),real:c&&c.r709&&c.r709[hero]}});
   /* 1. 팔레트 벽 */
   const wall=`<section class="cv-wall"><div class="cw-row">${IT.map(x=>`<a class="cw-c" href="${x.href}"><span class="cw-pal">${x.pal[0].map((c,i)=>`<i style="background:${c};flex:${x.pal[1][i]||1}"></i>`).join("")}</span><span class="cw-im" style="background-image:url('${x.a}')"></span><span class="cw-t"><span class="mono">${String(x.n+1).padStart(2,"0")} · ${x.y}</span><b>${esc(x.t)}</b><i>${esc(x.line)}</i></span></a>`).join("")}</div></section>`;
   /* 2. 비교 그리드 */
@@ -4091,9 +4092,9 @@ function colorView(){
   /* 3. 목록 + 미리보기 */
   const list=`<section class="cv-list wrap"><ol class="cl2">${IT.map((x,i)=>`<li><a href="${x.href}" data-i="${i}"${i?"":' class="on"'}><span class="mono">${String(x.n+1).padStart(2,"0")}</span><b>${esc(x.t)}</b><span class="cl2-pal">${x.pal[0].map((c,j)=>`<i style="background:${c};flex:${x.pal[1][j]||1}"></i>`).join("")}</span></a></li>`).join("")}</ol>
     <figure class="cl2-pv">${IT.map((x,i)=>`<div class="cl2-s${i?"":" on"}" data-i="${i}"><img src="${x.a}" alt="" loading="lazy"><figcaption><span class="mono">${x.y}</span><b>${esc(x.t)}</b><i>${esc(x.line)}</i></figcaption></div>`).join("")}</figure></section>`;
-  const imgs=IT.map(x=>x.a).concat(Object.keys(CGK).flatMap(k=>CGK[k].ch.slice(0,3).map(z=>cgImg(k,z[0])))).sort(()=>Math.random()-.5);
+  const imgs=IT.map(x=>x.a).concat(Object.keys(CGK).filter(k=>CGON.has(k)).flatMap(k=>CGK[k].ch.slice(0,3).map(z=>cgImg(k,z[0])))).sort(()=>Math.random()-.5);
   const band=IT.flatMap(x=>x.pal[0].map((col,i)=>[col,x.pal[1][i]||1]));
-  const ALL=IT.map(x=>({k:x.k,t:x.t,y:x.y,href:x.href,a:x.a,b:x.real?x.b:"",line:x.line,cat:CGCAT(x.k),cmp:1})).concat(Object.keys(CGT).map(k=>{const [t,y]=cgT(k);return {k,t,y,href:"#color-"+k,a:HQU(k,CGT[k].h||0,1),b:"",line:CGT[k].line,cat:CGT[k].cat,cmp:0}}));
+  const ALL=IT.map(x=>({k:x.k,t:x.t,y:x.y,href:x.href,a:x.a,b:x.real?x.b:"",line:x.line,cat:CGCAT(x.k),cmp:1})).concat(Object.keys(CGT).filter(k=>CGON.has(k)).map(k=>{const [t,y]=cgT(k);return {k,t,y,href:"#color-"+k,a:HQU(k,CGT[k].h||0,1),b:"",line:CGT[k].line,cat:CGT[k].cat,cmp:0}}));
   const n=k=>ALL.filter(x=>x.cat===k).length;
   {const R=IT.filter(x=>x.real).map(x=>{const c=CGK[x.k],ns=c.ch.map(z=>z[0]).filter(n=>n!==c.hero&&c.r709[n]);return [c.hero,ns[Math.floor(ns.length/2)]].filter(Boolean).map(n=>({k:x.k,t:x.t,h:x.href,n}))});CXP=[];for(let r=0;r<2;r++)R.forEach(a=>{if(a[r])CXP.push(a[r])})}
   return `<div class="view cgv cx">
@@ -4234,7 +4235,7 @@ function cgClean(k){const c=CGK[k],[t,y,h]=cgT(k),cat=CGCAT(k),why=Array.isArray
     ${c.spec?`<dl class="cc-sp">${c.spec.map(([a,b])=>`<div><dt class="mono">${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`:""}</section>
    <section class="cc-g wrap">${cuts.some(n=>c.r709[n])?`<p class="cc-h mono">Rec.709 / Final <span>— 드래그해서 비교</span></p>`:`<p class="cc-h mono">Stills</p>`}${c.grp?c.grp.map(g=>`<div class="cc-gp"><p class="cc-gt mono">${esc(g[0])}</p><p class="cc-gd">${esc(g[1])}</p></div><div class="cc-gr" style="--car:${c.ar||2.39}">${g[2].map(cut).join("")}</div>`).join(""):`<div class="cc-gr" style="--car:${c.ar||2.39}">${cuts.map(cut).join("")}</div>`}</section>
    <div class="cg-in wrap"><a class="cgk-go" href="#color"><span class="mono">Color</span><b>← 다른 작품</b></a></div></div>`}
-function colorCase(k){if(!CGK[k]&&CGT[k])return cgText(k);if(CGK[k])return cgClean(k);return CGK[k]?`<div class="view cgv${CGV5.has(k)?" cgdark dark":""}">${cgCaseFull(k)}<div class="cg-in wrap"><a class="cgk-go" href="#color"><span class="mono">Color</span><b>← 다른 작품</b></a></div></div>`:notFound()}
+function colorCase(k){if(!CGON.has(k))return colorView();if(!CGK[k]&&CGT[k])return cgText(k);if(CGK[k])return cgClean(k);return CGK[k]?`<div class="view cgv${CGV5.has(k)?" cgdark dark":""}">${cgCaseFull(k)}<div class="cg-in wrap"><a class="cgk-go" href="#color"><span class="mono">Color</span><b>← 다른 작품</b></a></div></div>`:notFound()}
 function bindColor(){
   bindColorIndex();bindV3();bindV4();
   document.querySelectorAll(".c4").forEach(f=>f.querySelectorAll(".c4-t button").forEach(b=>b.addEventListener("click",()=>{const v=b.dataset.v;f.querySelectorAll(".c4-t button").forEach(x=>x.setAttribute("aria-pressed",x===b));f.querySelectorAll(".c4-w img").forEach(im=>im.hidden=im.dataset.v!==v)})));
@@ -4441,7 +4442,7 @@ function homeQ(){
 function homeMore(){
   const pick=L=>{const k=L[Math.floor(Math.random()*L.length)];return has(k,"s")?SU(k,rs(k)):""};
   const fk=FO.map(i=>"f"+i).filter(k=>has(k,"s")),ck=CO.map(i=>"c"+i).filter(k=>has(k,"s"));
-  const R=[["#film","Film","단편 · 장편",FO.length,fk],["#commercial","Commercial","광고 · 뮤직비디오",CO.length,ck],["#art","ArtFilm","개인 작업",AO.length,AO.map(a=>a.k)],["#color","Color","DI · 컬러 그레이딩",CGIX.length,CGIX.map(x=>x.k)],["#journal","Essay","촬영에 관한 글",ESSAYS.length+AFTER.length,fk],["#news","News","소식",newsEvents().length,["f7","f0","f4","f5"]],["#about","About","정다빈",0,fk]];
+  const R=[["#film","Film","단편 · 장편",FO.length,fk],["#commercial","Commercial","광고 · 뮤직비디오",CO.length,ck],["#art","ArtFilm","개인 작업",AO.length,AO.map(a=>a.k)],["#color","Color","DI · 컬러 그레이딩",CGON.size,[...CGON]],["#journal","Essay","촬영에 관한 글",ESSAYS.length+AFTER.length,fk],["#news","News","소식",newsEvents().length,["f7","f0","f4","f5"]],["#about","About","정다빈",0,fk]];
   const bg=ks=>{const u=pick(ks);return u?`style="background-image:url('${u}')"`:""};
   const alt=`<section class="hx-alt hx-g"><div class="hg">${R.map(([h,t,ko,n,ks],i)=>`<a class="hg-c${i<2?" big":""}" href="${h}"><span class="hg-im" ${bg(ks)}></span><span class="hg-t"><b>${t}</b><i>${ko}${n?` · ${n}`:""}</i></span></a>`).join("")}</div></section>
   <section class="hx-alt hx-s"><div class="hs-hd mono"><span>Index</span><span>Scroll →</span></div><div class="hs">${R.map(([h,t,ko,n,ks],i)=>`<a class="hs-c" href="${h}"><span class="hs-im" ${bg(ks)}></span><span class="hs-no mono">${String(i+1).padStart(2,"0")}</span><span class="hs-n mono">${n||""}</span><span class="hs-t"><b>${t}</b><i>${ko}</i></span></a>`).join("")}</div></section>
