@@ -1742,7 +1742,7 @@ function boot(){
 }
 let VIEW={};
 function route(){
-  bdMigrateOnce();tdImportOnce();closeLB();NOTE.unmount();
+  bdMigrateOnce();tdImportOnce();fmImportOnce();closeLB();NOTE.unmount();
   const h=location.hash.replace(/^#\/?/,'').split('/');
   if(h[0]==='p'&&P(h[1])&&(h[2]==='film'||h[2]==='films')){VIEW={mode:'project',pid:h[1],tab:h[2],fid:decodeURIComponent(h[3]||'')};}
   else if(h[0]==='p'&&P(h[1])){VIEW={mode:'project',pid:h[1],tab:h[2]==='find'?'find':h[2]==='note'?'note':h[2]==='light'?'light':h[2]==='angle'?'angle':h[2]==='bd'?'bd':h[2]==='loc'?'loc':h[2]==='board'?'board':h[2]==='todo'?'todo':h[2]==='field'?'field':h[2]==='conti'?'conti':h[2]==='scen'?'scen':h[2]==='gear'?'gear':h[2]==='still'?'still':'home',page:+(h[3]||0),scene:h[2]==='light'?(h[3]||''):''};}
@@ -2825,6 +2825,13 @@ function drawTodo(p){
   const cl=m.querySelector('#tdclr');if(cl)cl.onclick=()=>{p.todos=all.filter(x=>!x.done);touch(p);drawTodo(p)};
 }
 
+// ---- Claude가 프로젝트 폴더(noterec.js)에 적어둔 레퍼런스 영화를 프로젝트 영화에 한 번만 넣기 ----
+let FMIMP=false;
+function fmImportOnce(){if(FMIMP)return;FMIMP=true;try{const all=window.PROJECT_FILMS||{};const norm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();let n=0;
+  Object.keys(all).forEach(name=>{PROJ.filter(p=>norm(p.name)===norm(name)).forEach(p=>{p.fmImp=p.fmImp||[];let ch=false;
+    (all[name]||[]).forEach(id=>{if(!id||p.fmImp.includes(id)||!FILMBY(id))return;p.fmImp.push(id);p.films=Array.isArray(p.films)?p.films:[];if(!p.films.includes(id)){p.films.push(id);n++}ch=true});
+    if(ch)touch(p)})});
+  if(n&&typeof wsToast==='function')setTimeout(()=>wsToast(`레퍼런스 영화 ${n}편을 넣었어요`),600)}catch(e){console.warn('fmImport',e)}}
 // ---- Claude가 프로젝트 폴더(todos.js)에 적어둔 할 일을 체크리스트로 한 번만 가져오기 ----
 let TDIMP=false;
 function tdImportOnce(){if(TDIMP)return;TDIMP=true;try{const all=window.PROJECT_TODOS||{};let n=0;
@@ -5166,7 +5173,7 @@ function rdStats(f){const sh=REF.ALL.filter(r=>r._film.id===f.id);const top=(k,n
   const SZ={ELS:'익스트림 롱',LS:'롱',FS:'풀',MLS:'미디엄 롱',MS:'미디엄',MCU:'미디엄 클로즈업',CU:'클로즈업'};const sz=top('size',2).map(x=>SZ[x]||x);
   return `- 빛: ${top('light',3).join(', ')}\n- 색: ${top('color',3).join(', ')}\n- 사이즈: ${sz.join(' · ')} 위주\n- 구도: ${top('comp',3).join(', ')}`}
 function rdReasons(f){const out=[];const R=recData();const norm=x=>String(x||'').replace(/\s+/g,'');
-  const FW=R&&R.films&&R.films[f.id];if(FW&&FW.why)out.push({lab:'소여의 모험에 쓰는 이유',t:FW.why,ref:FW.ref});
+  const FW=R&&R.films&&R.films[f.id];if(FW&&FW.why)out.push({lab:'이 작품에 쓰는 이유',t:FW.why,ref:FW.ref});
   if(R&&R.pages&&R.pages.refs)R.pages.refs.forEach(o=>{for(let i=1;i<=6;i++){if(norm(o.f['t'+i])===norm(f.title)&&o.f['d'+i])out.push({lab:'노트 추천에서',t:o.f['d'+i]})}});
   out.push({lab:'이 영화 스틸에서 많이 보이는 것',t:rdStats(f)});return out}
 function rdApply(s,f,mode){const st=rdStills(f,RDV.rot[f.id]||0);
@@ -5362,7 +5369,7 @@ function renderRefsRec(pn,s){
     <button class="btn sm ghost" id="rsro" style="margin-top:8px;width:100%">한 장 통째로 추천 보기</button></div>
    ${cur?`<div class="sec rcsec"><h5>${k}번 칸 · ${esc(cur.title)} <span class="rcfill">${esc(String(cur.year||''))}</span></h5>
      <div class="rcb" style="justify-content:flex-start;margin-top:0"><button class="btn sm" id="rsrot">다른 스틸 ↻</button><button class="btn sm ghost" id="rsclr">이 칸 비우기</button></div>
-     ${(()=>{const R=recData();const FW=R&&R.films&&R.films[cur.id];return FW&&FW.why?`<div class="rcopt"><div class="rclab">소여의 모험에 쓰는 이유</div><p style="white-space:pre-wrap">${esc(FW.why)}</p>${FW.ref?`<div class="effref"><p>근거 · ${esc(FW.ref)}</p></div>`:''}<div class="rcb"><button class="btn sm ghost" data-rsd="w">참고할 점에 넣기 (길게)</button></div></div>`:''})()}
+     ${(()=>{const R=recData();const FW=R&&R.films&&R.films[cur.id];return FW&&FW.why?`<div class="rcopt"><div class="rclab">이 작품에 쓰는 이유</div><p style="white-space:pre-wrap">${esc(FW.why)}</p>${FW.ref?`<div class="effref"><p>근거 · ${esc(FW.ref)}</p></div>`:''}<div class="rcb"><button class="btn sm ghost" data-rsd="w">참고할 점에 넣기 (길게)</button></div></div>`:''})()}
      ${rs?`<div class="rcopt"><div class="rclab">한 줄 이유</div><p style="white-space:pre-wrap">${esc(rs)}</p><div class="rcb"><button class="btn sm" data-rsd="r">참고할 점에 넣기</button></div></div>`:''}
      ${st?`<div class="rcopt"><div class="rclab">이 영화 스틸에서 많이 보이는 빛 · 색</div><p>${esc(st)}</p><div class="rcb"><button class="btn sm ghost" data-rsd="s">참고할 점에 넣기</button></div></div>`:''}</div>`:''}
    <div class="sec"><h5>${films.length===(window.REF_FILMS||[]).length?'라이브러리 영화':'이 프로젝트 영화'} <span class="nnote">${list.length}</span></h5>
